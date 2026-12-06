@@ -116,4 +116,9 @@ assert.equal((await db.query('select count(*)::int n from mgk_private.ropero_arc
 assert.equal((await db.query('select count(*)::int n from public.accesos')).rows[0].n,1);
 console.log('OK: reset owner-only, confirmation, stale guard, backup, QR invalidation and reusing hangers');
 
+await db.exec(readFileSync(new URL('../supabase/migrations/20261207000000_limite_ropero.sql',import.meta.url),'utf8'));
+await role('authenticated',door);
+await assert.rejects(ropa('guardar',{percha:201,tipo:'Otro',solicitud:crypto.randomUUID()}),/ropero_percha_200/);
+assert.equal((await ropa('listar',{})).length,1);
 await db.close();
+

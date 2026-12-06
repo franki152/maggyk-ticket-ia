@@ -1,5 +1,15 @@
 /* MAGGYK TICKET IA V15. Las decisiones de pago y acceso son del servidor. */
 'use strict';
+// Normaliza números españoles e internacionales sin aceptar letras ni extensiones.
+function telefonoWhatsApp(valor){
+ const raw=String(valor??'').trim();
+ if(!/^\+?[0-9\s().-]+$/.test(raw))throw Error('Introduce un teléfono válido con prefijo internacional.');
+ let n=raw.replace(/[^0-9]/g,'');
+ if(n.startsWith('00'))n=n.slice(2);
+ else if(!raw.startsWith('+')&&n.length===9)n='34'+n;
+ if(!/^[1-9][0-9]{7,14}$/.test(n))throw Error('Introduce un teléfono válido con prefijo internacional.');
+ return n;
+}
 const eurosV15 = n => Number(n).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
 const uuidV15 = v => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const linkV15 = (tipo,token) => location.origin+location.pathname+'#'+tipo+'='+token;
@@ -78,6 +88,7 @@ async function cargarAforoV15(){
 validar=async function(c){
  if(ocupado)return;const box=el('v15Puerta');box.replaceChildren();box.dataset.state='error';
  if(!el('eventos').value)throw Error('Selecciona un evento');if(!uuidV15(c))throw Error('Código QR inválido');
+ if(rolActual!=='admin'&&rolActual!=='portero')throw Error('Sesión no autorizada');
  ocupado=true;
  try{
   const r=await rpc('mgk_validar',{p_evento:el('eventos').value,p_codigo:c,p_accion:el('accion').value});
@@ -86,6 +97,7 @@ validar=async function(c){
   box.append(nodoV15('h2',mensajes[r.estado]||'Operación rechazada'),nodoV15('p',[r.cliente,r.grupo].filter(Boolean).join(' · ')));
   if(r.estado==='PENDIENTE_PAGO')box.append(nodoV15('h3','Faltan '+eurosV15(r.pendiente)),nodoV15('p','Esperar a que llegue el responsable y administración confirme el cobro. Volver a escanear después.'));
   if(r.estado==='VALIDA')box.append(nodoV15('p','Consumiciones restantes: '+(r.restantes??'—')));
+  if(r.estado==='VALIDA')el('codigo').value='';
   aviso('');await cargarAforoV15();
  }catch(e){box.append(nodoV15('h2','NO SE HA VALIDADO'),nodoV15('p','No autorices el acceso. Revisa la conexión e inténtalo de nuevo.'));throw e;}
  finally{ocupado=false;}
@@ -137,3 +149,4 @@ async function abrirPublicoV15(tipo,token){
 const hashV15=location.hash.match(/^#(grupo|entrada)=([^&]+)$/);
 if(hashV15)abrirPublicoV15(hashV15[1],hashV15[2]).catch(e=>{const p=document.querySelector('main.panel');if(p)p.append(nodoV15('p','Conexión no disponible. Recarga la página.'));});
 else if(!location.hash.startsWith("#resguardo=")&&!abrirAvisoSalida()&&!abrirRoperoPublico()&&!abrirEntradasPublicas())iniciar();
+

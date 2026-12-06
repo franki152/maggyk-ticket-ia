@@ -48,7 +48,7 @@ async function camaraRopero(id,fn){
 }
 async function listaRoperoReal(){
  const n=++ropSeq;
- try{const a=await ropRPC('listar');if(n!==ropSeq)return;const d=el('ropOcupadas');d.replaceChildren(nodoV15('p',a.length+' perchas ocupadas'));for(const t of a)d.append(nodoV15('p',String(t.percha).padStart(3,'0')+' · '+t.tipo));}
+ try{const a=await ropRPC('listar');if(n!==ropSeq)return;const d=el('ropOcupadas');d.replaceChildren(nodoV15('p',a.length+' ocupadas · '+Math.max(0,200-a.length)+' libres de 200'));for(const t of a)d.append(nodoV15('p',String(t.percha).padStart(3,'0')+' · '+t.tipo));}
  catch(e){if(n===ropSeq)el('ropOcupadas').textContent='No se pudo consultar el ropero. No asignes perchas sin conexión.';}
 }
 function cerrarVistaRopero(){el('roperoReal').hidden=true;pararRopero();realRopero=null;el('ropResguardo').hidden=true;}
@@ -85,7 +85,7 @@ el('modoRopero').onclick=()=>{
 el('ropGuardar').addEventListener('submit',async e=>{
  e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');if(b.disabled)return;b.disabled=true;
  try{
-  const d=new FormData(f),percha=Number(d.get('percha')),tipo=d.get('tipo');if(!Number.isInteger(percha)||percha<1||percha>999)throw Error('Número de percha inválido');
+  const d=new FormData(f),percha=Number(d.get('percha')),tipo=d.get('tipo');if(!Number.isInteger(percha)||percha<1||percha>200)throw Error('Número de percha inválido');
   const k='mgk_rop_'+percha+'_'+tipo;
   const t=await ropRPC('guardar',{percha,tipo,solicitud:claveV15(k)});borrarClaveV15(k);
   if(t.entregada)throw Error('La prenda ya se entregó.');
@@ -103,7 +103,7 @@ el('ropRecoger').addEventListener('submit',async e=>{
  }catch(e){ropEstado(e.message||'No se pudo confirmar la entrega. No entregues sin confirmación.');}finally{b.disabled=false;}
 });
 el('ropScanPercha').onclick=()=>camaraRopero('ropCamPercha',c=>{
- const m=/^MAGGYK-PERCHA-(\d{3})$/.exec(c);if(!m||Number(m[1])===0)throw Error('Etiqueta de percha inválida');
+ const m=/^MAGGYK-PERCHA-(\d{3})$/.exec(c);if(!m||Number(m[1])<1||Number(m[1])>200)throw Error('Etiqueta de percha inválida');
  el('ropGuardar').elements.percha.value=Number(m[1]);ropEstado('Percha '+m[1]+' seleccionada.');
 });
 el('ropScan').onclick=()=>camaraRopero('ropCam',c=>{el('ropRecoger').elements.codigo.value=codigoRopero(c);ropEstado('QR leído. Pulsa Consultar y entregar.');});
@@ -161,3 +161,18 @@ if(modoPersonal&&!location.hash){
  el('instalarMovil').onclick=async()=>{if(promptInstalar){await promptInstalar.prompt();promptInstalar=null;}else el('ayudaInstalar').textContent='Abre esta página en Chrome (Android) o Safari (iPhone). Menú ⋮ → Instalar aplicación, o Compartir → Añadir a pantalla de inicio.';};
 }
 if('serviceWorker' in navigator&&!location.hash)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+
+// Refresh shared read-only counters, never repeat a write after a network failure.
+let refrescoMGK=false;
+async function actualizarCompartidoMGK(){
+ if(refrescoMGK||document.hidden||menu.hidden||!['admin','portero'].includes(rolActual))return;
+ refrescoMGK=true;
+ try{
+  if(!el('roperoReal').hidden)await listaRoperoReal();
+  else if(!el('puerta').hidden)await cargarAforoV15();
+ }finally{refrescoMGK=false;}
+}
+setInterval(actualizarCompartidoMGK,7000);
+window.addEventListener('online',actualizarCompartidoMGK);
+document.addEventListener('visibilitychange',actualizarCompartidoMGK);

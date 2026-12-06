@@ -23,3 +23,13 @@ Rosa y el ropero digital de prueba permanecen separados; no se han importado ni 
 Instalar desde `/?personal=1` con Chrome (Android) o Safari (iPhone). La app arranca en modo puerta y ropero, sin mostrar administración. Es una restricción de interfaz: para trabajadores se recomienda una cuenta con rol puerta, no compartir la contraseña de administración. Cada teléfono requiere Wi-Fi y credenciales autorizadas, no SIM. El contacto de empresa configurado es +34 627 136 132. Para enviar WhatsApp desde ese número, WhatsApp Business debe estar vinculado al dispositivo; la web no suplanta ni registra números de WhatsApp. Alternativamente, el cliente escanea el resguardo QR desde la pantalla sin WhatsApp.
 
 Ropero real: perchas globalmente únicas, resguardos UUID, consulta y entrega confirmada desde cualquier dispositivo autorizado. La simulación de Rosa permanece independiente. Los datos y sesiones no se almacenan en la caché del service worker. La validación siempre exige conexión de red.
+
+
+
+## V16 — revisión previa al 9 de diciembre
+- Teléfonos WhatsApp normalizados (+34 para números españoles de nueve cifras); el envío sigue requiriendo confirmación humana.
+- Ropero: 200 perchas, contador libres/ocupadas y actualización cada 7 segundos mientras la vista está abierta; cada operación sigue validándose en servidor.
+- La instalación de personal rechaza sesiones de administrador: usar una cuenta individual autorizada de puerta.
+- Antes del uso real aplicar la nueva migración de límite de perchas en Supabase, verificando registros existentes; no vaciar el ropero.
+- El APK piloto previo no acredita que esta versión esté instalada. Esta aplicación es una PWA; el empaquetado Android requiere un APK firmado, identidad de aplicación, verificación de cámara, sesión, enlaces WhatsApp y actualizaciones en dos móviles. No distribuir un APK de depuración como versión definitiva.
+- Prueba de aceptación: dos dispositivos con cuentas separadas; QR pendiente debe bloquear, pago confirmado por jefe permite un acceso, segundo acceso bloqueado, consumir hasta agotar saldo, percha duplicada rechazada, resguardo entregado una sola vez, desconectar Wi-Fi y confirmar que no se autoriza ninguna operación. Usar evento de prueba, no reservas de clientes.
