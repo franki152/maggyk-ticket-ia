@@ -92,11 +92,32 @@ function setup(hash='',role='admin',perfil){
  guardar.dispatchEvent(new staff.window.Event('submit',{cancelable:true}));await delay();
  assert.match(sd.querySelector('#ropDetalle').textContent,/012/);
  assert.equal(sd.querySelector('#ropResguardo').hidden,false);
+ sd.querySelector('#ropTel').value='600000000';
+ let whatsapp='';staff.window.open=url=>{whatsapp=url;};
+ sd.querySelector('#ropWA').click();
+ const wa=new URL(whatsapp);
+ assert.equal(wa.hostname,'wa.me');
+ assert.equal(wa.pathname,'/34600000000');
+ assert.match(wa.searchParams.get('text'),/Percha 012/);
+ assert.ok(wa.searchParams.get('text').includes('https://example.test/#resguardo='+I));
+
  const clienteR=setup('#resguardo='+I);await delay();
  assert.match(clienteR.window.document.querySelector('main.panel').textContent,/PRENDA GUARDADA/);
+ const tarjeta=clienteR.window.document.querySelector('.ropTarjetaCliente');
+ assert.match(tarjeta.textContent,/ROPERO DIGITAL/);
+ assert.equal(tarjeta.querySelector('.ropTarjetaNumero').textContent,'012');
+ assert.ok(tarjeta.querySelector('canvas'));
+ assert.doesNotMatch(tarjeta.textContent,/PRUEBA/);
+
  const recoger=sd.querySelector('#ropRecoger');recoger.elements.codigo.value='https://example.test/#resguardo='+I;
  recoger.dispatchEvent(new staff.window.Event('submit',{cancelable:true}));await delay();
  assert.match(sd.querySelector('#ropEstado').textContent,/ENTREGADA/);
+ const recogida=setup('#resguardo='+I);await delay();
+ const tarjetaEntregada=recogida.window.document.querySelector('.ropTarjetaCliente');
+ assert.match(tarjetaEntregada.textContent,/PRENDA YA ENTREGADA/);
+ assert.equal(tarjetaEntregada.querySelector('canvas'),null);
+ recogida.window.close();
+
  staff.window.close();clienteR.window.close();
  console.log('OK: instalación, modo personal y flujo ropero (interfaz con API simulada)');
  console.log('OK: interfaz DOM de administración, puerta, reparto y tarjeta QR (API y canvas de prueba)');

@@ -111,21 +111,32 @@ el('ropActualizar').onclick=listaRoperoReal;
 el('ropWA').onclick=()=>{
  try{if(!realRopero)throw Error('Primero registra la prenda.');
  const tel=telefonoWhatsApp(el('ropTel').value);
- window.open('https://wa.me/'+tel+'?text='+encodeURIComponent('MAGGYK · Resguardo de ropero · Percha '+realRopero.percha+'\n'+urlResguardo(realRopero.codigo)+'\nContacto empresa: +34 627 136 132'),'_blank','noopener,noreferrer');
+ window.open('https://wa.me/'+tel+'?text='+encodeURIComponent('MAGGYK · Resguardo de ropero · Percha '+String(realRopero.percha).padStart(3,'0')+'\n'+urlResguardo(realRopero.codigo)+'\nContacto empresa: +34 627 136 132'),'_blank','noopener,noreferrer');
+  ropEstado('WhatsApp preparado. Revisa el número y pulsa Enviar en WhatsApp.');
  }catch(e){ropEstado(e.message);}
 };
 el('salir').addEventListener('click',cerrarVistaRopero);
 async function verResguardoReal(){
- const panel=publicPanelV15('MAGGYK · Resguardo de ropero'),s=nodoV15('p','Consultando resguardo…');panel.append(s);
+ const panel=publicPanelV15('Resguardo digital MAGGYK'),s=nodoV15('p','Consultando resguardo…');panel.append(s);
  try{
   const token=codigoRopero(location.href);
   cliente=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   const t=await rpc('mgk_ropero_resguardo',{p_codigo:token});if(!t)throw Error('Resguardo no disponible.');
-  s.textContent='Percha '+String(t.percha).padStart(3,'0')+' · '+t.tipo;
-  panel.append(nodoV15('h3',t.entregada?'PRENDA YA ENTREGADA':'PRENDA GUARDADA'));
-  if(!t.entregada){const c=document.createElement('canvas');c.style.width='100%';c.style.maxWidth='300px';pintarRopero(c,token);panel.append(c,nodoV15('p','Presenta este código al recoger tu prenda. No lo compartas.'));}
+  s.remove();
+  const tarjeta=nodoV15('section','','ropTarjetaCliente'),marca=nodoV15('h3','MAGGYK'),
+   subtitulo=nodoV15('p','ROPERO DIGITAL','ropTarjetaSubtitulo'),
+   percha=nodoV15('p',String(t.percha).padStart(3,'0'),'ropTarjetaNumero'),
+   estado=nodoV15('p',t.entregada?'PRENDA YA ENTREGADA':'PRENDA GUARDADA','ropTarjetaEstado');
+  percha.setAttribute('aria-label','Percha '+percha.textContent);
+  tarjeta.append(marca,subtitulo,percha,estado);
+  if(!t.entregada){
+   const c=document.createElement('canvas');c.setAttribute('role','img');c.setAttribute('aria-label','QR del resguardo de ropero');pintarRopero(c,token);
+   const codigo=nodoV15('details','');codigo.append(nodoV15('summary','Ver código para recogida'),nodoV15('code',token));
+   tarjeta.append(c,nodoV15('p',t.tipo+' · Presenta al recoger'),codigo);
+  }else tarjeta.append(nodoV15('p',t.tipo));
+  panel.append(tarjeta);
   const a=nodoV15('a','WhatsApp MAGGYK · 627 136 132');a.href='https://wa.me/'+empresaMGK;panel.append(a);
- }catch(e){s.textContent=e.message||'No se pudo conectar. Inténtalo de nuevo.';}
+ }catch(e){if(!s.isConnected)panel.append(s);s.textContent=e.message||'No se pudo conectar. Inténtalo de nuevo.';}
 }
 if(esResguardo)verResguardoReal();
 if(modoPersonal&&!location.hash){
