@@ -90,4 +90,30 @@ await assert.rejects(ropa('entregar',{codigo:guardada.codigo}),/ya fue entregada
 assert.equal((await ropa('listar',{})).length,0);
 assert.ok((await ropa('guardar',{...pr,solicitud:crypto.randomUUID()})).codigo!==guardada.codigo);
 console.log('OK: ropero sincronizado, perchas únicas, entrega única y permisos');
+
+await db.exec('reset role');
+await db.exec(readFileSync(new URL('../supabase/migrations/20261206194121_vaciar_ropero_admin.sql',import.meta.url),'utf8'));
+const vaciar=(prev=null,confirmacion=null)=>call('mgk_ropero_vaciar',[prev,confirmacion]);
+await role('authenticated',door);
+await assert.rejects(vaciar(),/Sin permiso/);
+await role('anon');await assert.rejects(vaciar(),/permission denied/);
+await role('authenticated',admin);
+const v=await vaciar();assert.equal(v.total,2);assert.equal(v.ocupadas,1);
+await assert.rejects(vaciar(v.prev,'NO'),/VACIAR/);
+const otra=await ropa('guardar',{percha:200,tipo:'Otro',solicitud:crypto.randomUUID()});
+await assert.rejects(vaciar(v.prev,'VACIAR'),/cambió/);
+const confirmada=await vaciar();
+assert.equal((await vaciar(confirmada.prev,'VACIAR')).archivadas,3);
+assert.equal((await ropa('listar',{})).length,0);
+assert.equal((await vaciar()).total,0);
+await role('anon');
+assert.equal(await call('mgk_ropero_resguardo',[otra.codigo]),null);
+await role('authenticated',door);
+await assert.rejects(db.query('select * from mgk_private.ropero_archivo'));
+assert.ok((await ropa('guardar',{percha:200,tipo:'Otro',solicitud:crypto.randomUUID()})).codigo!==otra.codigo);
+await db.exec('reset role');
+assert.equal((await db.query('select count(*)::int n from mgk_private.ropero_archivo')).rows[0].n,3);
+assert.equal((await db.query('select count(*)::int n from public.accesos')).rows[0].n,1);
+console.log('OK: reset owner-only, confirmation, stale guard, backup, QR invalidation and reusing hangers');
+
 await db.close();

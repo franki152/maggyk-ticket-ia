@@ -5,7 +5,7 @@ const inline=html.split('<script>')[1].split('</script>')[0];
 const E='00000000-0000-4000-8000-000000000010',G='00000000-0000-4000-8000-000000000011',T='00000000-0000-4000-8000-000000000012',I='00000000-0000-4000-8000-000000000013';
 const delay=()=>new Promise(r=>setTimeout(r,30));
 let entrada={id:I,cliente:'Prueba · 001',precio:25,pagada:false,consumiciones:2,ropero:false,invitacion:T,envio:'pendiente',utilizada:false,anulada:false};
-let prenda=null;
+let prenda=null,vaciados=0;
 let grupo={id:G,token:G,nombre:'Prueba',total:50,abonado:25,pendiente:25,evento:{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'},entradas:[entrada]};
 function setup(hash='',role='admin',perfil){
  const dom=new JSDOM(html,{url:'https://example.test/'+hash,runScripts:'outside-only',pretendToBeVisual:true});
@@ -17,7 +17,7 @@ function setup(hash='',role='admin',perfil){
  w.qrcode=()=>({addData(){},make(){},getModuleCount(){return 21},isDark(){return false}});
  w.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{}}}),onAuthStateChange:()=>{},signOut:async()=>({})},rpc:async(n,p)=>{
   let data;
-  if(n==='mgk_ropero_operar'){
+  if(n==='mgk_ropero_vaciar'){if(p.p_confirmacion==='VACIAR'){vaciados++;data={archivadas:2};}else data={total:2,ocupadas:1,prev:'prueba'};}else if(n==='mgk_ropero_operar'){
    if(p.p_accion==='listar')data=prenda&&!prenda.entregada?[prenda]:[];
    if(p.p_accion==='guardar'){prenda={codigo:I,percha:p.p_datos.percha,tipo:p.p_datos.tipo,entregada:false};data=prenda;}
    if(p.p_accion==='consultar')data=prenda;
@@ -50,6 +50,14 @@ function setup(hash='',role='admin',perfil){
  doc.querySelector('#codigo').value=I;
  doc.querySelector('#validar').dispatchEvent(new w.Event('submit',{cancelable:true}));await delay();
  assert.match(doc.querySelector('#v15Puerta').textContent,/NO DEJAR PASAR/);
+ doc.querySelector('#modoRopero').click();await delay();
+ assert.equal(doc.querySelector('#ropVaciarAdmin').hidden,false);
+ w.prompt=()=>null;doc.querySelector('#ropVaciarBoton').click();await delay();
+ assert.equal(vaciados,0);
+ w.prompt=()=>'VACIAR';doc.querySelector('#ropVaciarBoton').click();await delay();
+ assert.equal(vaciados,1);
+ assert.match(doc.querySelector('#ropVaciarEstado').textContent,/2 registros archivados/);
+
  d.window.close();
  const d2=setup('#grupo='+G);await delay();
  const p=d2.window.document.querySelector('main.panel');
@@ -87,6 +95,7 @@ function setup(hash='',role='admin',perfil){
  assert.equal(sd.querySelector('#instalacionMovil').hidden,false);
  sd.querySelector('#modoRopero').click();await delay();
  assert.equal(sd.querySelector('#roperoReal').hidden,false);
+ assert.equal(sd.querySelector('#ropVaciarAdmin').hidden,true);
  assert.equal(sd.querySelector('#roperoDemo').hidden,true);
  const guardar=sd.querySelector('#ropGuardar');guardar.elements.percha.value=12;
  guardar.dispatchEvent(new staff.window.Event('submit',{cancelable:true}));await delay();

@@ -79,6 +79,7 @@ el('modoRopero').onclick=()=>{
  modoAntesRopero(true);detener();el('puerta').hidden=true;el('roperoDemo').hidden=true;el('roperoReal').hidden=false;el('emision').hidden=true;el('admin').hidden=true;
  el('modoPuerta').setAttribute('aria-pressed','false');el('modoEmitir').setAttribute('aria-pressed','false');el('modoRopero').setAttribute('aria-pressed','true');
  if(esPersonalMGK())el('modoEmitir').hidden=true;
+ el('ropVaciarAdmin').hidden=rolActual!=='admin'||esPersonalMGK();
  listaRoperoReal();
 };
 el('ropGuardar').addEventListener('submit',async e=>{
@@ -106,6 +107,18 @@ el('ropScanPercha').onclick=()=>camaraRopero('ropCamPercha',c=>{
  el('ropGuardar').elements.percha.value=Number(m[1]);ropEstado('Percha '+m[1]+' seleccionada.');
 });
 el('ropScan').onclick=()=>camaraRopero('ropCam',c=>{el('ropRecoger').elements.codigo.value=codigoRopero(c);ropEstado('QR leído. Pulsa Consultar y entregar.');});
+el('ropVaciarBoton').onclick=async()=>{
+ if(rolActual!=='admin'||esPersonalMGK()||menu.hidden||el('roperoReal').hidden)return;
+ const b=el('ropVaciarBoton'),st=el('ropVaciarEstado');if(b.disabled)return;b.disabled=true;
+ try{
+  const a=await rpc('mgk_ropero_vaciar',{p_prev:null,p_confirmacion:null});
+  if(!a.total){st.textContent='El ropero ya está vacío.';return;}
+  if(prompt('Vas a vaciar '+a.total+' registros de ropero; '+a.ocupadas+' prendas figuran como pendientes. Sus resguardos dejarán de funcionar en todos los móviles. Solo continúa si son pruebas. Escribe VACIAR.')!=='VACIAR'){st.textContent='Cancelado. No se ha tocado el ropero.';return;}
+  const t=await rpc('mgk_ropero_vaciar',{p_prev:a.prev,p_confirmacion:'VACIAR'});
+  realRopero=null;el('ropResguardo').hidden=true;el('ropRecoger').reset();el('ropGuardar').reset();await listaRoperoReal();
+  st.textContent='Ropero vaciado: '+t.archivadas+' registros archivados.';
+ }catch(e){st.textContent=e.message||'No se pudo vaciar. Actualiza la lista y vuelve a comprobarla.';}finally{b.disabled=false;}
+};
 el('ropStop').onclick=pararRopero;
 el('ropActualizar').onclick=listaRoperoReal;
 el('ropWA').onclick=()=>{
