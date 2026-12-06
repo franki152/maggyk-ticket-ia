@@ -18,3 +18,8 @@ Rosa y el ropero digital de prueba permanecen separados; no se han importado ni 
 - GitHub Pages publica únicamente `index.html` y `v15.js`.
 - Los enlaces de reparto y entrada son credenciales de portador; no deben publicarse en grupos ni reenviarse a terceros. No contienen información personal en la URL.
 - Las credenciales de administración no se incluyen en el código. Las claves publishable de Supabase no autorizan funciones de administración.
+
+## App móvil del personal
+Instalar desde `/?personal=1` con Chrome (Android) o Safari (iPhone). La app arranca en modo puerta y ropero, sin mostrar administración. Es una restricción de interfaz: para trabajadores se recomienda una cuenta con rol puerta, no compartir la contraseña de administración. Cada teléfono requiere Wi-Fi y credenciales autorizadas, no SIM. El contacto de empresa configurado es +34 627 366 132. Para enviar WhatsApp desde ese número, WhatsApp Business debe estar vinculado al dispositivo; la web no suplanta ni registra números de WhatsApp. Alternativamente, el cliente escanea el resguardo QR desde la pantalla sin WhatsApp.
+
+Ropero real: perchas globalmente únicas, resguardos UUID, consulta y entrega confirmada desde cualquier dispositivo autorizado. La simulación de Rosa permanece independiente. Los datos y sesiones no se almacenan en la caché del service worker. La validación siempre exige conexión de red.

@@ -1,10 +1,11 @@
 const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
 const root=require('node:path').resolve(__dirname,'..');
-const html=fs.readFileSync(root+'/index.html','utf8'),js=fs.readFileSync(root+'/v15.js','utf8');
+const html=fs.readFileSync(root+'/index.html','utf8'),js=fs.readFileSync(root+'/v15.js','utf8'),mobile=fs.readFileSync(root+'/mobile.js','utf8');
 const inline=html.split('<script>')[1].split('</script>')[0];
 const E='00000000-0000-4000-8000-000000000010',G='00000000-0000-4000-8000-000000000011',T='00000000-0000-4000-8000-000000000012',I='00000000-0000-4000-8000-000000000013';
 const delay=()=>new Promise(r=>setTimeout(r,30));
 let entrada={id:I,cliente:'Prueba · 001',precio:25,pagada:false,consumiciones:2,ropero:false,invitacion:T,envio:'pendiente',utilizada:false,anulada:false};
+let prenda=null;
 let grupo={id:G,token:G,nombre:'Prueba',total:50,abonado:25,pendiente:25,evento:{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'},entradas:[entrada]};
 function setup(hash=''){
  const dom=new JSDOM(html,{url:'https://example.test/'+hash,runScripts:'outside-only',pretendToBeVisual:true});
@@ -15,7 +16,12 @@ function setup(hash=''){
  w.qrcode=()=>({addData(){},make(){},getModuleCount(){return 21},isDark(){return false}});
  w.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{}}}),onAuthStateChange:()=>{},signOut:async()=>({})},rpc:async(n,p)=>{
   let data;
-  if(n==='mgk_v15_admin'){
+  if(n==='mgk_ropero_operar'){
+   if(p.p_accion==='listar')data=prenda&&!prenda.entregada?[prenda]:[];
+   if(p.p_accion==='guardar'){prenda={codigo:I,percha:p.p_datos.percha,tipo:p.p_datos.tipo,entregada:false};data=prenda;}
+   if(p.p_accion==='consultar')data=prenda;
+   if(p.p_accion==='entregar'){prenda.entregada=true;data=prenda;}
+  }else if(n==='mgk_ropero_resguardo'){data=prenda;}else if(n==='mgk_v15_admin'){
    if(p.p_accion==='pagar'){grupo.pendiente=0;grupo.abonado=50;entrada.pagada=true;data=grupo;}else data=[grupo];
   }else if(n==='mgk_v15_reparto'){
    if(p.p_accion==='asignar'){entrada.envio='preparado';entrada.invitado=p.p_datos.nombre;entrada.telefono=p.p_datos.telefono;}
@@ -24,7 +30,7 @@ function setup(hash=''){
   }else data=n==='mgk_rol'?'admin':n==='mgk_eventos_puerta'?[{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'}]:n==='mgk_v15_aforo'?{aforo:50,emitidas:2,accesos:0}:n==='mgk_validar'?{estado:grupo.pendiente?'PENDIENTE_PAGO':'VALIDA',cliente:'Prueba',grupo:'Prueba',pendiente:grupo.pendiente}:n==='mgk_v15_ticket'?{...entrada,codigo:I,evento:grupo.evento}:null;
   return {data,error:null};
  }} )};
- w.eval(inline+'\n'+js);
+ w.eval(inline+'\n'+js+'\n'+mobile);
  return dom;
 }
 (async()=>{
@@ -52,5 +58,24 @@ function setup(hash=''){
  assert.match(d3.window.document.querySelector('main.panel').textContent,/PAGO PENDIENTE/);
  assert.ok(d3.window.document.querySelector('main.panel img'));
  d3.window.close();
+ const staff=setup('?personal=1');await delay();
+ const sd=staff.window.document;
+ assert.equal(sd.querySelector('#modoEmitir').hidden,true);
+ assert.equal(sd.querySelector('#puerta').hidden,false);
+ assert.equal(sd.querySelector('#instalacionMovil').hidden,false);
+ sd.querySelector('#modoRopero').click();await delay();
+ assert.equal(sd.querySelector('#roperoReal').hidden,false);
+ assert.equal(sd.querySelector('#roperoDemo').hidden,true);
+ const guardar=sd.querySelector('#ropGuardar');guardar.elements.percha.value=12;
+ guardar.dispatchEvent(new staff.window.Event('submit',{cancelable:true}));await delay();
+ assert.match(sd.querySelector('#ropDetalle').textContent,/012/);
+ assert.equal(sd.querySelector('#ropResguardo').hidden,false);
+ const clienteR=setup('#resguardo='+I);await delay();
+ assert.match(clienteR.window.document.querySelector('main.panel').textContent,/PRENDA GUARDADA/);
+ const recoger=sd.querySelector('#ropRecoger');recoger.elements.codigo.value='https://example.test/#resguardo='+I;
+ recoger.dispatchEvent(new staff.window.Event('submit',{cancelable:true}));await delay();
+ assert.match(sd.querySelector('#ropEstado').textContent,/ENTREGADA/);
+ staff.window.close();clienteR.window.close();
+ console.log('OK: instalación, modo personal y flujo ropero (interfaz con API simulada)');
  console.log('OK: interfaz DOM de administración, puerta, reparto y tarjeta QR (API y canvas de prueba)');
 })().catch(e=>{console.error(e);process.exit(1)});
