@@ -2,7 +2,7 @@
   "id": "./?personal=1",
   "name": "MAGGYK TICKET IA",
   "short_name": "MAGGYK",
-  "start_url": "./?jefe=1",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#09090f",

@@ -2,9 +2,17 @@
 'use strict';
 const empresaMGK='34627136132';
 const parametrosMGK=new URLSearchParams(location.search);
-const modoPersonal=parametrosMGK.get('personal')==='1';
+const claveEquipoMGK='maggyk_perfil_equipo_v1';
+const configurarMGK=!location.hash&&parametrosMGK.get('configurar');
+const configurarValidoMGK=configurarMGK==='jefe'||configurarMGK==='personal';
+let perfilEquipoMGK=null;
+try{
+ if(configurarValidoMGK)localStorage.setItem(claveEquipoMGK,configurarMGK);
+ perfilEquipoMGK=localStorage.getItem(claveEquipoMGK);
+}catch{}
+const modoPersonal=(configurarValidoMGK?configurarMGK:perfilEquipoMGK)==='personal'||
+ (!configurarValidoMGK&&perfilEquipoMGK!=='jefe'&&parametrosMGK.get('personal')==='1');
 const instaladaMGK=(typeof window.matchMedia==='function'&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
-if(!location.hash){const selector=document.createElement('section');selector.className='panel';selector.innerHTML='<h3>Tipo de acceso</h3><button type="button" id="accesoJefeMGK">Acceso para el jefe</button><button type="button" id="accesoPersonalMGK">Acceso para empleados</button><p>El acceso depende de los permisos de tu cuenta.</p>';document.querySelector('header').after(selector);selector.querySelector('#accesoJefeMGK').onclick=()=>location.replace(location.pathname+'?jefe=1');selector.querySelector('#accesoPersonalMGK').onclick=()=>location.replace(location.pathname+'?personal=1');}
 const esResguardo=location.hash.startsWith('#resguardo=');
 const urlApp=location.origin+location.pathname;
 const ropRPC=(accion,datos={})=>rpc('mgk_ropero_operar',{p_accion:accion,p_datos:datos});
@@ -45,13 +53,32 @@ async function listaRoperoReal(){
 }
 function cerrarVistaRopero(){el('roperoReal').hidden=true;pararRopero();realRopero=null;el('ropResguardo').hidden=true;}
 const modoAntesRopero=modo;
-modo=function(p){cerrarVistaRopero();modoAntesRopero(modoPersonal?true:p);if(modoPersonal){el('modoEmitir').hidden=true;el('demoAcceso').hidden=true;el('estado').textContent='Personal MAGGYK · puerta y ropero · 627 136 132';}};
+const esPersonalMGK=()=>modoPersonal||rolActual==='portero';
+const compartirEquipoMGK=el('compartirEquipoMGK');
+const enlaceEquipoMGK=el('enlaceEquipoMGK');
+const prepararEquipoMGK=el('prepararEquipoMGK');
+const urlEquipoMGK=new URL('?configurar=personal',location.origin+location.pathname).href;
+enlaceEquipoMGK.value=urlEquipoMGK;
+compartirEquipoMGK.onclick=async()=>{
+ if(rolActual!=='admin'||esPersonalMGK()||menu.hidden)return;
+ if(typeof navigator.share==='function'){
+  try{await navigator.share({title:'MAGGYK · Instalar para empleados',url:urlEquipoMGK});return;}
+  catch(e){if(e.name==='AbortError')return;}
+ }
+ enlaceEquipoMGK.hidden=false;enlaceEquipoMGK.focus();enlaceEquipoMGK.select();
+};
+modo=function(p){
+ cerrarVistaRopero();const personal=esPersonalMGK();
+ modoAntesRopero(personal?true:p);
+ prepararEquipoMGK.hidden=rolActual!=='admin'||personal;
+ if(personal){el('modoEmitir').hidden=true;el('demoAcceso').hidden=true;el('estado').textContent='Personal MAGGYK · puerta y ropero · 627 136 132';}
+};
 const demoRoperoAntes=el('modoRopero').onclick;
 el('roperoIA').onclick=()=>{cerrarVistaRopero();demoRoperoAntes();};
 el('modoRopero').onclick=()=>{
  modoAntesRopero(true);detener();el('puerta').hidden=true;el('roperoDemo').hidden=true;el('roperoReal').hidden=false;el('emision').hidden=true;el('admin').hidden=true;
  el('modoPuerta').setAttribute('aria-pressed','false');el('modoEmitir').setAttribute('aria-pressed','false');el('modoRopero').setAttribute('aria-pressed','true');
- if(modoPersonal)el('modoEmitir').hidden=true;
+ if(esPersonalMGK())el('modoEmitir').hidden=true;
  listaRoperoReal();
 };
 el('ropGuardar').addEventListener('submit',async e=>{
@@ -101,9 +128,9 @@ async function verResguardoReal(){
  }catch(e){s.textContent=e.message||'No se pudo conectar. Inténtalo de nuevo.';}
 }
 if(esResguardo)verResguardoReal();
-if(modoPersonal&&!esResguardo){
+if(modoPersonal&&!location.hash){
  el('modoEmitir').hidden=true;el('demoAcceso').hidden=true;el('instalacionMovil').hidden=instaladaMGK;
- el('ayudaInstalar').textContent='Android: menú ⋮ → Instalar aplicación. iPhone: Safari → Compartir → Añadir a pantalla de inicio. No necesitas SIM, solo Wi-Fi.';
+ el('ayudaInstalar').textContent='Este móvil queda configurado para empleados. Instala desde Chrome (⋮ → Instalar aplicación) y entra con una cuenta de personal. Solo necesitas Wi-Fi.';
  window.addEventListener('appinstalled',()=>{el('instalacionMovil').hidden=true;});
  let promptInstalar=null;
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e;});
