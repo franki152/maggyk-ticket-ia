@@ -73,6 +73,7 @@ function setup(hash='',role='admin',perfil){
  assert.match(d3.window.document.querySelector('main.panel').textContent,/PAGO PENDIENTE/);
  assert.ok(d3.window.document.querySelector('main.panel img'));
  d3.window.close();
+ const adminStaff=setup('?configurar=personal','admin');await delay();assert.equal(adminStaff.window.document.querySelector('#menu').hidden,true);adminStaff.window.close();
  const staff=setup('?configurar=personal','portero');await delay();
  const sd=staff.window.document;
  assert.equal(staff.window.localStorage.getItem('maggyk_perfil_equipo_v1'),'personal');
@@ -80,7 +81,7 @@ function setup(hash='',role='admin',perfil){
  assert.equal(sd.querySelector('#accesoJefeMGK'),null);
  for(const [url,role,perfil,restricted] of [
   ['?personal=1','admin','jefe',false],
-  ['?jefe=1','admin','personal',true],
+  ['?jefe=1','portero','personal',true],
   ['?configurar=jefe','admin','personal',false],
   ['','portero',null,true]
  ]){
@@ -131,3 +132,4 @@ function setup(hash='',role='admin',perfil){
  console.log('OK: instalación, modo personal y flujo ropero (interfaz con API simulada)');
  console.log('OK: interfaz DOM de administración, puerta, reparto y tarjeta QR (API y canvas de prueba)');
 })().catch(e=>{console.error(e);process.exit(1)});
+
