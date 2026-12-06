@@ -3,7 +3,7 @@
 const empresaMGK='34627136132';
 const parametrosMGK=new URLSearchParams(location.search);
 const modoPersonal=parametrosMGK.get('personal')==='1';
-const instaladaMGK=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const instaladaMGK=(typeof window.matchMedia==='function'&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
 if(!location.hash){const selector=document.createElement('section');selector.className='panel';selector.innerHTML='<h3>Tipo de acceso</h3><button type="button" id="accesoJefeMGK">Acceso para el jefe</button><button type="button" id="accesoPersonalMGK">Acceso para empleados</button><p>El acceso depende de los permisos de tu cuenta.</p>';document.querySelector('header').after(selector);selector.querySelector('#accesoJefeMGK').onclick=()=>location.replace(location.pathname+'?jefe=1');selector.querySelector('#accesoPersonalMGK').onclick=()=>location.replace(location.pathname+'?personal=1');}
 const esResguardo=location.hash.startsWith('#resguardo=');
 const urlApp=location.origin+location.pathname;
