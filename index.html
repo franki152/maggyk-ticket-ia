@@ -88,7 +88,7 @@ footer {
     line-height: 1.6;
 }
 </style>
-</head>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script></head>
 
 <body>
 
@@ -123,21 +123,7 @@ footer {
 
 <div class="panel" id="menu" hidden>
 
-    <p id="estado">Administrador conectado</p>
-    <h2>Panel de control</h2>
-
-    <button disabled>Crear evento</button>
-    <button disabled>Generar entradas QR</button>
-    <button disabled>Gestionar entradas</button>
-    <button disabled>Escanear entrada</button>
-    <button disabled>Control de consumiciones</button>
-    <button disabled>Estadísticas y ventas</button>
-
-    <p>Funciones pendientes de activación.</p>
-
-    <button class="salir" id="salir">
-        Cerrar sesión
-    </button>
+    <p id="estado">Panel conectado</p><h2>Panel de control</h2><section id="admin" hidden><h3>Crear evento</h3><form id="evento"><input name="nombre" placeholder="Nombre del evento" required maxlength="160"><label>Inicio (hora local)<input name="fecha" type="datetime-local" required></label><label>Fin<input name="fin" type="datetime-local" required></label><input name="aforo" type="number" min="1" value="50" required aria-label="Aforo"><input name="precio" type="number" min="0" step=".01" value="0" required aria-label="Precio"><button>Crear evento</button></form></section><h3>Seleccionar evento</h3><select id="eventos" style="width:100%;padding:14px"></select><button id="recargar">Actualizar eventos</button><section id="emision" hidden><h3>Generar entrada</h3><form id="emitir"><input name="cliente" placeholder="Nombre del cliente" required maxlength="160"><input name="telefono" type="tel" placeholder="Móvil con prefijo internacional"><input name="precio" type="number" min="0" step=".01" value="0" required aria-label="Precio"><input name="consumiciones" type="number" min="0" max="99" value="2" required aria-label="Consumiciones"><label><input style="width:auto" name="ropero" type="checkbox"> Ropero</label><label><input style="width:auto" name="pagada" type="checkbox"> Pagada / cortesía</label><button>Generar QR</button></form><div id="ticket" hidden><h3 id="titTicket"></h3><canvas id="qr"></canvas><p id="codigoTicket"></p><button id="compartir">Compartir entrada</button><button id="descargar">Guardar QR</button></div></section><h3>Validar en puerta</h3><select id="accion"><option value="entrada">Acceso</option><option value="consumicion">Consumición</option><option value="ropero">Ropero</option></select><form id="validar"><input id="codigo" placeholder="Código de entrada" required><button>Validar código</button></form><button id="camara">Abrir cámara QR</button><button id="parar" hidden>Detener cámara</button><div id="lector"></div><p id="resultado" role="status" style="font-weight:bold;white-space:pre-wrap"></p><button class="salir" id="salir">Cerrar sesión</button>
 </div>
 
 <footer>
@@ -167,10 +153,9 @@ function mostrarLogin(texto = "") {
 }
 
 async function verificarAdministrador() {
-    const { data, error } =
-        await cliente.rpc("es_admin");
+    const { data, error } = await cliente.rpc("mgk_rol");
 
-    if (error || data !== true) {
+    if (error || !["admin","portero"].includes(data)) {
         mostrarLogin(
             "Acceso denegado o permisos no verificados."
         );
@@ -180,7 +165,7 @@ async function verificarAdministrador() {
 
     mensaje.textContent = "";
     login.hidden = true;
-    menu.hidden = false;
+    menu.hidden = false; document.getElementById("admin").hidden = data !== "admin"; document.getElementById("emision").hidden = data !== "admin"; await cargarEventos();
 }
 
 document.getElementById("formLogin")
@@ -222,7 +207,7 @@ document.getElementById("formLogin")
 
 document.getElementById("salir")
 .addEventListener("click", async () => {
-    menu.hidden = true;
+    menu.hidden = true; await detener();
 
     const { error } = await cliente.auth.signOut();
 
@@ -262,6 +247,24 @@ async function iniciar() {
         mostrarLogin("No se pudo conectar con Supabase.");
     }
 }
+
+
+const el=id=>document.getElementById(id);
+let lector=null, ticket=null, solicitud=null, firma=null, ocupado=false;
+function aviso(t){el("resultado").textContent=t;}
+async function rpc(n,p={}){const {data,error}=await cliente.rpc(n,p);if(error)throw error;return data;}
+async function cargarEventos(){try{const rows=await rpc("mgk_eventos_puerta");const sel=el("eventos"),prev=sel.value;sel.replaceChildren();for(const e of rows||[]){const o=document.createElement("option");o.value=e.id;o.textContent=e.nombre+" · "+new Date(e.fecha).toLocaleString("es-ES");sel.append(o);}if([...sel.options].some(o=>o.value===prev))sel.value=prev;}catch(e){aviso(e.message);}}
+el("recargar").onclick=cargarEventos;
+function ejecutar(form,fn){form.addEventListener("submit",async e=>{e.preventDefault();const b=form.querySelector("button");if(b.disabled)return;b.disabled=true;try{await fn(new FormData(form));}catch(err){aviso(err.message||"Error de conexión");}finally{b.disabled=false;}});}
+ejecutar(el("evento"),async f=>{const inicio=new Date(f.get("fecha")),fin=new Date(f.get("fin"));if(fin<=inicio)throw Error("El fin debe ser posterior al inicio");const {error}=await cliente.from("eventos").insert({nombre:f.get("nombre").trim(),fecha:inicio.toISOString(),fecha_fin:fin.toISOString(),aforo:Number(f.get("aforo")),precio:Number(f.get("precio")),activo:true});if(error)throw error;await cargarEventos();aviso("Evento creado");});
+ejecutar(el("emitir"),async f=>{if(!el("eventos").value)throw Error("Selecciona un evento");const p={p_evento:el("eventos").value,p_cliente:f.get("cliente"),p_telefono:f.get("telefono"),p_precio:Number(f.get("precio")),p_consumiciones:Number(f.get("consumiciones")),p_ropero:f.has("ropero"),p_pagada:f.has("pagada")};const sig=JSON.stringify(p);if(sig!==firma||!solicitud){solicitud=crypto.randomUUID();firma=sig;}ticket=await rpc("mgk_emitir",{...p,p_solicitud:solicitud});if(Array.isArray(ticket))ticket=ticket[0];solicitud=null;firma=null;el("ticket").hidden=false;el("titTicket").textContent="Entrada · "+ticket.cliente;el("codigoTicket").textContent=ticket.codigo;const q=qrcode(0,"M");q.addData(ticket.codigo);q.make();const c=el("qr"),n=q.getModuleCount(),scale=8;c.width=c.height=(n+8)*scale;const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle="#000";for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))ctx.fillRect((x+4)*scale,(y+4)*scale,scale,scale);aviso("Entrada generada");});
+el("descargar").onclick=()=>{if(!ticket)return;const a=document.createElement("a");a.href=el("qr").toDataURL();a.download="MAGGYK-"+ticket.codigo+".png";a.click();};
+el("compartir").onclick=async()=>{if(!ticket)return;try{const blob=await new Promise(r=>el("qr").toBlob(r));const file=new File([blob],"MAGGYK.png",{type:"image/png"});const text="MAGGYK TICKET IA · "+ticket.cliente+" · Entrada personal de un solo uso. Calle de Coslada, 11, Madrid. Código: "+ticket.codigo;if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],text});}else{aviso("Guarda el QR y adjúntalo manualmente en WhatsApp.");}}catch(e){aviso("No se completó el envío.");}};
+async function validar(c){if(ocupado)return;if(!el("eventos").value)throw Error("Selecciona un evento");if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c))throw Error("Código inválido");ocupado=true;try{const r=await rpc("mgk_validar",{p_evento:el("eventos").value,p_codigo:c,p_accion:el("accion").value});aviso(r.estado+" · "+(r.cliente||"")+" · Consumiciones restantes: "+(r.restantes??"—"));}finally{ocupado=false;}}
+ejecutar(el("validar"),()=>validar(el("codigo").value.trim()));
+async function detener(){if(lector){const l=lector;lector=null;try{await l.stop();l.clear();}catch(e){aviso("Cámara detenida o no disponible");}}el("parar").hidden=true;el("camara").disabled=false;}
+el("parar").onclick=detener;
+el("camara").onclick=async()=>{if(lector)return;el("camara").disabled=true;try{lector=new Html5Qrcode("lector");await lector.start({facingMode:"environment"},{fps:8,qrbox:220},async c=>{await detener();el("codigo").value=c;aviso("QR leído. Pulsa Validar código para confirmar.");},()=>{});el("parar").hidden=false;}catch(e){lector=null;el("camara").disabled=false;aviso("No se pudo abrir la cámara. Introduce el código manualmente.");}};
 
 iniciar();
 </script>
