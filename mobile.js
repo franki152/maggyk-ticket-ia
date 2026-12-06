@@ -1,7 +1,10 @@
 /* MAGGYK · instalación móvil y ropero compartido. */
 'use strict';
-const empresaMGK='34627366132';
-const modoPersonal=new URLSearchParams(location.search).get('personal')==='1';
+const empresaMGK='34627136132';
+const parametrosMGK=new URLSearchParams(location.search);
+const modoPersonal=parametrosMGK.get('personal')==='1';
+const instaladaMGK=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(!location.hash){const selector=document.createElement('section');selector.className='panel';selector.innerHTML='<h3>Tipo de acceso</h3><button type="button" id="accesoJefeMGK">Acceso para el jefe</button><button type="button" id="accesoPersonalMGK">Acceso para empleados</button><p>El acceso depende de los permisos de tu cuenta.</p>';document.querySelector('header').after(selector);selector.querySelector('#accesoJefeMGK').onclick=()=>location.replace(location.pathname+'?jefe=1');selector.querySelector('#accesoPersonalMGK').onclick=()=>location.replace(location.pathname+'?personal=1');}
 const esResguardo=location.hash.startsWith('#resguardo=');
 const urlApp=location.origin+location.pathname;
 const ropRPC=(accion,datos={})=>rpc('mgk_ropero_operar',{p_accion:accion,p_datos:datos});
@@ -42,7 +45,7 @@ async function listaRoperoReal(){
 }
 function cerrarVistaRopero(){el('roperoReal').hidden=true;pararRopero();realRopero=null;el('ropResguardo').hidden=true;}
 const modoAntesRopero=modo;
-modo=function(p){cerrarVistaRopero();modoAntesRopero(modoPersonal?true:p);if(modoPersonal){el('modoEmitir').hidden=true;el('demoAcceso').hidden=true;el('estado').textContent='Personal MAGGYK · puerta y ropero · 627 366 132';}};
+modo=function(p){cerrarVistaRopero();modoAntesRopero(modoPersonal?true:p);if(modoPersonal){el('modoEmitir').hidden=true;el('demoAcceso').hidden=true;el('estado').textContent='Personal MAGGYK · puerta y ropero · 627 136 132';}};
 const demoRoperoAntes=el('modoRopero').onclick;
 el('roperoIA').onclick=()=>{cerrarVistaRopero();demoRoperoAntes();};
 el('modoRopero').onclick=()=>{
@@ -81,7 +84,7 @@ el('ropActualizar').onclick=listaRoperoReal;
 el('ropWA').onclick=()=>{
  try{if(!realRopero)throw Error('Primero registra la prenda.');
  const tel=telefonoWhatsApp(el('ropTel').value);
- window.open('https://wa.me/'+tel+'?text='+encodeURIComponent('MAGGYK · Resguardo de ropero · Percha '+realRopero.percha+'\n'+urlResguardo(realRopero.codigo)+'\nContacto empresa: +34 627 366 132'),'_blank','noopener,noreferrer');
+ window.open('https://wa.me/'+tel+'?text='+encodeURIComponent('MAGGYK · Resguardo de ropero · Percha '+realRopero.percha+'\n'+urlResguardo(realRopero.codigo)+'\nContacto empresa: +34 627 136 132'),'_blank','noopener,noreferrer');
  }catch(e){ropEstado(e.message);}
 };
 el('salir').addEventListener('click',cerrarVistaRopero);
@@ -94,13 +97,14 @@ async function verResguardoReal(){
   s.textContent='Percha '+String(t.percha).padStart(3,'0')+' · '+t.tipo;
   panel.append(nodoV15('h3',t.entregada?'PRENDA YA ENTREGADA':'PRENDA GUARDADA'));
   if(!t.entregada){const c=document.createElement('canvas');c.style.width='100%';c.style.maxWidth='300px';pintarRopero(c,token);panel.append(c,nodoV15('p','Presenta este código al recoger tu prenda. No lo compartas.'));}
-  const a=nodoV15('a','WhatsApp MAGGYK · 627 366 132');a.href='https://wa.me/'+empresaMGK;panel.append(a);
+  const a=nodoV15('a','WhatsApp MAGGYK · 627 136 132');a.href='https://wa.me/'+empresaMGK;panel.append(a);
  }catch(e){s.textContent=e.message||'No se pudo conectar. Inténtalo de nuevo.';}
 }
 if(esResguardo)verResguardoReal();
 if(modoPersonal&&!esResguardo){
- el('modoEmitir').hidden=true;el('demoAcceso').hidden=true;el('instalacionMovil').hidden=false;
+ el('modoEmitir').hidden=true;el('demoAcceso').hidden=true;el('instalacionMovil').hidden=instaladaMGK;
  el('ayudaInstalar').textContent='Android: menú ⋮ → Instalar aplicación. iPhone: Safari → Compartir → Añadir a pantalla de inicio. No necesitas SIM, solo Wi-Fi.';
+ window.addEventListener('appinstalled',()=>{el('instalacionMovil').hidden=true;});
  let promptInstalar=null;
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e;});
  el('instalarMovil').onclick=async()=>{if(promptInstalar){await promptInstalar.prompt();promptInstalar=null;}else el('ayudaInstalar').textContent='Abre esta página en Chrome (Android) o Safari (iPhone). Menú ⋮ → Instalar aplicación, o Compartir → Añadir a pantalla de inicio.';};
