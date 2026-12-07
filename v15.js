@@ -96,7 +96,7 @@ validar=async function(c){
   const mensajes={VALIDA:'AUTORIZADA',PENDIENTE_PAGO:'NO DEJAR PASAR · PAGO PENDIENTE',DUPLICADA:'NO DEJAR PASAR · QR YA UTILIZADO',FUERA_HORARIO:'NO DEJAR PASAR · EVENTO NO DISPONIBLE',NO_EXISTE:'QR NO VÁLIDO PARA ESTE EVENTO',ANULADA:'ENTRADA ANULADA',SIN_ACCESO:'PRIMERO DEBE VALIDAR LA ENTRADA',SIN_CONSUMICIONES:'SIN CONSUMICIONES DISPONIBLES',SIN_ROPERO:'ROPERO NO DISPONIBLE'};
   box.append(nodoV15('h2',mensajes[r.estado]||'Operación rechazada'),nodoV15('p',[r.cliente,r.grupo].filter(Boolean).join(' · ')));
   if(r.estado==='PENDIENTE_PAGO')box.append(nodoV15('h3','Faltan '+eurosV15(r.pendiente)),nodoV15('p','Esperar a que llegue el responsable y administración confirme el cobro. Volver a escanear después.'));
-  if(r.estado==='VALIDA')box.append(nodoV15('p','Consumiciones restantes: '+(r.restantes??'—')));
+  if(r.estado==='VALIDA')box.append(nodoV15('h3','PAGADO · Pendiente 0,00 €'),nodoV15('p','Consumiciones restantes: '+(r.restantes??'—')));
   if(r.estado==='VALIDA')el('codigo').value='';
   aviso('');await cargarAforoV15();
  }catch(e){box.append(nodoV15('h2','NO SE HA VALIDADO'),nodoV15('p','No autorices el acceso. Revisa la conexión e inténtalo de nuevo.'));throw e;}

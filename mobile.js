@@ -16,7 +16,7 @@ const puestoMGK=modoPersonal&&!location.hash&&['puerta','ropero'].includes(param
 if(puestoMGK){
  const nombre=puestoMGK==='ropero'?'ROPERO':'PUERTA';
  document.getElementById('tituloAcceso').textContent='Configuración privada · '+nombre;
- document.getElementById('versionMGK').textContent=nombre+' · V16.3';
+ document.getElementById('versionMGK').textContent=nombre+' · V16.4';
  document.getElementById('salir').textContent='Configuración del responsable';
 }
 const instaladaMGK=(typeof window.matchMedia==='function'&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
@@ -221,3 +221,30 @@ el('formAltaPuesto').addEventListener('submit',async e=>{
   estado.textContent=data.message;
  }catch(e){estado.textContent=e.message;}finally{b.disabled=false;}
 });
+
+if(puestoMGK){
+ el('activarEquipo').hidden=false;
+ el('formLogin').hidden=true;
+ el('tituloAcceso').textContent='Activar '+puestoMGK+' · solo una vez';
+}
+const activarRPC=async body=>{const {data,error}=await cliente.functions.invoke('mgk-activar-equipo',{body});if(error)throw Error('No se pudo completar. Comprueba el código y la conexión.');return data;};
+el('activarEquipo').addEventListener('submit',async e=>{
+ e.preventDefault();if(!puestoMGK)return;
+ const b=e.currentTarget.querySelector('button');if(b.disabled)return;b.disabled=true;
+ const campo=el('codigoEquipo'),codigo=campo.value.trim().toLowerCase();campo.value='';
+ try{const d=await activarRPC({accion:'activar',puesto:puestoMGK,codigo});
+ const {error}=await cliente.auth.signInWithPassword({email:d.email,password:d.password});
+ if(error)throw Error('Activación fallida. Pide otro código.');
+ await verificarAdministrador();
+ }catch(e){mensaje.textContent=e.message;}finally{b.disabled=false;}
+});
+el('generarEquipo').onclick=async()=>{
+ if(rolActual!=='admin'||esPersonalMGK()||menu.hidden)return;
+ const b=el('generarEquipo');if(b.disabled)return;b.disabled=true;
+ try{const d=await activarRPC({accion:'generar',puesto:el('activarPuesto').value});el('codigoGenerado').value=d.codigo;el('codigoGenerado').hidden=false;el('codigoGenerado').select();el('estadoEquipo').textContent='Copia el código privado en el móvil. Caduca en 15 minutos.';}
+ catch(e){el('estadoEquipo').textContent=e.message;}finally{b.disabled=false;}
+};
+el('revocarEquipo').onclick=async()=>{
+ if(rolActual!=='admin'||esPersonalMGK()||menu.hidden||!confirm('¿Desactivar todos los móviles de este puesto?'))return;
+ try{const d=await activarRPC({accion:'revocar',puesto:el('activarPuesto').value});el('codigoGenerado').hidden=true;el('codigoGenerado').value='';el('estadoEquipo').textContent=d.message;}catch(e){el('estadoEquipo').textContent=e.message;}
+};

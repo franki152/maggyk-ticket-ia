@@ -45,7 +45,7 @@ function setup(hash='',role='admin',perfil){
   assert.equal(dom.querySelector('#puerta').hidden,puesto==='ropero');
   assert.equal(app.window.emailPuestoMGK('frankilopez6@gmail.com'),'frankilopez6+maggyk-'+puesto+'@gmail.com');
   assert.equal(app.window.emailPuestoMGK('personal@example.test'),'personal@example.test');
-  assert.match(dom.querySelector('#tituloAcceso').textContent,new RegExp(puesto.toUpperCase()));
+  assert.match(dom.querySelector('#tituloAcceso').textContent,new RegExp(puesto,'i'));
   dom.querySelector('#salir').click();
   assert.equal(dom.querySelector('#menu').hidden,false);
   assert.equal(dom.querySelector('#controlSalida').hidden,false);

@@ -13,12 +13,12 @@ for puesto in puerta ropero; do
 import pathlib,sys
 root,puesto,label=pathlib.Path(sys.argv[1]),sys.argv[2],sys.argv[3]
 p=root/'AndroidManifest.xml'
-s=p.read_text().replace('package="com.maggyk.ticket.personal"',f'package="com.maggyk.ticket.{puesto}"').replace('android:versionCode="160"','android:versionCode="161"').replace('android:versionName="16.0"','android:versionName="16.1"').replace('MAGGYK Personal',f'MAGGYK {label}').replace('android:name=".MainActivity"','android:name="com.maggyk.ticket.personal.MainActivity"')
+s=p.read_text().replace('package="com.maggyk.ticket.personal"',f'package="com.maggyk.ticket.{puesto}"').replace('android:versionCode="160"','android:versionCode="164"').replace('android:versionName="16.0"','android:versionName="16.4"').replace('MAGGYK Personal',f'MAGGYK {label}').replace('android:name=".MainActivity"','android:name="com.maggyk.ticket.personal.MainActivity"')
 p.write_text(s)
 p=root/'src/com/maggyk/ticket/personal/MainActivity.java'
-s=p.read_text().replace('?configurar=personal"',f'?configurar=personal&puesto={puesto}"').replace('!"jefe".equals(u.getQueryParameter("configurar"))',f'"personal".equals(u.getQueryParameter("configurar")) && "{puesto}".equals(u.getQueryParameter("puesto")) && u.getFragment() == null').replace('MAGGYK Personal',f'MAGGYK {label}')
+s=p.read_text().replace('?configurar=personal"',f'?configurar=personal&puesto={puesto}&v=164"').replace('!"jefe".equals(u.getQueryParameter("configurar"))',f'"personal".equals(u.getQueryParameter("configurar")) && "{puesto}".equals(u.getQueryParameter("puesto")) && u.getFragment() == null').replace('MAGGYK Personal',f'MAGGYK {label}')
 p.write_text(s)
 PY
   bash "$tmp/$puesto/build.sh" "$tmp/$puesto/output"
-  cp "$tmp/$puesto/output/MAGGYK_Personal_V16.apk" "$out/MAGGYK_${label}_V16_1.apk"
+  cp "$tmp/$puesto/output/MAGGYK_Personal_V16.apk" "$out/MAGGYK_${label}_V16_4.apk"
 done
