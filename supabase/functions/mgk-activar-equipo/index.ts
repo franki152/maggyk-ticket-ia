@@ -12,20 +12,12 @@ Deno.serve(async(req)=>{
  const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!,secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
  const options={auth:{persistSession:false,autoRefreshToken:false}};
  const service=createClient(url,secret,options);
- if(accion==="solicitar"){
-  if(typeof codigo!=="string"||!/^(?:[1-9]|[1-9][0-9]|100)$/.test(codigo))return reply(400,{message:"Número inválido"});
-  const {data:code,error}=await service.from("mgk_codigos_equipo").delete().eq("hash",await hash(puesto+":"+codigo)).eq("puesto",puesto).gt("caduca",new Date().toISOString()).select("responsable,caduca").maybeSingle();
-  if(error||!code)return reply(403,{message:"Número caducado o ya utilizado"});
-  const secreto=random(),digest=await hash(secreto),comprobacion=digest.slice(0,6).toUpperCase();
-  const {error:insert}=await service.from("mgk_solicitudes_equipo").insert({hash:digest,responsable:code.responsable,puesto,comprobacion,caduca:code.caduca});
-  return insert?reply(500,{message:"No se pudo solicitar"}):reply(200,{solicitud:secreto,comprobacion});
- }
- if(accion==="activar"){
-  if(typeof solicitud!=="string"||!/^[a-f0-9]{48}$/.test(solicitud))return reply(400,{message:"Solicitud inválida"});
-  const digest=await hash(solicitud);
-  const {data:code,error}=await service.from("mgk_solicitudes_equipo").delete().eq("hash",digest).eq("puesto",puesto).eq("aprobada",true).gt("caduca",new Date().toISOString()).select("responsable").maybeSingle();
-  if(error)return reply(500,{message:"No se pudo comprobar"});
-  if(!code)return reply(200,{pendiente:true});
+ if(accion==="directo"){
+  if(typeof codigo!=="string"||!/^\d{6}$/.test(codigo))return reply(400,{message:"Introduce los seis números"});
+  const {data:codes,error}=await service.rpc("mgk_canjear_directo",{p_puesto:puesto,p_hash:await hash(puesto+":"+codigo)});
+  const code=codes?.[0];
+  if(error)return reply(500,{message:"No se pudo comprobar el código"});
+  if(!code)return reply(403,{message:"Código incorrecto, caducado o agotado"});
   const email="mgk-"+random()+"@example.invalid",password=random()+random().slice(0,16);
   const {data,error:creation}=await service.auth.admin.createUser({email,password,email_confirm:true,app_metadata:{mgk_puesto:puesto,mgk_responsable:code.responsable}});
   if(creation||!data.user)return reply(500,{message:"No se pudo activar; genera otro código"});
@@ -46,7 +38,7 @@ Deno.serve(async(req)=>{
  await service.from("mgk_codigos_equipo").delete().lt("caduca",new Date().toISOString());
  await service.from("mgk_solicitudes_equipo").delete().lt("caduca",new Date().toISOString());
  for(let i=0;i<100;i++){
- const codigo=String(1+crypto.getRandomValues(new Uint32Array(1))[0]%100);
+ const codigo=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
  const {error}=await service.from("mgk_codigos_equipo").insert({hash:await hash(puesto+":"+codigo),responsable:user.id,puesto,caduca:new Date(Date.now()+120000).toISOString()});
  if(!error)return reply(200,{codigo});
  if(error.code!=="23505")return reply(500,{message:"No se pudo generar"});
