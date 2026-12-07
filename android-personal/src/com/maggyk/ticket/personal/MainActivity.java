@@ -54,6 +54,7 @@ public final class MainActivity extends Activity {
         root.addView(web,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1));
         setContentView(root);
         WebSettings s = web.getSettings();
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
