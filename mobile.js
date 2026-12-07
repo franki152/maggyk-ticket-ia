@@ -16,7 +16,7 @@ const puestoMGK=modoPersonal&&!location.hash&&['puerta','ropero'].includes(param
 if(puestoMGK){
  const nombre=puestoMGK==='ropero'?'ROPERO':'PUERTA';
  document.getElementById('tituloAcceso').textContent='Configuración privada · '+nombre;
- document.getElementById('versionMGK').textContent=nombre+' · V16.2';
+ document.getElementById('versionMGK').textContent=nombre+' · V16.3';
  document.getElementById('salir').textContent='Configuración del responsable';
 }
 const instaladaMGK=(typeof window.matchMedia==='function'&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
@@ -203,4 +203,21 @@ el('formSalida').addEventListener('submit',async e=>{
   el('controlSalida').hidden=true;estado.textContent='';await cerrarSesionMGK();
  }catch(e){estado.textContent=e.message||'No se pudo verificar la clave. La sesión sigue abierta.';}
  finally{boton.disabled=false;}
+});
+
+function emailPuestoMGK(email){
+ const e=email.trim().toLowerCase(),at=e.lastIndexOf('@');
+ if(!puestoMGK||at<1||e.slice(at+1)!=='gmail.com'||e.includes('+maggyk-'))return e;
+ return e.slice(0,at)+'+maggyk-'+puestoMGK+e.slice(at);
+}
+el('formAltaPuesto').addEventListener('submit',async e=>{
+ e.preventDefault();if(rolActual!=='admin'||esPersonalMGK()||menu.hidden)return;
+ const b=e.currentTarget.querySelector('button'),p=el('altaClave'),estado=el('altaEstado');
+ if(b.disabled)return;b.disabled=true;
+ const password=p.value;p.value='';
+ try{
+  const {data,error}=await cliente.functions.invoke('mgk-configurar-personal',{body:{puesto:el('altaPuesto').value,password}});
+  if(error)throw Error('No se pudo crear el acceso. Comprueba si ya existe.');
+  estado.textContent=data.message;
+ }catch(e){estado.textContent=e.message;}finally{b.disabled=false;}
 });
