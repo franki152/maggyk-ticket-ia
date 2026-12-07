@@ -16,7 +16,7 @@ const puestoMGK=modoPersonal&&!location.hash&&['puerta','ropero'].includes(param
 if(puestoMGK){
  const nombre=puestoMGK==='ropero'?'ROPERO':'PUERTA';
  document.getElementById('tituloAcceso').textContent='Configuración privada · '+nombre;
- document.getElementById('versionMGK').textContent=nombre+' · V16.4';
+ document.getElementById('versionMGK').textContent=nombre+' · V16.5';
  document.getElementById('salir').textContent='Configuración del responsable';
 }
 const instaladaMGK=(typeof window.matchMedia==='function'&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
@@ -232,7 +232,10 @@ el('activarEquipo').addEventListener('submit',async e=>{
  e.preventDefault();if(!puestoMGK)return;
  const b=e.currentTarget.querySelector('button');if(b.disabled)return;b.disabled=true;
  const campo=el('codigoEquipo'),codigo=campo.value.trim().toLowerCase();campo.value='';
- try{const d=await activarRPC({accion:'activar',puesto:puestoMGK,codigo});
+ try{const solicitud=await activarRPC({accion:'solicitar',puesto:puestoMGK,codigo});
+ mensaje.textContent='Espera la aprobación del jefe. Comprueba este identificador: '+solicitud.comprobacion;
+ let d;for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,2000));d=await activarRPC({accion:'activar',puesto:puestoMGK,solicitud:solicitud.solicitud});if(!d.pendiente)break;}
+ if(!d||d.pendiente)throw Error('Tiempo agotado. Pide otro número.');
  const {error}=await cliente.auth.signInWithPassword({email:d.email,password:d.password});
  if(error)throw Error('Activación fallida. Pide otro código.');
  await verificarAdministrador();
@@ -241,10 +244,20 @@ el('activarEquipo').addEventListener('submit',async e=>{
 el('generarEquipo').onclick=async()=>{
  if(rolActual!=='admin'||esPersonalMGK()||menu.hidden)return;
  const b=el('generarEquipo');if(b.disabled)return;b.disabled=true;
- try{const d=await activarRPC({accion:'generar',puesto:el('activarPuesto').value});el('codigoGenerado').value=d.codigo;el('codigoGenerado').hidden=false;el('codigoGenerado').select();el('estadoEquipo').textContent='Copia el código privado en el móvil. Caduca en 15 minutos.';}
+ try{const d=await activarRPC({accion:'generar',puesto:el('activarPuesto').value});el('codigoGenerado').value=d.codigo;el('codigoGenerado').hidden=false;el('codigoGenerado').select();el('estadoEquipo').textContent='Introduce el número en el móvil. Caduca en 2 minutos. Después pulsa Ver solicitudes pendientes.';}
  catch(e){el('estadoEquipo').textContent=e.message;}finally{b.disabled=false;}
 };
 el('revocarEquipo').onclick=async()=>{
  if(rolActual!=='admin'||esPersonalMGK()||menu.hidden||!confirm('¿Desactivar todos los móviles de este puesto?'))return;
  try{const d=await activarRPC({accion:'revocar',puesto:el('activarPuesto').value});el('codigoGenerado').hidden=true;el('codigoGenerado').value='';el('estadoEquipo').textContent=d.message;}catch(e){el('estadoEquipo').textContent=e.message;}
+};
+
+el('verSolicitudes').onclick=async()=>{
+ if(rolActual!=='admin'||esPersonalMGK()||menu.hidden)return;
+ const lista=el('solicitudesEquipo'),puesto=el('activarPuesto').value;
+ try{const d=await activarRPC({accion:'pendientes',puesto});lista.replaceChildren();
+ if(!d.solicitudes.length)lista.textContent='No hay solicitudes pendientes.';
+ for(const s of d.solicitudes){const b=document.createElement('button');b.textContent='Autorizar '+puesto+' · '+s.comprobacion;
+ b.onclick=async()=>{if(!confirm('¿Coincide '+s.comprobacion+' con el identificador que muestra el móvil?'))return;b.disabled=true;try{const r=await activarRPC({accion:'aprobar',puesto,solicitud:s.comprobacion});el('estadoEquipo').textContent=r.message;b.remove();}catch(e){el('estadoEquipo').textContent=e.message;b.disabled=false;}};lista.append(b);}
+ }catch(e){lista.textContent=e.message;}
 };

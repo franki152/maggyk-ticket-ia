@@ -7,15 +7,25 @@ Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(req.method!=="POST")return reply(405,{message:"Método no permitido"});
  try{
- const {accion,puesto,codigo}=await req.json();
+ const {accion,puesto,codigo,solicitud}=await req.json();
  if(!["puerta","ropero"].includes(puesto))return reply(400,{message:"Puesto inválido"});
  const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!,secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
  const options={auth:{persistSession:false,autoRefreshToken:false}};
  const service=createClient(url,secret,options);
+ if(accion==="solicitar"){
+  if(typeof codigo!=="string"||!/^(?:[1-9]|[1-9][0-9]|100)$/.test(codigo))return reply(400,{message:"Número inválido"});
+  const {data:code,error}=await service.from("mgk_codigos_equipo").delete().eq("hash",await hash(puesto+":"+codigo)).eq("puesto",puesto).gt("caduca",new Date().toISOString()).select("responsable,caduca").maybeSingle();
+  if(error||!code)return reply(403,{message:"Número caducado o ya utilizado"});
+  const secreto=random(),digest=await hash(secreto),comprobacion=digest.slice(0,6).toUpperCase();
+  const {error:insert}=await service.from("mgk_solicitudes_equipo").insert({hash:digest,responsable:code.responsable,puesto,comprobacion,caduca:code.caduca});
+  return insert?reply(500,{message:"No se pudo solicitar"}):reply(200,{solicitud:secreto,comprobacion});
+ }
  if(accion==="activar"){
-  if(typeof codigo!=="string"||!/^[a-f0-9]{48}$/.test(codigo))return reply(400,{message:"Código inválido"});
-  const {data:code,error}=await service.from("mgk_codigos_equipo").delete().eq("hash",await hash(codigo)).eq("puesto",puesto).gt("caduca",new Date().toISOString()).select("responsable").maybeSingle();
-  if(error||!code)return reply(403,{message:"Código caducado o ya utilizado"});
+  if(typeof solicitud!=="string"||!/^[a-f0-9]{48}$/.test(solicitud))return reply(400,{message:"Solicitud inválida"});
+  const digest=await hash(solicitud);
+  const {data:code,error}=await service.from("mgk_solicitudes_equipo").delete().eq("hash",digest).eq("puesto",puesto).eq("aprobada",true).gt("caduca",new Date().toISOString()).select("responsable").maybeSingle();
+  if(error)return reply(500,{message:"No se pudo comprobar"});
+  if(!code)return reply(200,{pendiente:true});
   const email="mgk-"+random()+"@example.invalid",password=random()+random().slice(0,16);
   const {data,error:creation}=await service.auth.admin.createUser({email,password,email_confirm:true,app_metadata:{mgk_puesto:puesto,mgk_responsable:code.responsable}});
   if(creation||!data.user)return reply(500,{message:"No se pudo activar; genera otro código"});
@@ -33,11 +43,27 @@ Deno.serve(async(req)=>{
  const {data:role,error:rerr}=await scoped.rpc("mgk_rol");
  if(auth||rerr||!user||role!=="admin")return reply(403,{message:"Solo el jefe"});
  if(accion==="generar"){
- const codigo=random();
- const {error}=await service.from("mgk_codigos_equipo").insert({hash:await hash(codigo),responsable:user.id,puesto,caduca:new Date(Date.now()+15*60*1000).toISOString()});
- return error?reply(500,{message:"No se pudo generar"}):reply(200,{codigo});
+ await service.from("mgk_codigos_equipo").delete().lt("caduca",new Date().toISOString());
+ await service.from("mgk_solicitudes_equipo").delete().lt("caduca",new Date().toISOString());
+ for(let i=0;i<100;i++){
+ const codigo=String(1+crypto.getRandomValues(new Uint32Array(1))[0]%100);
+ const {error}=await service.from("mgk_codigos_equipo").insert({hash:await hash(puesto+":"+codigo),responsable:user.id,puesto,caduca:new Date(Date.now()+120000).toISOString()});
+ if(!error)return reply(200,{codigo});
+ if(error.code!=="23505")return reply(500,{message:"No se pudo generar"});
+ }
+ return reply(409,{message:"No hay números disponibles"});
+ }
+ if(accion==="pendientes"){
+ const {data,error}=await service.from("mgk_solicitudes_equipo").select("comprobacion,caduca").eq("responsable",user.id).eq("puesto",puesto).eq("aprobada",false).gt("caduca",new Date().toISOString());
+ return error?reply(500,{message:"No se pudo consultar"}):reply(200,{solicitudes:data});
+ }
+ if(accion==="aprobar"){
+ if(typeof solicitud!=="string"||!/^[A-F0-9]{6}$/.test(solicitud))return reply(400,{message:"Verificación inválida"});
+ const {data,error}=await service.from("mgk_solicitudes_equipo").update({aprobada:true}).eq("responsable",user.id).eq("puesto",puesto).eq("comprobacion",solicitud).eq("aprobada",false).gt("caduca",new Date().toISOString()).select("comprobacion");
+ return error||data?.length!==1?reply(409,{message:"Solicitud no disponible"}):reply(200,{message:"Móvil autorizado"});
  }
  if(accion==="revocar"){
+ await service.from("mgk_solicitudes_equipo").delete().eq("responsable",user.id).eq("puesto",puesto);
  const {error:codes}=await service.from("mgk_codigos_equipo").delete().eq("responsable",user.id).eq("puesto",puesto);
  const {data:devices,error}=await service.from("mgk_equipos").select("id").eq("responsable",user.id).eq("puesto",puesto);
  if(codes||error)return reply(500,{message:"No se pudo revocar"});
