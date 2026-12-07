@@ -13,6 +13,12 @@ try{
 const modoPersonal=(configurarValidoMGK?configurarMGK:perfilEquipoMGK)==='personal'||
  (!configurarValidoMGK&&perfilEquipoMGK!=='jefe'&&parametrosMGK.get('personal')==='1');
 const puestoMGK=modoPersonal&&!location.hash&&['puerta','ropero'].includes(parametrosMGK.get('puesto'))?parametrosMGK.get('puesto'):null;
+if(puestoMGK){
+ const nombre=puestoMGK==='ropero'?'ROPERO':'PUERTA';
+ document.getElementById('tituloAcceso').textContent='Configuración privada · '+nombre;
+ document.getElementById('versionMGK').textContent=nombre+' · V16.2';
+ document.getElementById('salir').textContent='Configuración del responsable';
+}
 const instaladaMGK=(typeof window.matchMedia==='function'&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
 const esResguardo=location.hash.startsWith('#resguardo=');
 const urlApp=location.origin+location.pathname;
@@ -181,3 +187,20 @@ async function actualizarCompartidoMGK(){
 setInterval(actualizarCompartidoMGK,7000);
 window.addEventListener('online',actualizarCompartidoMGK);
 document.addEventListener('visibilitychange',actualizarCompartidoMGK);
+
+// A staff session persists on this device; only the responsible person knows its password.
+el('cancelarSalida').onclick=()=>{el('claveSalida').value='';el('estadoSalida').textContent='';el('controlSalida').hidden=true;};
+el('formSalida').addEventListener('submit',async e=>{
+ e.preventDefault();if(!puestoMGK||menu.hidden)return;
+ const campo=el('claveSalida'),estado=el('estadoSalida'),boton=e.currentTarget.querySelector('button');
+ if(boton.disabled)return;boton.disabled=true;
+ const password=campo.value;campo.value='';
+ try{
+  const {data,error}=await cliente.auth.getUser();
+  if(error||!data?.user?.email)throw Error('No se pudo comprobar la cuenta.');
+  const respuesta=await cliente.auth.signInWithPassword({email:data.user.email,password});
+  if(respuesta.error)throw Error('Clave incorrecta. La sesión continúa abierta.');
+  el('controlSalida').hidden=true;estado.textContent='';await cerrarSesionMGK();
+ }catch(e){estado.textContent=e.message||'No se pudo verificar la clave. La sesión sigue abierta.';}
+ finally{boton.disabled=false;}
+});

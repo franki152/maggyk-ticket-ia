@@ -15,7 +15,7 @@ function setup(hash='',role='admin',perfil){
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})});
  w.HTMLCanvasElement.prototype.getContext=()=>ctx;w.HTMLCanvasElement.prototype.toDataURL=()=> 'data:image/png;base64,AA==';
  w.qrcode=()=>({addData(){},make(){},getModuleCount(){return 21},isDark(){return false}});
- w.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{}}}),onAuthStateChange:()=>{},signOut:async()=>({})},rpc:async(n,p)=>{
+ w.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{}}}),onAuthStateChange:()=>{},getUser:async()=>({data:{user:{email:'personal@example.test'}}}),signInWithPassword:async({password})=>({error:password==='clave-privada'?null:{message:'incorrecta'}}),signOut:async()=>({})},rpc:async(n,p)=>{
   let data;
   if(n==='mgk_ropero_vaciar'){if(p.p_confirmacion==='VACIAR'){vaciados++;data={archivadas:2};}else data={total:2,ocupadas:1,prev:'prueba'};}else if(n==='mgk_ropero_operar'){
    if(p.p_accion==='listar')data=prenda&&!prenda.entregada?[prenda]:[];
@@ -43,6 +43,17 @@ function setup(hash='',role='admin',perfil){
   assert.equal(dom.querySelector('#modoPuerta').hidden,puesto==='ropero');
   assert.equal(dom.querySelector('#roperoReal').hidden,puesto==='puerta');
   assert.equal(dom.querySelector('#puerta').hidden,puesto==='ropero');
+  assert.match(dom.querySelector('#tituloAcceso').textContent,new RegExp(puesto.toUpperCase()));
+  dom.querySelector('#salir').click();
+  assert.equal(dom.querySelector('#menu').hidden,false);
+  assert.equal(dom.querySelector('#controlSalida').hidden,false);
+  dom.querySelector('#claveSalida').value='incorrecta';
+  dom.querySelector('#formSalida').dispatchEvent(new app.window.Event('submit',{cancelable:true}));await delay();
+  assert.equal(dom.querySelector('#menu').hidden,false);
+  assert.match(dom.querySelector('#estadoSalida').textContent,/incorrecta/);
+  dom.querySelector('#claveSalida').value='clave-privada';
+  dom.querySelector('#formSalida').dispatchEvent(new app.window.Event('submit',{cancelable:true}));await delay();
+  assert.equal(dom.querySelector('#menu').hidden,true);
   app.window.close();
  }
  const d=setup();const w=d.window,doc=w.document;await delay();
