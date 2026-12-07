@@ -12,6 +12,7 @@ try{
 }catch{}
 const modoPersonal=(configurarValidoMGK?configurarMGK:perfilEquipoMGK)==='personal'||
  (!configurarValidoMGK&&perfilEquipoMGK!=='jefe'&&parametrosMGK.get('personal')==='1');
+const puestoMGK=modoPersonal&&!location.hash&&['puerta','ropero'].includes(parametrosMGK.get('puesto'))?parametrosMGK.get('puesto'):null;
 const instaladaMGK=(typeof window.matchMedia==='function'&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
 const esResguardo=location.hash.startsWith('#resguardo=');
 const urlApp=location.origin+location.pathname;
@@ -70,12 +71,16 @@ compartirEquipoMGK.onclick=async()=>{
 modo=function(p){
  cerrarVistaRopero();const personal=esPersonalMGK();
  modoAntesRopero(personal?true:p);
+ if(puestoMGK==='ropero'){el('modoRopero').onclick();el('modoPuerta').hidden=true;}
+ if(puestoMGK==='puerta')el('modoRopero').hidden=true;
  prepararEquipoMGK.hidden=rolActual!=='admin'||personal;
- if(personal){el('modoEmitir').hidden=true;el('demoAcceso').hidden=true;el('estado').textContent='Personal MAGGYK · puerta y ropero · 627 136 132';}
+ if(puestoMGK==='ropero')el('modoPuerta').onclick=()=>{};
+ if(personal){el('modoEmitir').hidden=true;el('demoAcceso').hidden=true;el('estado').textContent='Personal MAGGYK · '+(puestoMGK||'puerta y ropero')+' · 627 136 132';}
 };
 const demoRoperoAntes=el('modoRopero').onclick;
 el('roperoIA').onclick=()=>{cerrarVistaRopero();demoRoperoAntes();};
 el('modoRopero').onclick=()=>{
+ if(puestoMGK==='puerta')return;
  modoAntesRopero(true);detener();el('puerta').hidden=true;el('roperoDemo').hidden=true;el('roperoReal').hidden=false;el('emision').hidden=true;el('admin').hidden=true;
  el('modoPuerta').setAttribute('aria-pressed','false');el('modoEmitir').setAttribute('aria-pressed','false');el('modoRopero').setAttribute('aria-pressed','true');
  if(esPersonalMGK())el('modoEmitir').hidden=true;
@@ -153,7 +158,7 @@ async function verResguardoReal(){
 }
 if(esResguardo)verResguardoReal();
 if(modoPersonal&&!location.hash){
- el('modoEmitir').hidden=true;el('demoAcceso').hidden=true;el('instalacionMovil').hidden=instaladaMGK;
+ el('modoEmitir').hidden=true;el('demoAcceso').hidden=true;el('instalacionMovil').hidden=instaladaMGK||!!puestoMGK;
  el('ayudaInstalar').textContent='Este móvil queda configurado para empleados. Instala desde Chrome (⋮ → Instalar aplicación) y entra con una cuenta de personal. Solo necesitas Wi-Fi.';
  window.addEventListener('appinstalled',()=>{el('instalacionMovil').hidden=true;});
  let promptInstalar=null;

@@ -35,6 +35,16 @@ function setup(hash='',role='admin',perfil){
  return dom;
 }
 (async()=>{
+ for(const puesto of ['puerta','ropero']){
+  const app=setup('?configurar=personal&puesto='+puesto,'portero');await delay();
+  const dom=app.window.document;
+  assert.equal(dom.querySelector('#modoEmitir').hidden,true);
+  assert.equal(dom.querySelector('#modoRopero').hidden,puesto==='puerta');
+  assert.equal(dom.querySelector('#modoPuerta').hidden,puesto==='ropero');
+  assert.equal(dom.querySelector('#roperoReal').hidden,puesto==='puerta');
+  assert.equal(dom.querySelector('#puerta').hidden,puesto==='ropero');
+  app.window.close();
+ }
  const d=setup();const w=d.window,doc=w.document;await delay();
  assert.equal(doc.querySelector('#menu').hidden,false);
  assert.equal(doc.querySelector('#accesoJefeMGK'),null);
