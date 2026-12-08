@@ -53,12 +53,18 @@ async function camaraRopero(id,fn){
   if(version===camRealVersion)el('ropStop').hidden=false;else{try{await l.stop();}catch{}}
  }catch(e){camReal=null;ropEstado('No se pudo abrir la cámara. Escribe el código manualmente.');}
 }
+const seleccionRopero=new Map();
+const fechaRopero=t=>t?new Date(t).toLocaleString('es-ES',{timeZone:'Europe/Madrid'}):'';
 async function listaRoperoReal(){
  const n=++ropSeq;
- try{const a=await ropRPC('listar');if(n!==ropSeq)return;const d=el('ropOcupadas');d.replaceChildren(nodoV15('p',a.length+' ocupadas · '+Math.max(0,200-a.length)+' libres de 200'));for(const t of a)d.append(nodoV15('p',String(t.percha).padStart(3,'0')+' · '+t.tipo));}
+ try{const a=await ropRPC('listar');if(n!==ropSeq)return;const d=el('ropOcupadas');d.replaceChildren(nodoV15('p',a.length+' ocupadas · '+Math.max(0,200-a.length)+' libres de 200'));const activos=new Set(a.map(t=>t.percha+'|'+t.creada));for(const k of seleccionRopero.keys())if(!activos.has(k))seleccionRopero.delete(k);
+ const porNumero=new Map(a.map(t=>[t.percha,t]));const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:5px';
+ const liberar=nodoV15('button','Liberar seleccionadas');liberar.disabled=!seleccionRopero.size;
+ for(let i=1;i<=200;i++){const t=porNumero.get(i),b=nodoV15('button',String(i).padStart(3,'0'));b.type='button';b.style.cssText='padding:8px 2px;margin:0;color:white;background:'+(t?'#a32336':'#167342');b.disabled=!t;if(t){const k=t.percha+'|'+t.creada;b.title=t.tipo+' · '+fechaRopero(t.creada);const pintar=()=>{b.setAttribute('aria-pressed',String(seleccionRopero.has(k)));b.style.outline=seleccionRopero.has(k)?'3px solid #e8c66c':'none';};pintar();b.onclick=()=>{if(seleccionRopero.has(k))seleccionRopero.delete(k);else seleccionRopero.set(k,t);pintar();liberar.disabled=!seleccionRopero.size;};}grid.append(b);}
+ liberar.onclick=async()=>{const perchas=[...seleccionRopero.values()].map(({percha,creada})=>({percha,creada}));if(!perchas.length||!confirm('¿Liberar perchas '+perchas.map(t=>t.percha).join(', ')+'? Sus resguardos dejarán de ser válidos.'))return;liberar.disabled=true;try{await ropRPC('liberar',{perchas});seleccionRopero.clear();limpiarRecogida();el('ropResguardo').hidden=true;ropEstado('Perchas liberadas.');}catch(e){ropEstado(e.message);}await listaRoperoReal();};d.append(grid,liberar);}
  catch(e){if(n===ropSeq)el('ropOcupadas').textContent='No se pudo consultar el ropero. No asignes perchas sin conexión.';}
 }
-function cerrarVistaRopero(){limpiarRecogida();el('roperoReal').hidden=true;pararRopero();realRopero=null;el('ropResguardo').hidden=true;}
+function cerrarVistaRopero(){seleccionRopero.clear();limpiarRecogida();el('roperoReal').hidden=true;pararRopero();realRopero=null;el('ropResguardo').hidden=true;}
 const modoAntesRopero=modo;
 const esPersonalMGK=()=>modoPersonal||rolActual==='portero';
 const compartirEquipoMGK=el('compartirEquipoMGK');
@@ -96,11 +102,11 @@ el('modoRopero').onclick=()=>{
 el('ropGuardar').addEventListener('submit',async e=>{
  e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');if(b.disabled)return;b.disabled=true;
  try{
-  const d=new FormData(f),percha=Number(d.get('percha')),tipo=d.get('tipo');if(!Number.isInteger(percha)||percha<1||percha>200)throw Error('Número de percha inválido');
+  const d=new FormData(f),percha=Number(f.elements.percha.value),tipo=d.get('tipo');if(!Number.isInteger(percha)||percha<1||percha>200)throw Error('Número de percha inválido');
   const k='mgk_rop_'+percha+'_'+tipo;
   const t=await ropRPC('guardar',{percha,tipo,solicitud:claveV15(k)});borrarClaveV15(k);
   if(t.entregada)throw Error('La prenda ya se entregó.');
-  realRopero=t;pintarRopero(el('ropQR'),t.codigo);el('ropDetalle').textContent='Percha '+String(t.percha).padStart(3,'0')+' · '+t.tipo;el('ropEnlace').href=urlResguardo(t.codigo);el('ropResguardo').hidden=false;
+  realRopero=t;pintarRopero(el('ropQR'),t.codigo);el('ropDetalle').textContent='PERCHA '+String(t.percha).padStart(3,'0')+' · '+fechaRopero(t.creada);el('ropEnlace').href=urlResguardo(t.codigo);el('ropResguardo').hidden=false;
   f.reset();ropEstado('Prenda registrada. Pide al cliente que escanee el QR con su cámara.');await listaRoperoReal();
  }catch(e){ropEstado(e.message||'No se registró. Comprueba conexión y vuelve a intentarlo.');}finally{b.disabled=false;}
 });
@@ -112,7 +118,7 @@ recogidaForm.elements.codigo.type='hidden';
 recogidaForm.elements.codigo.closest('label').hidden=true;
 let recogidaActual=null, recogidaVersion=0;
 function limpiarRecogida(){recogidaVersion++;recogidaActual=null;recogidaForm.reset();recogidaVista.textContent='Escanea el resguardo del cliente';recogidaBoton.disabled=true;}
-limpiarRecogida();recogidaBoton.textContent='ENTREGAR PRENDA';
+limpiarRecogida();recogidaBoton.textContent='ENTREGADO';
 async function consultarRecogida(raw){
  limpiarRecogida();const v=recogidaVersion;
  const codigo=codigoRopero(raw);ropEstado('Consultando resguardo…');
@@ -149,7 +155,12 @@ el('ropActualizar').onclick=listaRoperoReal;
 // Transferencia directa por QR, sin teléfono ni WhatsApp.
 el('ropTel')?.closest('label')?.remove();
 el('ropWA')?.remove();
-el('ropResguardo').querySelector('h3').textContent='Escanea con tu móvil';
+el('ropResguardo').querySelector('h3').textContent='MAGGYK · ROPERO DIGITAL';
+el('ropResguardo').style.cssText='background:#fff;color:#211331;text-align:center;border:2px solid #b89a5c;border-radius:16px;padding:16px';
+el('ropDetalle').style.cssText='font-size:24px;font-weight:bold;color:#211331';
+el('ropGuardar').querySelector('button').textContent='Guardar prenda';
+el('ropGuardar').elements.percha.readOnly=true;
+el('ropGuardar').elements.percha.removeAttribute('required');
 el('ropEnlace').textContent='Ver resguardo (solo comprobación)';
 el('salir').addEventListener('click',cerrarVistaRopero);
 async function verResguardoReal(){
@@ -164,7 +175,7 @@ async function verResguardoReal(){
    percha=nodoV15('p',String(t.percha).padStart(3,'0'),'ropTarjetaNumero'),
    estado=nodoV15('p',t.entregada?'PRENDA YA ENTREGADA':'PRENDA GUARDADA','ropTarjetaEstado');
   percha.setAttribute('aria-label','Percha '+percha.textContent);
-  tarjeta.append(marca,subtitulo,percha,estado);
+  tarjeta.append(marca,subtitulo,percha,estado,nodoV15('p',fechaRopero(t.creada)));
   if(!t.entregada){
    const c=document.createElement('canvas');c.setAttribute('role','img');c.setAttribute('aria-label','QR del resguardo de ropero');pintarRopero(c,token);
    const codigo=nodoV15('details','');codigo.append(nodoV15('summary','Ver código para recogida'),nodoV15('code',token));
@@ -178,7 +189,7 @@ async function verResguardoReal(){
     g.font='28px Arial';g.fillText('ROPERO DIGITAL',360,135);
     g.font='bold 64px Arial';g.fillText(String(t.percha).padStart(3,'0'),360,220);
     g.imageSmoothingEnabled=false;g.drawImage(c,80,250,560,560);
-    g.font='26px Arial';g.fillText('Presenta este QR al recoger',360,865);
+    g.font='24px Arial';g.fillText(fechaRopero(t.creada),360,835);g.fillText('Presenta este QR al recoger',360,875);
     const a=document.createElement('a');a.href=img.toDataURL('image/png');a.download='MAGGYK-ropero-'+String(t.percha).padStart(3,'0')+'.png';a.click();
    };
    tarjeta.append(guardar,nodoV15('p','También puedes hacer una captura de pantalla. No compartas tu ticket con otras personas.'));
