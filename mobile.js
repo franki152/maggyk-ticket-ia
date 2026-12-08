@@ -39,19 +39,19 @@ function pintarRopero(c,token){
 }
 let realRopero=null,camReal=null,camRealVersion=0,ropSeq=0;
 async function pararRopero(){
- camRealVersion++;const l=camReal;camReal=null;el('ropStop').hidden=true;
+ camRealVersion++;const l=camReal;camReal=null;el('ropStop').hidden=true;el('ropStopPercha').hidden=true;el('ropStopRecogida').hidden=true;
  if(l){try{await l.stop();}catch{}try{l.clear();}catch{}}
 }
 async function camaraRopero(id,fn){
  await pararRopero();await detener();const version=++camRealVersion;
  try{
-  const l=new Html5Qrcode(id);camReal=l;
+  const l=new Html5Qrcode(id);camReal=l;el(id==='ropCamPercha'?'ropStopPercha':'ropStopRecogida').hidden=false;
   await l.start({facingMode:'environment'},{fps:8,qrbox:220},async c=>{
    if(version!==camRealVersion)return;
    await pararRopero();try{await fn(c);}catch(e){ropEstado(e.message);}
   },()=>{});
-  if(version===camRealVersion)el('ropStop').hidden=false;else{try{await l.stop();}catch{}}
- }catch(e){camReal=null;ropEstado('No se pudo abrir la cámara. Escribe el código manualmente.');}
+  if(version===camRealVersion)el(id==='ropCamPercha'?'ropStopPercha':'ropStopRecogida').hidden=false;else{try{await l.stop();}catch{}}
+ }catch(e){if(version===camRealVersion){await pararRopero();ropEstado('No se pudo abrir la cámara. Inténtalo de nuevo.');}}
 }
 const seleccionRopero=new Map();
 const fechaRopero=t=>t?new Date(t).toLocaleString('es-ES',{timeZone:'Europe/Madrid'}):'';
@@ -151,6 +151,9 @@ el('ropVaciarBoton').onclick=async()=>{
  }catch(e){st.textContent=e.message||'No se pudo vaciar. Actualiza la lista y vuelve a comprobarla.';}finally{b.disabled=false;}
 };
 el('ropStop').onclick=pararRopero;
+el('ropStopPercha').onclick=pararRopero;
+el('ropStopRecogida').onclick=pararRopero;
+el('ropOcultar').onclick=()=>{el('ropResguardo').hidden=true;ropEstado('Resguardo oculto. La prenda sigue registrada.');};
 el('ropActualizar').onclick=listaRoperoReal;
 // Transferencia directa por QR, sin teléfono ni WhatsApp.
 el('ropTel')?.closest('label')?.remove();
