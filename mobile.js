@@ -48,7 +48,7 @@ async function camaraRopero(id,fn){
   const l=new Html5Qrcode(id);camReal=l;
   await l.start({facingMode:'environment'},{fps:8,qrbox:220},async c=>{
    if(version!==camRealVersion)return;
-   await pararRopero();try{fn(c);}catch(e){ropEstado(e.message);}
+   await pararRopero();try{await fn(c);}catch(e){ropEstado(e.message);}
   },()=>{});
   if(version===camRealVersion)el('ropStop').hidden=false;else{try{await l.stop();}catch{}}
  }catch(e){camReal=null;ropEstado('No se pudo abrir la cámara. Escribe el código manualmente.');}
@@ -58,7 +58,7 @@ async function listaRoperoReal(){
  try{const a=await ropRPC('listar');if(n!==ropSeq)return;const d=el('ropOcupadas');d.replaceChildren(nodoV15('p',a.length+' ocupadas · '+Math.max(0,200-a.length)+' libres de 200'));for(const t of a)d.append(nodoV15('p',String(t.percha).padStart(3,'0')+' · '+t.tipo));}
  catch(e){if(n===ropSeq)el('ropOcupadas').textContent='No se pudo consultar el ropero. No asignes perchas sin conexión.';}
 }
-function cerrarVistaRopero(){el('roperoReal').hidden=true;pararRopero();realRopero=null;el('ropResguardo').hidden=true;}
+function cerrarVistaRopero(){limpiarRecogida();el('roperoReal').hidden=true;pararRopero();realRopero=null;el('ropResguardo').hidden=true;}
 const modoAntesRopero=modo;
 const esPersonalMGK=()=>modoPersonal||rolActual==='portero';
 const compartirEquipoMGK=el('compartirEquipoMGK');
@@ -104,20 +104,34 @@ el('ropGuardar').addEventListener('submit',async e=>{
   f.reset();ropEstado('Prenda registrada. Pide al cliente que escanee el QR con su cámara.');await listaRoperoReal();
  }catch(e){ropEstado(e.message||'No se registró. Comprueba conexión y vuelve a intentarlo.');}finally{b.disabled=false;}
 });
-el('ropRecoger').addEventListener('submit',async e=>{
- e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');if(b.disabled)return;b.disabled=true;
- try{
-  const codigo=codigoRopero(new FormData(f).get('codigo')),t=await ropRPC('consultar',{codigo});
-  if(t.entregada)throw Error('Esta prenda ya fue entregada. No entregar de nuevo.');
-  if(!confirm('¿Confirmas entregar '+t.tipo+' de la percha '+String(t.percha).padStart(3,'0')+'?'))return;
-  await ropRPC('entregar',{codigo});ropEstado('ENTREGADA · Percha '+t.percha+' liberada.');f.reset();if(realRopero?.codigo===codigo){realRopero=null;el('ropResguardo').hidden=true;}await listaRoperoReal();
- }catch(e){ropEstado(e.message||'No se pudo confirmar la entrega. No entregues sin confirmación.');}finally{b.disabled=false;}
+const recogidaForm=el('ropRecoger'), recogidaBoton=recogidaForm.querySelector('button');
+const recogidaVista=nodoV15('p','Escanea el resguardo del cliente');
+recogidaVista.style.cssText='font-size:28px;font-weight:bold;text-align:center';
+recogidaForm.prepend(recogidaVista);
+recogidaForm.elements.codigo.type='hidden';
+recogidaForm.elements.codigo.closest('label').hidden=true;
+let recogidaActual=null, recogidaVersion=0;
+function limpiarRecogida(){recogidaVersion++;recogidaActual=null;recogidaForm.reset();recogidaVista.textContent='Escanea el resguardo del cliente';recogidaBoton.disabled=true;}
+limpiarRecogida();recogidaBoton.textContent='ENTREGAR PRENDA';
+async function consultarRecogida(raw){
+ limpiarRecogida();const v=recogidaVersion;
+ const codigo=codigoRopero(raw);ropEstado('Consultando resguardo…');
+ const t=await ropRPC('consultar',{codigo});if(v!==recogidaVersion)return;
+ if(t.entregada)throw Error('Esta prenda ya fue entregada.');
+ recogidaActual={codigo,percha:t.percha};recogidaVista.textContent='PERCHA '+String(t.percha).padStart(3,'0')+' · '+t.tipo;
+ recogidaBoton.disabled=false;ropEstado('Resguardo válido. Pulsa Entregar prenda.');
+}
+recogidaForm.addEventListener('submit',async e=>{
+ e.preventDefault();if(!recogidaActual||recogidaBoton.disabled)return;
+ const t=recogidaActual;recogidaBoton.disabled=true;
+ try{await ropRPC('entregar',{codigo:t.codigo});limpiarRecogida();ropEstado('ENTREGADA · Percha '+t.percha+' libre.');if(realRopero?.codigo===t.codigo){realRopero=null;el('ropResguardo').hidden=true;}await listaRoperoReal();}
+ catch(e){limpiarRecogida();ropEstado(e.message||'No se confirmó la entrega. Escanea de nuevo.');}
 });
 el('ropScanPercha').onclick=()=>camaraRopero('ropCamPercha',c=>{
  const m=/^MAGGYK-PERCHA-(\d{3})$/.exec(c);if(!m||Number(m[1])<1||Number(m[1])>200)throw Error('Etiqueta de percha inválida');
  el('ropGuardar').elements.percha.value=Number(m[1]);ropEstado('Percha '+m[1]+' seleccionada.');
 });
-el('ropScan').onclick=()=>camaraRopero('ropCam',c=>{el('ropRecoger').elements.codigo.value=codigoRopero(c);ropEstado('QR leído. Pulsa Consultar y entregar.');});
+el('ropScan').onclick=()=>{limpiarRecogida();return camaraRopero('ropCam',consultarRecogida);};
 el('ropVaciarBoton').onclick=async()=>{
  if(rolActual!=='admin'||esPersonalMGK()||menu.hidden||el('roperoReal').hidden)return;
  const b=el('ropVaciarBoton'),st=el('ropVaciarEstado');if(b.disabled)return;b.disabled=true;
@@ -126,7 +140,7 @@ el('ropVaciarBoton').onclick=async()=>{
   if(!a.total){st.textContent='El ropero ya está vacío.';return;}
   if(prompt('Vas a vaciar '+a.total+' registros de ropero; '+a.ocupadas+' prendas figuran como pendientes. Sus resguardos dejarán de funcionar en todos los móviles. Solo continúa si son pruebas. Escribe VACIAR.')!=='VACIAR'){st.textContent='Cancelado. No se ha tocado el ropero.';return;}
   const t=await rpc('mgk_ropero_vaciar',{p_prev:a.prev,p_confirmacion:'VACIAR'});
-  realRopero=null;el('ropResguardo').hidden=true;el('ropRecoger').reset();el('ropGuardar').reset();await listaRoperoReal();
+  realRopero=null;el('ropResguardo').hidden=true;limpiarRecogida();el('ropGuardar').reset();await listaRoperoReal();
   st.textContent='Ropero vaciado: '+t.archivadas+' registros archivados.';
  }catch(e){st.textContent=e.message||'No se pudo vaciar. Actualiza la lista y vuelve a comprobarla.';}finally{b.disabled=false;}
 };
