@@ -101,7 +101,7 @@ el('ropGuardar').addEventListener('submit',async e=>{
   const t=await ropRPC('guardar',{percha,tipo,solicitud:claveV15(k)});borrarClaveV15(k);
   if(t.entregada)throw Error('La prenda ya se entregó.');
   realRopero=t;pintarRopero(el('ropQR'),t.codigo);el('ropDetalle').textContent='Percha '+String(t.percha).padStart(3,'0')+' · '+t.tipo;el('ropEnlace').href=urlResguardo(t.codigo);el('ropResguardo').hidden=false;
-  f.reset();el('ropTel').value='';ropEstado('Prenda registrada en todos los móviles.');await listaRoperoReal();
+  f.reset();ropEstado('Prenda registrada. Pide al cliente que escanee el QR con su cámara.');await listaRoperoReal();
  }catch(e){ropEstado(e.message||'No se registró. Comprueba conexión y vuelve a intentarlo.');}finally{b.disabled=false;}
 });
 el('ropRecoger').addEventListener('submit',async e=>{
@@ -132,13 +132,11 @@ el('ropVaciarBoton').onclick=async()=>{
 };
 el('ropStop').onclick=pararRopero;
 el('ropActualizar').onclick=listaRoperoReal;
-el('ropWA').onclick=()=>{
- try{if(!realRopero)throw Error('Primero registra la prenda.');
- const tel=telefonoWhatsApp(el('ropTel').value);
- window.open('https://wa.me/'+tel+'?text='+encodeURIComponent('MAGGYK · Resguardo de ropero · Percha '+String(realRopero.percha).padStart(3,'0')+'\n'+urlResguardo(realRopero.codigo)+'\nContacto empresa: +34 627 136 132'),'_blank','noopener,noreferrer');
-  ropEstado('WhatsApp preparado. Revisa el número y pulsa Enviar en WhatsApp.');
- }catch(e){ropEstado(e.message);}
-};
+// Transferencia directa por QR, sin teléfono ni WhatsApp.
+el('ropTel')?.closest('label')?.remove();
+el('ropWA')?.remove();
+el('ropResguardo').querySelector('h3').textContent='Escanea con tu móvil';
+el('ropEnlace').textContent='Ver resguardo (solo comprobación)';
 el('salir').addEventListener('click',cerrarVistaRopero);
 async function verResguardoReal(){
  const panel=publicPanelV15('Resguardo digital MAGGYK'),s=nodoV15('p','Consultando resguardo…');panel.append(s);
@@ -157,9 +155,22 @@ async function verResguardoReal(){
    const c=document.createElement('canvas');c.setAttribute('role','img');c.setAttribute('aria-label','QR del resguardo de ropero');pintarRopero(c,token);
    const codigo=nodoV15('details','');codigo.append(nodoV15('summary','Ver código para recogida'),nodoV15('code',token));
    tarjeta.append(c,nodoV15('p',t.tipo+' · Presenta al recoger'),codigo);
+   const guardar=nodoV15('button','Guardar ticket como imagen');
+   guardar.type='button';
+   guardar.onclick=()=>{
+    const img=document.createElement('canvas');img.width=720;img.height=920;
+    const g=img.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,720,920);
+    g.fillStyle='#211331';g.textAlign='center';g.font='bold 54px Arial';g.fillText('MAGGYK',360,85);
+    g.font='28px Arial';g.fillText('ROPERO DIGITAL',360,135);
+    g.font='bold 64px Arial';g.fillText(String(t.percha).padStart(3,'0'),360,220);
+    g.imageSmoothingEnabled=false;g.drawImage(c,80,250,560,560);
+    g.font='26px Arial';g.fillText('Presenta este QR al recoger',360,865);
+    const a=document.createElement('a');a.href=img.toDataURL('image/png');a.download='MAGGYK-ropero-'+String(t.percha).padStart(3,'0')+'.png';a.click();
+   };
+   tarjeta.append(guardar,nodoV15('p','También puedes hacer una captura de pantalla. No compartas tu ticket con otras personas.'));
   }else tarjeta.append(nodoV15('p',t.tipo));
   panel.append(tarjeta);
-  const a=nodoV15('a','WhatsApp MAGGYK · 627 136 132');a.href='https://wa.me/'+empresaMGK;panel.append(a);
+  
  }catch(e){if(!s.isConnected)panel.append(s);s.textContent=e.message||'No se pudo conectar. Inténtalo de nuevo.';}
 }
 if(esResguardo)verResguardoReal();
