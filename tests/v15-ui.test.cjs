@@ -15,7 +15,7 @@ function setup(hash='',role='admin',perfil){
  w.Html5Qrcode=class{async start(c,o,fn){w.scanTest=fn;}async stop(){}clear(){}};
  if(perfil)w.localStorage.setItem('maggyk_perfil_equipo_v1',perfil);
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})});
- w.HTMLCanvasElement.prototype.getContext=()=>ctx;w.HTMLCanvasElement.prototype.toDataURL=()=> 'data:image/png;base64,AA==';
+ w.HTMLCanvasElement.prototype.getContext=()=>ctx;w.HTMLCanvasElement.prototype.toDataURL=(tipo)=>tipo==='image/jpeg'?'data:image/jpeg;base64,/9j/2Q==':'data:image/png;base64,AA==';
  w.qrcode=()=>({addData(){},make(){},getModuleCount(){return 21},isDark(){return false}});
  w.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{}}}),onAuthStateChange:()=>{},getUser:async()=>({data:{user:{email:'personal@example.test'}}}),signInWithPassword:async({password})=>({error:password==='clave-privada'?null:{message:'incorrecta'}}),signOut:async()=>({})},rpc:async(n,p)=>{
   let data;
@@ -198,6 +198,20 @@ function setup(hash='',role='admin',perfil){
  assert.ok([...gd.querySelectorAll('a')].some(a=>a.textContent==='Compartir esta entrada'));
  [...gd.querySelectorAll('button')].find(b=>b.textContent==='Mostrar QR').click();await delay();
  assert.ok(gd.querySelector('img'));
+ const imprimir=[...gd.querySelectorAll('button')].find(b=>b.textContent==='Imprimir entradas QR');
+ assert.ok(imprimir);
+ let impreso=0;
+ grupoDirecto.window.print=()=>{assert.ok(grupoDirecto.window.document.body.classList.contains('mgk-imprime-qr'));impreso=grupoDirecto.window.document.querySelectorAll('#impresionQR img').length;};
+ await imprimir.onclick();
+ assert.equal(impreso,1);
+ assert.ok(!grupoDirecto.window.document.body.classList.contains('mgk-imprime-qr'));
+ const pdf=Buffer.from(grupoDirecto.window.pdfEntradasV15(Array(30).fill('data:image/jpeg;base64,/9j/2Q=='))).toString('latin1');
+ assert.ok(pdf.startsWith('%PDF-1.4'));
+ assert.match(pdf,/\/Type \/Pages \/Count 8 /);
+ assert.equal((pdf.match(/\/Subtype \/Image /g)||[]).length,30);
+ assert.equal(pdf.slice(Number(pdf.match(/startxref\n(\d+)/)[1]),Number(pdf.match(/startxref\n(\d+)/)[1])+4),'xref');
+ assert.ok([...gd.querySelectorAll('button')].some(b=>b.textContent==='Guardar entradas en PDF (A4)'));
+ console.log('OK: imprimir QR original y PDF A4 con 30 entradas en 8 hojas');
  grupoDirecto.window.close();
  console.log('OK: formulario simple de reserva y QR individuales desde el enlace compartido');
  console.log('OK: instalación, modo personal y flujo ropero (interfaz con API simulada)');
