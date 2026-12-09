@@ -11,6 +11,7 @@ function setup(hash='',role='admin',perfil){
  const dom=new JSDOM(html,{url:'https://example.test/'+hash,runScripts:'outside-only',pretendToBeVisual:true});
  const w=dom.window;
  w.confirm=()=>true;
+ w.Html5Qrcode=class{async start(c,o,fn){w.scanTest=fn;}async stop(){}clear(){}};
  if(perfil)w.localStorage.setItem('maggyk_perfil_equipo_v1',perfil);
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})});
  w.HTMLCanvasElement.prototype.getContext=()=>ctx;w.HTMLCanvasElement.prototype.toDataURL=()=> 'data:image/png;base64,AA==';
@@ -19,7 +20,7 @@ function setup(hash='',role='admin',perfil){
   let data;
   if(n==='mgk_ropero_vaciar'){if(p.p_confirmacion==='VACIAR'){vaciados++;data={archivadas:2};}else data={total:2,ocupadas:1,prev:'prueba'};}else if(n==='mgk_ropero_operar'){
    if(p.p_accion==='listar')data=prenda&&!prenda.entregada?[prenda]:[];
-   if(p.p_accion==='guardar'){prenda={codigo:I,percha:p.p_datos.percha,tipo:p.p_datos.tipo,entregada:false};data=prenda;}
+   if(p.p_accion==='guardar'){prenda={codigo:I,percha:p.p_datos.percha,tipo:p.p_datos.tipo,creada:'2026-12-09T12:00:00Z',entregada:false};data=prenda;}
    if(p.p_accion==='consultar')data=prenda;
    if(p.p_accion==='entregar'){prenda.entregada=true;data=prenda;}
   }else if(n==='mgk_ropero_resguardo'){data=prenda;}else if(n==='mgk_v15_admin'){
@@ -125,14 +126,12 @@ function setup(hash='',role='admin',perfil){
  guardar.dispatchEvent(new staff.window.Event('submit',{cancelable:true}));await delay();
  assert.match(sd.querySelector('#ropDetalle').textContent,/012/);
  assert.equal(sd.querySelector('#ropResguardo').hidden,false);
- sd.querySelector('#ropTel').value='600000000';
- let whatsapp='';staff.window.open=url=>{whatsapp=url;};
- sd.querySelector('#ropWA').click();
- const wa=new URL(whatsapp);
- assert.equal(wa.hostname,'wa.me');
- assert.equal(wa.pathname,'/34600000000');
- assert.match(wa.searchParams.get('text'),/Percha 012/);
- assert.ok(wa.searchParams.get('text').includes('https://example.test/#resguardo='+I));
+ assert.equal(sd.querySelector('#ropTel'),null);
+ assert.equal(sd.querySelector('#ropWA'),null);
+ assert.equal(sd.querySelector('#ropEnlace').href,'https://example.test/#resguardo='+I);
+ sd.querySelector('#ropOcultar').click();
+ assert.equal(sd.querySelector('#ropResguardo').hidden,true);
+ assert.equal(prenda.entregada,false);
 
  const clienteR=setup('#resguardo='+I);await delay();
  assert.match(clienteR.window.document.querySelector('main.panel').textContent,/PRENDA GUARDADA/);
@@ -142,7 +141,11 @@ function setup(hash='',role='admin',perfil){
  assert.ok(tarjeta.querySelector('canvas'));
  assert.doesNotMatch(tarjeta.textContent,/PRUEBA/);
 
- const recoger=sd.querySelector('#ropRecoger');recoger.elements.codigo.value='https://example.test/#resguardo='+I;
+ const recoger=sd.querySelector('#ropRecoger');
+ sd.querySelector('#ropScan').click();await delay();
+ await staff.window.scanTest('https://example.test/#resguardo='+I);await delay();
+ assert.match(recoger.textContent,/PERCHA 012/);
+ assert.equal(recoger.querySelector('button').disabled,false);
  recoger.dispatchEvent(new staff.window.Event('submit',{cancelable:true}));await delay();
  assert.match(sd.querySelector('#ropEstado').textContent,/ENTREGADA/);
  const recogida=setup('#resguardo='+I);await delay();
