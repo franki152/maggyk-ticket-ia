@@ -327,7 +327,7 @@ el("recuperarClave").onclick=async()=>{const email=el("email");if(!email.reportV
 el("codigoRecuperacion").onsubmit=async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;try{const {data,error}=await cliente.auth.verifyOtp({email:el("email").value.trim(),token:el("otpRecuperacion").value.trim(),type:"recovery"});if(error||!data?.session)throw Error("Código inválido o caducado");el("codigoRecuperacion").hidden=true;el("formLogin").hidden=true;el("recuperarClave").hidden=true;el("nuevaClave").hidden=false;mensaje.textContent="Introduce tu nueva contraseña.";}catch(err){mensaje.textContent="Código inválido o caducado. Comprueba el correo.";}finally{b.disabled=false;}};
 el("nuevaClave").onsubmit=async e=>{e.preventDefault();const a=el("claveNueva"),b=el("claveRepetida"),btn=e.currentTarget.querySelector("button");if(a.value!==b.value){mensaje.textContent="Las contraseñas no coinciden.";return;}btn.disabled=true;try{const {error}=await cliente.auth.updateUser({password:a.value});if(error)throw error;a.value=b.value="";await cliente.auth.signOut({scope:"global"});location.replace(location.origin+location.pathname);}catch(err){mensaje.textContent="No se pudo cambiar la contraseña. Solicita un nuevo enlace si ha caducado.";}finally{btn.disabled=false;}};
 let lector=null, ticket=null, solicitud=null, firma=null, ocupado=false, rolActual="";
-function modo(p){el("roperoDemo").hidden=true;el("modoRopero").setAttribute("aria-pressed","false");el("emision").hidden=p||rolActual!=="admin";el("puerta").hidden=!p;el("admin").hidden=p||rolActual!=="admin";el("modoEmitir").hidden=rolActual!=="admin";el("modoEmitir").setAttribute("aria-pressed",String(!p));el("modoPuerta").setAttribute("aria-pressed",String(p));if(!p)detener();}
+function modo(p){el("roperoDemo").hidden=true;el("modoRopero").setAttribute("aria-pressed","false");el("emision").hidden=p||rolActual!=="admin";el("puerta").hidden=!p;el("admin").hidden=p||rolActual!=="admin";el("modoEmitir").hidden=rolActual!=="admin";el("modoEmitir").setAttribute("aria-pressed",String(!p));el("modoPuerta").setAttribute("aria-pressed",String(p));if(!p)detener();else cargarAforoV15();}
 el("modoEmitir").onclick=()=>modo(false);el("modoPuerta").onclick=()=>modo(true);
 function aviso(t){el("resultado").textContent=t;}
 async function rpc(n,p={}){const {data,error}=await cliente.rpc(n,p);if(error)throw error;return data;}
@@ -396,8 +396,8 @@ el("imprimirGrupo").onclick=(modo="pdf")=>{
    agregar('vale-detalle',v.copa?'':'CERVEZA · TINTO DE VERANO · REFRESCO');agregar('vale-nombre',v.nombre);agregar('vale-fecha',v.fecha+' · '+v.numero+(v.ref?' · '+v.ref:''));agregar('vale-nota','Entregar en barra');
   }
  }
- if(modo==='imprimir'){window.print();return;}
- const url=URL.createObjectURL(new Blob([pdfValesV16(vales)],{type:'application/pdf'}));const link=document.createElement('a');link.href=url;link.download='MAGGYK-Consumiciones.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ if(modo==='imprimir'&&!/Android/i.test(navigator.userAgent)){window.print();return;}
+ const url=URL.createObjectURL(new Blob([pdfValesV16(vales)],{type:'application/pdf'}));const link=document.createElement('a');link.href=url;link.download='MAGGYK-Consumiciones.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);if(modo==='imprimir')aviso('PDF de consumiciones preparado con fondo blanco. Ábrelo en Descargas y pulsa Imprimir.');
 };
 
 let rosaPruebaToken=null;
