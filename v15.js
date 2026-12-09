@@ -44,7 +44,7 @@ async function cargarGruposV15(){
 }
 function tarjetaAdminV15(g){
  const a=nodoV15('article',undefined,'v15-card');a.dataset.reserva=g.id;
- a.append(nodoV15('h3',g.nombre),nodoV15('p',g.evento?.fecha?new Date(g.evento.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'full'}):''),nodoV15('p',g.entradas.length+' entradas · '+g.entradas.filter(t=>t.envio==='confirmado').length+' enviadas · '+g.entradas.filter(t=>t.utilizada).length+' accesos registrados'),nodoV15('p','Total '+eurosV15(g.total)+' · Recibido '+eurosV15(g.abonado)),nodoV15('h3',Number(g.pendiente)>0?'PENDIENTE '+eurosV15(g.pendiente)+' · acceso bloqueado':'PAGO COMPLETO · acceso habilitado'));
+ a.append(nodoV15('h3',g.nombre),nodoV15('p',g.evento?.fecha?new Date(g.evento.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'full'}):''),nodoV15('p',g.entradas.length+' entradas · '+g.entradas.filter(t=>t.envio==='confirmado').length+' marcadas como repartidas · '+g.entradas.filter(t=>t.utilizada).length+' accesos registrados'),nodoV15('p','Total '+eurosV15(g.total)+' · Recibido '+eurosV15(g.abonado)),nodoV15('h3',Number(g.pendiente)>0?'PENDIENTE '+eurosV15(g.pendiente)+' · acceso bloqueado':'PAGO COMPLETO · acceso habilitado'));
  if(Number(g.pendiente)>0){
   const label=nodoV15('label','Importe recibido (€)'),importe=document.createElement('input');
   importe.type='number';importe.min='0.01';importe.max=String(g.pendiente);importe.step='0.01';importe.value=String(g.pendiente);label.append(importe);
@@ -62,6 +62,13 @@ function tarjetaAdminV15(g){
  a.append(nodoV15('p','Envía este enlace únicamente al responsable de la reserva. Contiene todas las entradas individuales.'));
  const aWA=whatsappV15('MAGGYK · '+g.nombre+'\nReparte las entradas individualmente desde tu enlace privado:\n'+u);aWA.textContent='Enviar las '+g.entradas.length+' entradas por WhatsApp';a.append(aWA);
  const ver=nodoV15('a','Ver las '+g.entradas.length+' entradas QR');ver.href=u;ver.target='_blank';ver.rel='noopener noreferrer';a.append(ver);
+ const recuperables=g.entradas.filter(t=>t.envio==='confirmado'&&!t.anulada&&!t.utilizada&&uuidV15(t.invitacion));
+ if(recuperables.length){
+  const recuperar=nodoV15('details'),titulo=nodoV15('summary','Recuperar enlace de una entrada (solo jefe)');recuperar.append(titulo,nodoV15('p','Úsalo solo si un envío quedó interrumpido. El código QR no cambia y sigue permitiendo un solo acceso.'));
+  const sel=document.createElement('select');for(const t of recuperables){const o=document.createElement('option');o.value=t.invitacion;o.textContent=t.cliente;sel.append(o);}
+  recuperar.append(sel,botonV15('Recuperar enlace seleccionado',async()=>{if(rolActual!=='admin')throw Error('Solo administración');const t=recuperables.find(x=>x.invitacion===sel.value);if(!t)return;if(!confirm('¿Recuperar la entrada '+t.cliente+'? No se creará otro QR.'))return;location.href=linkV15('entrada',t.invitacion);}));
+  a.append(recuperar);
+ }
  const validas=g.entradas.filter(t=>!t.anulada);
  const copas=validas.filter(t=>Number(t.consumiciones)===3).length*3,bebidas=validas.filter(t=>Number(t.consumiciones)===2).length*2;
  a.append(nodoV15('p',copas+' vales de copa · '+bebidas+' vales de cerveza, tinto de verano o refresco · Total '+(copas+bebidas)+' vales'));
@@ -191,9 +198,9 @@ async function abrirPublicoV15(tipo,token){
       acciones.replaceChildren();estado.textContent='Elige cómo enviarla ahora. Después no se podrá volver a compartir desde la reserva.';
       let terminado=false,enCurso=false;
       const terminar=()=>{terminado=true;bloqueada();};
-      const wa=botonV15('Enviar por WhatsApp',async()=>{if(terminado||enCurso)return;const u='https://wa.me/?text='+encodeURIComponent(texto+'\n'+url);terminar();if(!window.open(u,'_blank','noopener'))location.href=u;},'whatsapp');
+      const wa=botonV15('Enviar por WhatsApp',async()=>{if(terminado||enCurso)return;const u='https://wa.me/?text='+encodeURIComponent(texto+'\n'+url);terminar();location.href=u;},'whatsapp');
       const compartir=botonV15('Compartir',async()=>{if(terminado||enCurso)return;enCurso=true;wa.disabled=usar.disabled=true;try{if(navigator.share){await navigator.share({title:'MAGGYK · Entrada digital',text:texto,url});terminar();}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);terminar();estado.textContent='Enlace copiado. Pégalo en el chat de tu amigo. Entrada bloqueada.';}else{estado.textContent='Utiliza Enviar por WhatsApp.';}}catch(e){if(e.name!=='AbortError')estado.textContent='No se pudo compartir. Puedes utilizar WhatsApp.';}finally{enCurso=false;if(!terminado)wa.disabled=usar.disabled=false;}});
-      const usar=botonV15('Usar mi entrada · Ver QR',async()=>{if(terminado||enCurso)return;terminar();if(!window.open(url,'_blank','noopener'))location.href=url;});
+      const usar=botonV15('Usar mi entrada · Ver QR',async()=>{if(terminado||enCurso)return;terminar();location.href=url;});
       acciones.append(wa,compartir,usar);
      }catch(e){estado.textContent=e.message||'No se pudo preparar la entrada. Actualiza el estado.';}
     });acciones.append(preparar);
