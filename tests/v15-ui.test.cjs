@@ -188,9 +188,18 @@ function setup(hash='',role='admin',perfil){
  assert.equal(form.elements.mixto.value,'18');
  form.elements.mixto.value='10';form.elements.mixto.dispatchEvent(new directo.window.Event('input',{bubbles:true}));
  assert.equal(form.elements.bebidasVisibles.value,'20');
+ form.elements.nombre.value='';form.dispatchEvent(new directo.window.Event('submit',{cancelable:true}));await delay();
+ assert.match(dd.querySelector('#estadoGeneracion').textContent,/nombre/);
+ form.elements.nombre.value='Eva';
+ directo.window.confirm=()=>{throw Error('No debe abrir una confirmación al generar');};
  form.dispatchEvent(new directo.window.Event('submit',{cancelable:true}));await delay();
  assert.equal(ultimaReserva.nombre,'Eva');assert.equal(ultimaReserva.fecha,'2099-12-12');assert.equal(ultimaReserva.copas,10);assert.equal(ultimaReserva.bebidas,20);assert.equal(ultimaReserva.ropero,false);
  assert.match(dd.querySelector('#resultado').textContent,/30 QR guardados/);
+ assert.match(dd.querySelector('#estadoGeneracion').textContent,/30 QR guardados/);
+ assert.equal(dd.querySelector('#reservaResultado').hidden,false);
+ assert.ok([...dd.querySelectorAll('#reservaResultado a')].some(a=>/Enviar las 30 entradas/.test(a.textContent)));
+ assert.ok([...dd.querySelectorAll('#reservaResultado button')].some(b=>b.textContent==='Imprimir consumiciones (sin QR)'));
+ assert.ok([...dd.querySelectorAll('#reservaResultado button')].some(b=>b.textContent==='Guardar consumiciones en PDF'));
  directo.window.close();
  const grupoDirecto=setup('#grupo='+G);await delay();
  const gd=grupoDirecto.window.document.querySelector('main.panel');
