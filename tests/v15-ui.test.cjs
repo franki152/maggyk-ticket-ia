@@ -6,6 +6,7 @@ const E='00000000-0000-4000-8000-000000000010',G='00000000-0000-4000-8000-000000
 const delay=()=>new Promise(r=>setTimeout(r,30));
 let entrada={id:I,cliente:'Prueba · 001',precio:25,pagada:false,consumiciones:2,ropero:false,invitacion:T,envio:'pendiente',utilizada:false,anulada:false};
 let prenda=null,vaciados=0;
+const rosaPruebas=Array.from({length:30},(_,i)=>({codigo:'10000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),demo_token:'20000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),cliente:'ROSA PRUEBA '+String(i+1).padStart(2,'0'),precio:25,pagada:false,consumiciones:2,ropero:false,tipo:'2 refrescos / cervezas',evento:{nombre:'ROSA — PRUEBA V12',fecha:'2026-12-12T19:00:00Z'}}));
 let grupo={id:G,token:G,nombre:'Prueba',total:50,abonado:25,pendiente:25,evento:{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'},entradas:[entrada]};
 function setup(hash='',role='admin',perfil){
  const dom=new JSDOM(html,{url:'https://example.test/'+hash,runScripts:'outside-only',pretendToBeVisual:true});
@@ -18,7 +19,7 @@ function setup(hash='',role='admin',perfil){
  w.qrcode=()=>({addData(){},make(){},getModuleCount(){return 21},isDark(){return false}});
  w.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{}}}),onAuthStateChange:()=>{},getUser:async()=>({data:{user:{email:'personal@example.test'}}}),signInWithPassword:async({password})=>({error:password==='clave-privada'?null:{message:'incorrecta'}}),signOut:async()=>({})},rpc:async(n,p)=>{
   let data;
-  if(n==='mgk_ropero_vaciar'){if(p.p_confirmacion==='VACIAR'){vaciados++;data={archivadas:2};}else data={total:2,ocupadas:1,prev:'prueba'};}else if(n==='mgk_ropero_operar'){
+  if(n==='mgk_rosa_prueba_enlace'){data=G;}else if(n==='mgk_rosa_prueba_ver'){data=p.p_token===G?rosaPruebas:rosaPruebas.filter(t=>t.demo_token===p.p_token);}else if(n==='mgk_ropero_vaciar'){if(p.p_confirmacion==='VACIAR'){vaciados++;data={archivadas:2};}else data={total:2,ocupadas:1,prev:'prueba'};}else if(n==='mgk_ropero_operar'){
    if(p.p_accion==='listar')data=prenda&&!prenda.entregada?[prenda]:[];
    if(p.p_accion==='guardar'){prenda={codigo:I,percha:p.p_datos.percha,tipo:p.p_datos.tipo,creada:'2026-12-09T12:00:00Z',entregada:false};data=prenda;}
    if(p.p_accion==='consultar')data=prenda;
@@ -155,6 +156,25 @@ function setup(hash='',role='admin',perfil){
  recogida.window.close();
 
  staff.window.close();clienteR.window.close();
+ const pruebaRosa=setup('#prueba='+G);await delay();
+ const pd=pruebaRosa.window.document;
+ assert.match(pd.querySelector('main.panel').textContent,/SIMULACIÓN/);
+ assert.equal(pd.querySelectorAll('main.panel section').length,30);
+ const primera=pd.querySelector('main.panel section');
+ primera.querySelector('input:not([type=tel])').value='Invitado de prueba';
+ primera.querySelector('input[type=tel]').value='600000000';
+ let envio='';
+ pruebaRosa.window.open=url=>{envio=url;};
+ [...primera.querySelectorAll('button')].find(b=>/Enviar invitacion/.test(b.textContent)).click();
+ assert.ok(decodeURIComponent(envio).includes('#prueba='+rosaPruebas[0].demo_token));
+ assert.ok(!decodeURIComponent(envio).includes('#entradas='));
+ pruebaRosa.window.close();
+ const individual=setup('#prueba='+rosaPruebas[0].demo_token);await delay();
+ assert.equal(individual.window.document.querySelectorAll('main.panel section').length,1);
+ assert.ok(individual.window.document.querySelector('main.panel img'));
+ assert.match(individual.window.document.querySelector('main.panel').textContent,/ROSA PRUEBA 01/);
+ individual.window.close();
+ console.log('OK: Rosa, enlaces cortos de prueba y 30 entradas sin duplicados');
  console.log('OK: instalación, modo personal y flujo ropero (interfaz con API simulada)');
  console.log('OK: interfaz DOM de administración, puerta, reparto y tarjeta QR (API y canvas de prueba)');
 })().catch(e=>{console.error(e);process.exit(1)});
