@@ -21,6 +21,68 @@ function botonV15(txt,fn,clase='secondary'){const b=nodoV15('button',txt,clase);
 function whatsappV15(texto,tel=''){const a=nodoV15('a','Abrir WhatsApp','whatsapp');a.href='https://wa.me/'+tel+'?text='+encodeURIComponent(texto);a.target='_blank';a.rel='noopener noreferrer';return a;}
 function claveV15(k){try{let x=localStorage.getItem(k);if(!x){x=crypto.randomUUID();localStorage.setItem(k,x);}return x;}catch{return crypto.randomUUID();}}
 function borrarClaveV15(k){try{localStorage.removeItem(k);}catch{}}
+// Impresión de entradas de acceso: reutiliza exclusivamente los QR guardados.
+async function imagenesEntradasV15(entradas){
+ const disponibles=entradas.filter(t=>!t.anulada&&!t.utilizada);
+ if(!disponibles.length)throw Error('No hay entradas disponibles para imprimir.');
+ const imagenes=[];
+ for(let i=0;i<disponibles.length;i+=6){
+  const bloque=await Promise.all(disponibles.slice(i,i+6).map(t=>rpc('mgk_v15_ticket',{p_token:t.invitacion})));
+  for(const x of bloque){
+   if(!x||!uuidV15(x.codigo)||x.utilizada)throw Error('Una entrada ya no está disponible. Actualiza la reserva.');
+   dibujarEntrada(x,x.evento,tipoV15(x));
+   imagenes.push(el('qr').toDataURL('image/jpeg',0.94));
+  }
+ }
+ return imagenes;
+}
+function pdfEntradasV15(imagenes){
+ if(!imagenes.length)throw Error('No hay entradas para imprimir.');
+ const objetos=['<< /Type /Catalog /Pages 2 0 R >>',''],paginas=[];
+ for(let i=0;i<imagenes.length;i+=4){
+  const bloque=imagenes.slice(i,i+4),referencias=[],operaciones=[];
+  for(let j=0;j<bloque.length;j++){
+   const uri=bloque[j];
+   if(!uri.startsWith('data:image/jpeg;base64,'))throw Error('No se pudo preparar la imagen de entrada.');
+   const bytes=atob(uri.split(',')[1]),id=objetos.length+1;
+   objetos.push('<< /Type /XObject /Subtype /Image /Width 900 /Height 1320 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream\n'+bytes+'\nendstream');
+   referencias.push('/I'+j+' '+id+' 0 R');
+   const ancho=248,alto=ancho*1320/900,x=38+(j%2)*271,y=842-43-alto-Math.floor(j/2)*390;
+   operaciones.push('q '+ancho+' 0 0 '+alto.toFixed(3)+' '+x+' '+y.toFixed(3)+' cm /I'+j+' Do Q');
+  }
+  const contenido=operaciones.join('\n')+'\n',cid=objetos.length+1;
+  objetos.push('<< /Length '+contenido.length+' >>\nstream\n'+contenido+'endstream');
+  const pid=objetos.length+1;paginas.push(pid+' 0 R');
+  objetos.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << '+referencias.join(' ')+' >> >> /Contents '+cid+' 0 R >>');
+ }
+ objetos[1]='<< /Type /Pages /Count '+paginas.length+' /Kids ['+paginas.join(' ')+'] >>';
+ let pdf='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const offsets=[0];
+ for(let i=0;i<objetos.length;i++){offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+objetos[i]+'\nendobj\n';}
+ const xref=pdf.length;pdf+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+ return Uint8Array.from(pdf,c=>c.charCodeAt(0));
+}
+function guardarPDFEntradasV15(imagenes,nombre){
+ const blob=new Blob([pdfEntradasV15(imagenes)],{type:'application/pdf'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='MAGGYK-Entradas-'+String(nombre||'Reserva').replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]+/g,'-')+'.pdf';
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+async function imprimirImagenesV15(imagenes){
+ const panel=el('impresionQR');panel.replaceChildren();
+ for(let i=0;i<imagenes.length;i+=4){
+  const hoja=nodoV15('div',undefined,'qr-hoja');
+  for(const src of imagenes.slice(i,i+4)){const img=document.createElement('img');img.src=src;img.alt='Entrada QR MAGGYK';hoja.append(img);}
+  panel.append(hoja);
+ }
+ const imgs=[...panel.querySelectorAll('img')];await Promise.all(imgs.map(img=>typeof img.decode==='function'?img.decode():Promise.resolve()));
+ document.body.classList.add('mgk-imprime-qr');
+ const limpiar=()=>{document.body.classList.remove('mgk-imprime-qr');};
+ window.addEventListener('afterprint',limpiar,{once:true});
+ try{window.print();}finally{limpiar();}
+}
+function controlesImpresionV15(a,entradas,nombre){
+ a.append(botonV15('Imprimir entradas QR',async()=>{await imprimirImagenesV15(await imagenesEntradasV15(entradas));}),
+ botonV15('Guardar entradas en PDF (A4)',async()=>{guardarPDFEntradasV15(await imagenesEntradasV15(entradas),nombre);}));
+}
 let consultasV15=0;
 async function cargarGruposV15(){
  const panel=el('v15Reservas'),ev=el('eventos').value,seq=++consultasV15;
@@ -54,6 +116,7 @@ function tarjetaAdminV15(g){
  a.append(nodoV15('p','Envía este enlace únicamente al responsable de la reserva. Contiene todas las entradas individuales.'));
  const aWA=whatsappV15('MAGGYK · '+g.nombre+'\nReparte las entradas individualmente desde tu enlace privado:\n'+u);aWA.textContent='Enviar las '+g.entradas.length+' entradas por WhatsApp';a.append(aWA);
  const ver=nodoV15('a','Ver las '+g.entradas.length+' entradas QR');ver.href=u;ver.target='_blank';ver.rel='noopener noreferrer';a.append(ver);
+ controlesImpresionV15(a,g.entradas,g.nombre);
  a.append(botonV15('Imprimir tickets de consumiciones',async()=>{
   const items=[];
   for(const t of g.entradas){if(t.anulada)continue;const x=await rpc('mgk_v15_ticket',{p_token:t.invitacion});if(!x)throw Error('La entrada ya no está disponible');items.push({t:x,tipo:tipoV15(x),evento:x.evento});}
@@ -125,9 +188,11 @@ async function abrirPublicoV15(tipo,token){
     dibujarEntrada(datos,datos.evento,tipoV15(datos));
     const img=document.createElement('img');img.src=el('qr').toDataURL();img.style.width='100%';img.alt='Entrada digital MAGGYK con código QR';contenido.append(img);
     const descargar=nodoV15('a','Guardar entrada QR');descargar.href=img.src;descargar.download='MAGGYK-'+datos.codigo+'.png';contenido.append(descargar,nodoV15('p','El estado se comprueba nuevamente en puerta. No compartas tu QR.'));
+    if(!datos.utilizada){const imagenQR=el('qr').toDataURL('image/jpeg',0.94);contenido.append(botonV15('Imprimir esta entrada',()=>imprimirImagenesV15([imagenQR])),botonV15('Guardar entrada en PDF',async()=>guardarPDFEntradasV15([imagenQR],datos.cliente)));}
     return;
    }
    contenido.append(nodoV15('h3',datos.nombre),nodoV15('p',datos.entradas.filter(t=>t.envio==='confirmado').length+' de '+datos.entradas.length+' envíos confirmados · '+datos.entradas.filter(t=>t.envio!=='confirmado').length+' pendientes'));
+   controlesImpresionV15(contenido,datos.entradas,datos.nombre);
    for(const t of datos.entradas){
     const a=nodoV15('article',undefined,'v15-card');contenido.append(a);
     a.append(nodoV15('h3',(t.envio==='confirmado'?'✓ ENVIADA':t.envio==='preparado'?'ENVÍO PREPARADO':'PENDIENTE')+' · '+t.cliente),nodoV15('p',tipoV15(t)+(t.ropero?' · Ropero':'')));
