@@ -120,6 +120,19 @@ body{background:radial-gradient(ellipse at top,#231533 0,#0a0910 55%);color:#f8f
 #formGrupo details{padding:10px;border:1px solid #ffffff25;border-radius:12px}
 #formGrupo label{display:block;margin:10px 0}
 #formGrupo select{width:100%;padding:12px}
+@media print{
+ html,body,#impresion{color-scheme:light!important;background:#fff!important;color:#000!important;}
+ #impresion .vale-hoja{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,61mm);gap:4mm;break-after:page;page-break-after:always;padding:0!important;}
+ #impresion .vale-hoja:last-child{break-after:auto;page-break-after:auto}
+ #impresion .vale-hoja .vale-claro{box-sizing:border-box;display:flex!important;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;background:#fff!important;color:#000!important;border:1px solid #222!important;border-top:3px solid #946b28!important;padding:4mm!important;gap:1mm;break-inside:avoid}
+ #impresion .vale-hoja .vale-bebida{border-top-color:#16695b!important}
+ #impresion .vale-marca{font-size:19pt;font-weight:900;letter-spacing:1px}
+ #impresion .vale-sub{font-size:8pt}
+ #impresion .vale-tipo{font-size:18pt;font-weight:900;margin:2mm 0 0}
+ #impresion .vale-detalle{font-size:10pt;font-weight:700;min-height:8mm}
+ #impresion .vale-nombre{font-size:11pt;font-weight:700;overflow-wrap:anywhere}
+ #impresion .vale-fecha,#impresion .vale-nota{font-size:9pt}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><style>#v15Puerta:not(:empty),#v15Aforo:not(:empty),.v15-card{border:1px solid #b89a5c;border-radius:12px;padding:14px;margin:12px 0}#v15Puerta[data-state="VALIDA"]{border:2px solid #6ee7a0;background:#103a23;color:#e5ffed}#v15Puerta[data-state="PENDIENTE_PAGO"]{border:2px solid #ffca62;background:#4a310a;color:#fff2c8}#v15Puerta[data-state="error"]{border:2px solid #ff7171;background:#481924;color:#ffe8e8}.v15-card p{overflow-wrap:anywhere}.v15-card h3{margin-top:0}.v15-card a.whatsapp{display:block;padding:14px;text-align:center;border-radius:10px;background:#168447;color:white;font-weight:bold;text-decoration:none;margin:10px 0}</style></head>
 
@@ -336,7 +349,51 @@ el("abrirGrupo").onclick=()=>{el("grupo").hidden=false;el("emitir").hidden=true;
 function resumenGrupo(){const f=fg.elements,n=Number(f.personas.value),valido=Number.isInteger(n)&&n>=1&&n<=100;const limite=valido?n:100;f.mixto.max=f.bebidasVisibles.max=String(limite);const bruto=Number(f.mixto.value),a=Math.max(0,Math.min(limite,Number.isInteger(bruto)?bruto:0)),b=valido?n-a:0;f.mixto.value=String(a);f.bebidasVisibles.value=String(b);f.copas.value=String(a);f.refrescos.value=String(b);el("totalGrupo").textContent=valido?n+" entradas · "+a+" de 3 copas · "+b+" de 2 consumiciones · Total "+(a*Number(f.pc.value)+b*Number(f.pr.value)).toFixed(2)+" € · Recibido "+Number(f.anticipo.value).toFixed(2)+" € · Horario "+f.inicio.value+"–"+f.fin.value:"Introduce entre 1 y 100 personas.";}
 fg.oninput=e=>{const f=fg.elements;if(e.target===f.bebidasVisibles){const n=Number(f.personas.value),b=Number(f.bebidasVisibles.value);if(Number.isInteger(n)&&n>=1&&n<=100)f.mixto.value=String(n-Math.max(0,Math.min(n,Number.isInteger(b)?b:0)));}resumenGrupo();};resumenGrupo();
 function mostrarLote(){mostrarEnlaces();const lista=el("listaGrupo");lista.replaceChildren();for(const item of lote){const a=document.createElement("article"),p=document.createElement("p");p.textContent=item.t.cliente+" · "+item.tipo+(item.t.ropero?" + ropero":"");a.append(p);const tel=document.createElement("input");tel.type="tel";tel.placeholder="WhatsApp del invitado (+34)";a.append(tel);const directo=document.createElement("button");directo.className="whatsapp";directo.textContent="Enviar QR a este número";directo.onclick=()=>{try{const n=telefonoWhatsApp(tel.value);location.href="https://wa.me/"+n+"?text="+encodeURIComponent("Tu entrada MAGGYK: "+enlaceEntradas([item]));}catch(e){aviso(e.message);}};a.append(directo);const b=document.createElement("button");b.textContent="Compartir imagen QR";b.className="whatsapp";b.onclick=async()=>{try{dibujarEntrada(item.t,item.evento,item.tipo);const blob=await new Promise(r=>el("qr").toBlob(r));const file=new File([blob],"MAGGYK-"+item.t.codigo+".png",{type:"image/png"});if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],text:"MAGGYK · "+item.t.cliente+" · "+item.tipo});else{const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}}catch(e){aviso("No se completó el envío");}};a.append(b);lista.append(a);}el("imprimirGrupo").hidden=!lote.length;}
-el("imprimirGrupo").onclick=(modo="pdf")=>{if(!lote.length)throw Error("No hay consumiciones");const p=el("impresion");p.replaceChildren();function parte(parent,cls,txt){const d=document.createElement("div");d.className=cls;d.textContent=txt;parent.append(d);return d;}for(const x of lote){const a=document.createElement("article"),ref=String(x.t.id||x.t.codigo||x.t.cliente).slice(0,8).toUpperCase(),cab=parte(a,"cab","");a.className=Number(x.t.consumiciones)===3?"copas":"bebidas";parte(cab,"marca","MAGGYK");parte(cab,"sub","DISCOTECA · KARAOKE");parte(cab,"nombre",x.t.cliente);parte(cab,"ref",ref);parte(cab,"nota",x.tipo);parte(cab,"nota",x.evento?.fecha?new Date(x.evento.fecha).toLocaleDateString("es-ES",{timeZone:"Europe/Madrid"}):"");const n=Number(x.t.consumiciones)===3?3:2;for(let i=1;i<=n;i++){const c=parte(a,"cupon","");parte(c,"corte","✂");const pic=parte(c,"pictograma","");pic.innerHTML=n===3?'<svg viewBox="0 0 32 32" width="100%" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h24L16 18 4 5ZM16 18v9M9 27h14M8 9h16"/></svg>':'<svg viewBox="0 0 32 32" width="100%" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 6h15v23H7zM22 10h5v12h-5M10 12v13M15 12v13M7 6q0-5 5-3 4-4 8 0 4 0 2 3"/></svg>';parte(c,"numero",String(i)+"/"+n);parte(c,"marca","MAGGYK");parte(c,"tipo",n===3?"1 COPA":"1 CERVEZA, TINTO DE VERANO O REFRESCO");parte(c,"ref",ref);parte(c,"nota","Entregar en barra");}p.append(a);}if(modo==="imprimir"){window.print();return;}const esc=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\x20-\x7e]/g,"?").replace(/[\\()]/g,"\\$&");const pages=[];for(let j=0;j<lote.length;j+=6){let stream="1 1 1 rg 0 0 595 842 re f\n";const txt=(x,y,size,t)=>{stream+="0.08 0.08 0.08 rg BT /F1 "+size+" Tf "+x+" "+y+" Td ("+esc(t)+") Tj ET\n";};for(let k=0;k<6&&j+k<lote.length;k++){const x=lote[j+k],n=Number(x.t.consumiciones)===3?3:2,y=724-k*120,w=355/n,ref=String(x.t.id||x.t.codigo||x.t.cliente).slice(0,8).toUpperCase();stream+="0.98 0.97 0.94 rg 24 "+y+" 192 108 re f\n";txt(36,y+80,20,"MAGGYK");txt(36,y+62,9,"DISCOTECA KARAOKE");txt(36,y+43,11,String(x.t.cliente).slice(0,24));txt(36,y+26,10,ref);txt(36,y+12,9,n+" CONSUMICIONES");for(let i=0;i<n;i++){const a=216+i*w;stream+=(n===3?"1 0.95 0.85":"0.89 0.97 0.95")+" rg "+a+" "+y+" "+w+" 108 re f\n";stream+="0.35 G [3 3] 0 d "+a+" "+y+" m "+a+" "+(y+108)+" l S [] 0 d\n";txt(a+10,y+92,11,"MAGGYK");txt(a+10,y+77,9,(i+1)+"/"+n);txt(a+10,y+58,14,n===3?"1 COPA":"1 CERVEZA / TINTO");if(n!==3)txt(a+10,y+43,11,"DE VERANO / REFRESCO");txt(a+10,y+25,9,ref);txt(a+10,y+12,9,"Entregar en barra");}stream+="0.25 G 24 "+y+" 547 108 re S\n";}pages.push(stream);}const objs=["<< /Type /Catalog /Pages 2 0 R >>","", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>"];const kids=[];for(const stream of pages){const id=objs.length+1;kids.push(id+" 0 R");objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents "+(id+1)+" 0 R >>","<< /Length "+stream.length+" >>\nstream\n"+stream+"endstream");}objs[1]="<< /Type /Pages /Count "+kids.length+" /Kids ["+kids.join(" ")+"] >>";let pdf="%PDF-1.4\n",offsets=[0];for(let i=0;i<objs.length;i++){offsets.push(pdf.length);pdf+=(i+1)+" 0 obj\n"+objs[i]+"\nendobj\n";}const pos=pdf.length;pdf+="xref\n0 "+offsets.length+"\n0000000000 65535 f \n"+offsets.slice(1).map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+pos+"\n%%EOF";const url=URL.createObjectURL(new Blob([pdf],{type:"application/pdf"}));const link=document.createElement("a");link.href=url;link.download="MAGGYK-Consumiciones.pdf";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);};
+function valesV16(items){
+ const vales=[];
+ for(const x of items){const n=Number(x.t.consumiciones);if(![2,3].includes(n))continue;
+  const fecha=x.evento?.fecha?new Date(x.evento.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid'}):'';
+  for(let i=1;i<=n;i++)vales.push({nombre:String(x.t.cliente||'Reserva'),fecha,copa:n===3,numero:i+'/'+n,ref:String(x.t.id||'').slice(0,8).toUpperCase()});
+ }
+ return vales;
+}
+function pdfValesV16(vales){
+ const esc=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,'?').replace(/[\\()]/g,'\\$&');
+ const objs=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'],kids=[];
+ for(let j=0;j<vales.length;j+=8){
+  let stream='1 1 1 rg 0 0 595 842 re f\n';
+  const txt=(x,y,size,t,bold=true)=>{stream+='0 0 0 rg BT /F'+(bold?1:2)+' '+size+' Tf '+x+' '+y+' Td ('+esc(t)+') Tj ET\n';};
+  for(let k=0;k<8&&j+k<vales.length;k++){
+   const v=vales[j+k],x=24+(k%2)*279,y=636-Math.floor(k/2)*201,w=268,h=180;
+   stream+='0 0 0 RG 0.8 w '+x+' '+y+' '+w+' '+h+' re S\n';
+   stream+=(v.copa?'0.65 0.43 0.12':'0.02 0.38 0.30')+' rg '+x+' '+(y+h-6)+' '+w+' 6 re f\n';
+   txt(x+16,y+146,20,'MAGGYK');txt(x+16,y+128,9,'DISCOTECA KARAOKE',false);
+   txt(x+16,y+95,21,v.copa?'1 COPA':'1 CONSUMICION');
+   if(!v.copa){txt(x+16,y+76,11,'CERVEZA / TINTO DE VERANO');txt(x+16,y+61,11,'O REFRESCO');}
+   txt(x+16,y+39,10,v.nombre.slice(0,37));txt(x+16,y+23,10,v.fecha+'   '+v.numero+'   '+v.ref,false);
+   txt(x+16,y+9,8,'Entregar en barra',false);
+  }
+  const id=objs.length+1;kids.push(id+' 0 R');
+  objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream');
+ }
+ objs[1]='<< /Type /Pages /Count '+kids.length+' /Kids ['+kids.join(' ')+'] >>';
+ let pdf='%PDF-1.4\n',offsets=[0];for(let i=0;i<objs.length;i++){offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+objs[i]+'\nendobj\n';}
+ const pos=pdf.length;pdf+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+pos+'\n%%EOF';
+ return pdf;
+}
+el("imprimirGrupo").onclick=(modo="pdf")=>{
+ const vales=valesV16(lote);if(!vales.length)throw Error('No hay consumiciones');
+ const p=el("impresion");p.replaceChildren();
+ for(let j=0;j<vales.length;j+=8){const hoja=document.createElement('div');hoja.className='vale-hoja';p.append(hoja);
+  for(const v of vales.slice(j,j+8)){const c=document.createElement('div');c.className='cupon vale-claro '+(v.copa?'vale-copa':'vale-bebida');hoja.append(c);
+   const agregar=(clase,txt)=>{const d=document.createElement('div');d.className=clase;d.textContent=txt;c.append(d);};
+   agregar('vale-marca','MAGGYK');agregar('vale-sub','DISCOTECA · KARAOKE');agregar('vale-tipo',v.copa?'1 COPA':'1 CONSUMICIÓN');
+   agregar('vale-detalle',v.copa?'':'CERVEZA · TINTO DE VERANO · REFRESCO');agregar('vale-nombre',v.nombre);agregar('vale-fecha',v.fecha+' · '+v.numero+(v.ref?' · '+v.ref:''));agregar('vale-nota','Entregar en barra');
+  }
+ }
+ if(modo==='imprimir'){window.print();return;}
+ const url=URL.createObjectURL(new Blob([pdfValesV16(vales)],{type:'application/pdf'}));const link=document.createElement('a');link.href=url;link.download='MAGGYK-Consumiciones.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+};
 
 let rosaPruebaToken=null;
 function enlaceEntradas(items){if(items.length===1&&items[0].t.demo_token)return location.origin+location.pathname+"#prueba="+items[0].t.demo_token;if(items.length===30&&rosaPruebaToken&&items.every(x=>x.t.demo_token))return location.origin+location.pathname+"#prueba="+rosaPruebaToken;const datos=items.map(x=>({codigo:x.t.codigo,cliente:x.t.cliente,precio:x.t.precio,pagada:x.t.pagada,consumiciones:x.t.consumiciones,ropero:x.t.ropero,evento:x.evento,tipo:x.tipo}));return location.origin+location.pathname+"#entradas="+encodeURIComponent(JSON.stringify(datos));}
