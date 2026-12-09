@@ -67,6 +67,13 @@ function tarjetaAdminV15(g){
  a.append(nodoV15('p',copas+' vales de copa · '+bebidas+' vales de cerveza, tinto de verano o refresco · Total '+(copas+bebidas)+' vales'));
  a.append(botonV15('Imprimir consumiciones (sin QR)',async()=>imprimirConsumosV15(g,'imprimir')),
  botonV15('Guardar consumiciones en PDF',async()=>imprimirConsumosV15(g,'pdf')));
+ const eliminar=botonV15('Eliminar reserva',async()=>{
+  if(rolActual!=='admin')throw Error('Solo administración');
+  if(!confirm('¿Eliminar la reserva '+g.nombre+'? Sus entradas quedarán anuladas y no podrán utilizarse. Los pagos y accesos se conservan; no se realiza ningún reembolso automático.'))return;
+  await adminV15('cancelar',{grupo:g.id,confirmar:'ELIMINAR'});
+  await cargarEventos();aviso('Reserva eliminada de la lista. Entradas anuladas e historial conservado.');
+ },'secondary');
+ eliminar.style.color='#ff9da7';a.append(eliminar);
  return a;
 }
 ejecutar(fg,async f=>{
