@@ -5,7 +5,7 @@ const inline=html.split('<script>')[1].split('</script>')[0];
 const E='00000000-0000-4000-8000-000000000010',G='00000000-0000-4000-8000-000000000011',T='00000000-0000-4000-8000-000000000012',I='00000000-0000-4000-8000-000000000013';
 const delay=()=>new Promise(r=>setTimeout(r,30));
 let entrada={id:I,cliente:'Prueba · 001',precio:25,pagada:false,consumiciones:2,ropero:false,invitacion:T,envio:'pendiente',utilizada:false,anulada:false};
-let prenda=null,vaciados=0,ultimaReserva=null;
+let prenda=null,vaciados=0,ultimaReserva=null,canceladaTest=false;
 const rosaPruebas=Array.from({length:30},(_,i)=>({codigo:'10000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),demo_token:'20000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),cliente:'ROSA PRUEBA '+String(i+1).padStart(2,'0'),precio:25,pagada:false,consumiciones:2,ropero:false,tipo:'2 refrescos / cervezas',evento:{nombre:'ROSA — PRUEBA V12',fecha:'2026-12-12T19:00:00Z'}}));
 let grupo={id:G,token:G,nombre:'Prueba',total:50,abonado:25,pendiente:25,evento:{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'},entradas:[entrada]};
 function setup(hash='',role='admin',perfil){
@@ -25,7 +25,7 @@ function setup(hash='',role='admin',perfil){
    if(p.p_accion==='consultar')data=prenda;
    if(p.p_accion==='entregar'){prenda.entregada=true;data=prenda;}
   }else if(n==='mgk_ropero_resguardo'){data=prenda;}else if(n==='mgk_v15_admin'){
-   if(p.p_accion==='pagar'){grupo.pendiente=0;grupo.abonado=50;entrada.pagada=true;data=grupo;}else if(p.p_accion==='crear_fecha'){ultimaReserva=p.p_datos;data={...grupo,entradas:Array.from({length:p.p_datos.copas+p.p_datos.bebidas},()=>entrada)};}else data=[grupo];
+   if(p.p_accion==='pagar'){grupo.pendiente=0;grupo.abonado=50;entrada.pagada=true;data=grupo;}else if(p.p_accion==='crear_fecha'){ultimaReserva=p.p_datos;data={...grupo,entradas:Array.from({length:p.p_datos.copas+p.p_datos.bebidas},()=>entrada)};}else if(p.p_accion==='cancelar'){canceladaTest=p.p_datos.confirmar==='ELIMINAR';data={cancelada:canceladaTest};}else data=canceladaTest?[]:[grupo];
   }else if(n==='mgk_v15_reparto'){
    if(p.p_accion==='asignar'){entrada.envio='preparado';entrada.invitado=p.p_datos.nombre;entrada.telefono=p.p_datos.telefono;}
    if(p.p_accion==='confirmar')entrada.envio='confirmado';
@@ -198,21 +198,26 @@ function setup(hash='',role='admin',perfil){
  assert.ok([...gd.querySelectorAll('a')].some(a=>a.textContent==='Compartir esta entrada'));
  [...gd.querySelectorAll('button')].find(b=>b.textContent==='Mostrar QR').click();await delay();
  assert.ok(gd.querySelector('img'));
- const imprimir=[...gd.querySelectorAll('button')].find(b=>b.textContent==='Imprimir entradas QR');
+ assert.ok(![...gd.querySelectorAll('button')].some(b=>/Imprimir|consumiciones en PDF/.test(b.textContent)));
+ grupoDirecto.window.close();
+ const adminVales=setup();await delay();
+ const vd=adminVales.window.document;
+ const imprimir=[...vd.querySelectorAll('#v15Reservas button')].find(b=>b.textContent==='Imprimir consumiciones (sin QR)');
  assert.ok(imprimir);
  let impreso=0;
- grupoDirecto.window.print=()=>{assert.ok(grupoDirecto.window.document.body.classList.contains('mgk-imprime-qr'));impreso=grupoDirecto.window.document.querySelectorAll('#impresionQR img').length;};
+ adminVales.window.print=()=>{impreso=vd.querySelectorAll('#impresion .cupon').length;assert.equal(vd.querySelectorAll('#impresion canvas,#impresion img').length,0);};
  await imprimir.onclick();
- assert.equal(impreso,1);
- assert.ok(!grupoDirecto.window.document.body.classList.contains('mgk-imprime-qr'));
- const pdf=Buffer.from(grupoDirecto.window.pdfEntradasV15(Array(30).fill('data:image/jpeg;base64,/9j/2Q=='))).toString('latin1');
- assert.ok(pdf.startsWith('%PDF-1.4'));
- assert.match(pdf,/\/Type \/Pages \/Count 8 /);
- assert.equal((pdf.match(/\/Subtype \/Image /g)||[]).length,30);
- assert.equal(pdf.slice(Number(pdf.match(/startxref\n(\d+)/)[1]),Number(pdf.match(/startxref\n(\d+)/)[1])+4),'xref');
- assert.ok([...gd.querySelectorAll('button')].some(b=>b.textContent==='Guardar entradas en PDF (A4)'));
- console.log('OK: imprimir QR original y PDF A4 con 30 entradas en 8 hojas');
- grupoDirecto.window.close();
+ assert.equal(impreso,2);
+ assert.match(vd.querySelector('#impresion').textContent,/TINTO DE VERANO/);
+ assert.ok([...vd.querySelectorAll('#v15Reservas button')].some(b=>b.textContent==='Guardar consumiciones en PDF'));
+ const eliminar=[...vd.querySelectorAll('#v15Reservas button')].find(b=>b.textContent==='Eliminar reserva');
+ assert.ok(eliminar);
+ adminVales.window.confirm=()=>false;await eliminar.onclick();assert.equal(canceladaTest,false);
+ adminVales.window.confirm=()=>true;await eliminar.onclick();assert.equal(canceladaTest,true);
+ assert.match(vd.querySelector('#v15Reservas').textContent,/Aún no hay reservas/);
+ adminVales.window.close();
+ console.log('OK: vales sin QR solo administración y eliminar reserva con confirmación');
+
  console.log('OK: formulario simple de reserva y QR individuales desde el enlace compartido');
  console.log('OK: instalación, modo personal y flujo ropero (interfaz con API simulada)');
  console.log('OK: interfaz DOM de administración, puerta, reparto y tarjeta QR (API y canvas de prueba)');
