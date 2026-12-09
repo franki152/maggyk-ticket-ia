@@ -139,5 +139,17 @@ assert.equal((await call('mgk_v15_ticket',[nueva.entradas[0].invitacion])).pagad
 await db.exec('reset role');
 assert.equal((await db.query("select count(*)::int as n from public.eventos where nombre='Eva prueba aislada'")).rows[0].n,1);
 console.log('OK: reserva directa por fecha, 30 QR, tipos, pagos, permiso y no duplicados');
+await db.exec('reset role');
+await db.exec(readFileSync(new URL('../supabase/migrations/20261209194900_cancelar_reservas.sql',import.meta.url),'utf8'));
+await role('authenticated',door);await assert.rejects(adm('cancelar',{grupo:nueva.id,confirmar:'ELIMINAR'}),/Sin permiso/);
+await role('authenticated',admin);await assert.rejects(adm('cancelar',{grupo:nueva.id}),/Confirmación/);
+assert.equal((await adm('cancelar',{grupo:nueva.id,confirmar:'ELIMINAR'})).cancelada,true);
+assert.ok(!(await adm('listar_todas',{})).some(t=>t.id===nueva.id));
+await role('anon');assert.equal(await call('mgk_v15_ticket',[nueva.entradas[0].invitacion]),null);
+await assert.rejects(rep(nueva.token,'ver'),/Enlace no válido/);
+await db.exec('reset role');
+assert.equal((await db.query('select count(*)::int as n from public.entradas where grupo_v15=$1 and anulada',[nueva.id])).rows[0].n,30);
+assert.equal((await db.query('select count(*)::int as n from mgk_private.grupos_v15 where id=$1 and cancelada_en is not null',[nueva.id])).rows[0].n,1);
+console.log('OK: cancelación con permisos, confirmación, QR invalidados y reserva conservada');
 await db.close();
 
