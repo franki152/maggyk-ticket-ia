@@ -219,6 +219,11 @@ function setup(hash='',role='admin',perfil){
  adminVales.window.print=()=>{impreso=vd.querySelectorAll('#impresion .cupon').length;assert.equal(vd.querySelectorAll('#impresion canvas,#impresion img').length,0);};
  await imprimir.onclick();
  assert.equal(impreso,2);
+ const ejemplo=adminVales.window.valesV16([{t:{id:I,cliente:'Eva 001',consumiciones:3},evento:grupo.evento},{t:{id:T,cliente:'Eva 002',consumiciones:2},evento:grupo.evento}]);
+ assert.equal(ejemplo.length,5);assert.equal(ejemplo.filter(x=>x.copa).length,3);
+ const pdfClaro=adminVales.window.pdfValesV16(Array.from({length:70},(_,i)=>ejemplo[i%5]));
+ assert.match(pdfClaro,/\/Type \/Pages \/Count 9 /);assert.ok(pdfClaro.includes('1 COPA'));assert.ok(pdfClaro.includes('1 CONSUMICION'));assert.ok(pdfClaro.includes('1 1 1 rg'));assert.ok(!pdfClaro.includes('/Subtype /Image'));
+ assert.equal(pdfClaro.slice(Number(pdfClaro.match(/startxref\n(\d+)/)[1]),Number(pdfClaro.match(/startxref\n(\d+)/)[1])+4),'xref');
  assert.match(vd.querySelector('#impresion').textContent,/TINTO DE VERANO/);
  assert.ok([...vd.querySelectorAll('#v15Reservas button')].some(b=>b.textContent==='Guardar consumiciones en PDF'));
  const eliminar=[...vd.querySelectorAll('#v15Reservas button')].find(b=>b.textContent==='Eliminar reserva');
