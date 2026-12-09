@@ -12,7 +12,15 @@ try{
 }catch{}
 const modoPersonal=(configurarValidoMGK?configurarMGK:perfilEquipoMGK)==='personal'||
  (!configurarValidoMGK&&perfilEquipoMGK!=='jefe'&&parametrosMGK.get('personal')==='1');
-const puestoMGK=modoPersonal&&!location.hash&&['puerta','ropero'].includes(parametrosMGK.get('puesto'))?parametrosMGK.get('puesto'):null;
+const clavePuestoMGK='maggyk_puesto_equipo_v1';
+let puestoGuardadoMGK=null;
+try{
+ if(configurarMGK==='jefe')localStorage.removeItem(clavePuestoMGK);
+ if(modoPersonal&&['puerta','ropero'].includes(parametrosMGK.get('puesto')))localStorage.setItem(clavePuestoMGK,parametrosMGK.get('puesto'));
+ puestoGuardadoMGK=localStorage.getItem(clavePuestoMGK);
+}catch{}
+const puestoElegidoMGK=parametrosMGK.get('puesto')||puestoGuardadoMGK;
+const puestoMGK=modoPersonal&&!location.hash&&['puerta','ropero'].includes(puestoElegidoMGK)?puestoElegidoMGK:null;
 if(puestoMGK){
  const nombre=puestoMGK==='ropero'?'ROPERO':'PUERTA';
  document.getElementById('tituloAcceso').textContent='Configuración privada · '+nombre;
@@ -204,7 +212,7 @@ async function verResguardoReal(){
 if(esResguardo)verResguardoReal();
 if(modoPersonal&&!location.hash){
  el('modoEmitir').hidden=true;el('demoAcceso').hidden=true;el('instalacionMovil').hidden=instaladaMGK||!!puestoMGK;
- el('ayudaInstalar').textContent='Este móvil queda configurado para empleados. Instala desde Chrome (⋮ → Instalar aplicación) y entra con una cuenta de personal. Solo necesitas Wi-Fi.';
+ el('ayudaInstalar').textContent='Selecciona tu puesto y activa el móvil con el código de seis números. Después puedes instalar la aplicación desde Chrome. Solo necesitas conexión a internet.';
  window.addEventListener('appinstalled',()=>{el('instalacionMovil').hidden=true;});
  let promptInstalar=null;
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e;});
@@ -261,9 +269,19 @@ el('formAltaPuesto').addEventListener('submit',async e=>{
  }catch(e){estado.textContent=e.message;}finally{b.disabled=false;}
 });
 
+if(modoPersonal&&!puestoMGK&&!location.hash){
+ const selector=document.createElement('section');
+ selector.append(nodoV15('h3','Activar móvil de empleado'));
+ for(const p of ['puerta','ropero']){
+ const b=nodoV15('button',p==='puerta'?'Activar PUERTA con código':'Activar ROPERO con código');
+ b.type='button';b.onclick=()=>location.assign(urlApp+'?configurar=personal&puesto='+p);selector.append(b);
+ }
+ el('formLogin').before(selector);
+}
 if(puestoMGK){
  el('activarEquipo').hidden=false;
  el('formLogin').hidden=true;
+ el('recuperarClave').hidden=true;
  el('tituloAcceso').textContent='Activar '+puestoMGK+' · solo una vez';
 }
 const activarRPC=async body=>{const {data,error}=await cliente.functions.invoke('mgk-activar-equipo',{body});if(error){let detalle;try{detalle=await error.context.json();}catch{}throw Error(detalle?.message||'No se pudo completar. Comprueba la conexión.');}return data;};
