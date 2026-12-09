@@ -5,7 +5,7 @@ const inline=html.split('<script>')[1].split('</script>')[0];
 const E='00000000-0000-4000-8000-000000000010',G='00000000-0000-4000-8000-000000000011',T='00000000-0000-4000-8000-000000000012',I='00000000-0000-4000-8000-000000000013';
 const delay=()=>new Promise(r=>setTimeout(r,30));
 let entrada={id:I,cliente:'Prueba · 001',precio:25,pagada:false,consumiciones:2,ropero:false,invitacion:T,envio:'pendiente',utilizada:false,anulada:false};
-let prenda=null,vaciados=0;
+let prenda=null,vaciados=0,ultimaReserva=null;
 const rosaPruebas=Array.from({length:30},(_,i)=>({codigo:'10000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),demo_token:'20000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),cliente:'ROSA PRUEBA '+String(i+1).padStart(2,'0'),precio:25,pagada:false,consumiciones:2,ropero:false,tipo:'2 refrescos / cervezas',evento:{nombre:'ROSA — PRUEBA V12',fecha:'2026-12-12T19:00:00Z'}}));
 let grupo={id:G,token:G,nombre:'Prueba',total:50,abonado:25,pendiente:25,evento:{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'},entradas:[entrada]};
 function setup(hash='',role='admin',perfil){
@@ -25,7 +25,7 @@ function setup(hash='',role='admin',perfil){
    if(p.p_accion==='consultar')data=prenda;
    if(p.p_accion==='entregar'){prenda.entregada=true;data=prenda;}
   }else if(n==='mgk_ropero_resguardo'){data=prenda;}else if(n==='mgk_v15_admin'){
-   if(p.p_accion==='pagar'){grupo.pendiente=0;grupo.abonado=50;entrada.pagada=true;data=grupo;}else data=[grupo];
+   if(p.p_accion==='pagar'){grupo.pendiente=0;grupo.abonado=50;entrada.pagada=true;data=grupo;}else if(p.p_accion==='crear_fecha'){ultimaReserva=p.p_datos;data={...grupo,entradas:Array.from({length:p.p_datos.copas+p.p_datos.bebidas},()=>entrada)};}else data=[grupo];
   }else if(n==='mgk_v15_reparto'){
    if(p.p_accion==='asignar'){entrada.envio='preparado';entrada.invitado=p.p_datos.nombre;entrada.telefono=p.p_datos.telefono;}
    if(p.p_accion==='confirmar')entrada.envio='confirmado';
@@ -175,6 +175,24 @@ function setup(hash='',role='admin',perfil){
  assert.match(individual.window.document.querySelector('main.panel').textContent,/ROSA PRUEBA 01/);
  individual.window.close();
  console.log('OK: Rosa, enlaces cortos de prueba y 30 entradas sin duplicados');
+ const directo=setup();await delay();
+ const dd=directo.window.document,form=dd.querySelector('#formGrupo');
+ assert.equal(dd.querySelector('#grupo').hidden,false);
+ form.elements.nombre.value='Eva';form.elements.fecha.value='2099-12-12';form.elements.personas.value='30';form.elements.paquete.value='mixto';form.elements.mixto.value='10';
+ form.dispatchEvent(new directo.window.Event('input',{bubbles:true}));
+ assert.match(dd.querySelector('#totalGrupo').textContent,/30 entradas/);
+ form.dispatchEvent(new directo.window.Event('submit',{cancelable:true}));await delay();
+ assert.equal(ultimaReserva.nombre,'Eva');assert.equal(ultimaReserva.fecha,'2099-12-12');assert.equal(ultimaReserva.copas,10);assert.equal(ultimaReserva.bebidas,20);assert.equal(ultimaReserva.ropero,false);
+ assert.match(dd.querySelector('#resultado').textContent,/30 QR guardados/);
+ directo.window.close();
+ const grupoDirecto=setup('#grupo='+G);await delay();
+ const gd=grupoDirecto.window.document.querySelector('main.panel');
+ assert.ok([...gd.querySelectorAll('a')].some(a=>a.textContent==='Ver / guardar entrada QR'));
+ assert.ok([...gd.querySelectorAll('a')].some(a=>a.textContent==='Compartir esta entrada'));
+ [...gd.querySelectorAll('button')].find(b=>b.textContent==='Mostrar QR').click();await delay();
+ assert.ok(gd.querySelector('img'));
+ grupoDirecto.window.close();
+ console.log('OK: formulario simple de reserva y QR individuales desde el enlace compartido');
  console.log('OK: instalación, modo personal y flujo ropero (interfaz con API simulada)');
  console.log('OK: interfaz DOM de administración, puerta, reparto y tarjeta QR (API y canvas de prueba)');
 })().catch(e=>{console.error(e);process.exit(1)});
