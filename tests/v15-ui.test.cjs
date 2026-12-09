@@ -5,7 +5,7 @@ const inline=html.split('<script>')[1].split('</script>')[0];
 const E='00000000-0000-4000-8000-000000000010',G='00000000-0000-4000-8000-000000000011',T='00000000-0000-4000-8000-000000000012',I='00000000-0000-4000-8000-000000000013';
 const delay=()=>new Promise(r=>setTimeout(r,30));
 let entrada={id:I,cliente:'Prueba · 001',precio:25,pagada:false,consumiciones:2,ropero:false,invitacion:T,envio:'pendiente',utilizada:false,anulada:false};
-let prenda=null,vaciados=0,ultimaReserva=null,canceladaTest=false;
+let prenda=null,vaciados=0,ultimaReserva=null,canceladaTest=false,puertaCompleta=false;
 const rosaPruebas=Array.from({length:30},(_,i)=>({codigo:'10000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),demo_token:'20000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),cliente:'ROSA PRUEBA '+String(i+1).padStart(2,'0'),precio:25,pagada:false,consumiciones:2,ropero:false,tipo:'2 refrescos / cervezas',evento:{nombre:'ROSA — PRUEBA V12',fecha:'2026-12-12T19:00:00Z'}}));
 let grupo={id:G,token:G,nombre:'Prueba',total:50,abonado:25,pendiente:25,evento:{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'},entradas:[entrada]};
 function setup(hash='',role='admin',perfil){
@@ -33,7 +33,7 @@ function setup(hash='',role='admin',perfil){
     if(entrada.envio==='confirmado')return {data:null,error:{message:'Esta entrada ya está repartida y bloqueada'}};
     entrada.envio='confirmado';data={invitacion:T,cliente:entrada.cliente,bloqueada:true};
    }else data={...grupo,entradas:grupo.entradas.map(({invitacion,...t})=>({...t}))};
-  }else data=n==='mgk_rol'?role:n==='mgk_eventos_puerta'?[{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'}]:n==='mgk_v15_aforo'?{aforo:50,emitidas:2,accesos:0}:n==='mgk_validar'?{estado:grupo.pendiente?'PENDIENTE_PAGO':'VALIDA',cliente:'Prueba',grupo:'Prueba',pendiente:grupo.pendiente}:n==='mgk_v15_ticket'?{...entrada,codigo:I,evento:grupo.evento}:null;
+  }else data=n==='mgk_rol'?role:n==='mgk_eventos_puerta'?[{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'}]:n==='mgk_v15_aforo'?{aforo:50,emitidas:2,accesos:0}:n==='mgk_puerta_reservas'?[{id:G,evento_id:E,reserva:'Prueba',evento:'Evento aislado',total:30,accesos:puertaCompleta?30:0}]:n==='mgk_validar_auto'?{estado:grupo.pendiente?'PENDIENTE_PAGO':'VALIDA',cliente:'Prueba',evento:'Evento aislado',reserva:'Prueba',pendiente:grupo.pendiente,total_reserva:30,accesos_reserva:puertaCompleta?30:0,faltan_reserva:puertaCompleta?0:30}:n==='mgk_v15_ticket'?{...entrada,codigo:I,evento:grupo.evento}:null;
   return {data,error:null};
  }} )};
  w.eval(inline+'\n'+js+'\n'+mobile);
@@ -78,6 +78,15 @@ function setup(hash='',role='admin',perfil){
  doc.querySelector('#codigo').value=I;
  doc.querySelector('#validar').dispatchEvent(new w.Event('submit',{cancelable:true}));await delay();
  assert.match(doc.querySelector('#v15Puerta').textContent,/NO DEJAR PASAR/);
+ assert.match(doc.querySelector('#v15Puerta').textContent,/Prueba/);
+ assert.match(doc.querySelector('#v15Puerta').textContent,/0 \/ 30/);
+ puertaCompleta=true;await w.cargarAforoV15();
+ assert.match(doc.querySelector('#puertaReservasMGK').textContent,/COMPLETA/);
+ await [...doc.querySelectorAll('#puertaReservasMGK button')].find(b=>b.textContent==='Retirar de puerta').onclick();
+ assert.equal(doc.querySelector('#puertaReservasMGK article'),null);
+ await doc.querySelector('#puertaReservasMGK button').onclick();
+ assert.match(doc.querySelector('#puertaReservasMGK').textContent,/30 \/ 30/);
+ puertaCompleta=false;
  doc.querySelector('#modoRopero').click();await delay();
  assert.equal(doc.querySelector('#ropVaciarAdmin').hidden,false);
  w.prompt=()=>null;doc.querySelector('#ropVaciarBoton').click();await delay();
