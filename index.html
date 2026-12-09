@@ -257,15 +257,24 @@ async function cerrarSesionMGK(){
 async function iniciar() {
     try {
         const hashRecuperacion=new URLSearchParams(location.hash.slice(1));
-        const enlaceRecuperacion=hashRecuperacion.get("type")==="recovery" && !!hashRecuperacion.get("access_token") && !!hashRecuperacion.get("refresh_token");
-        cliente = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-        let recuperacion=false;
-        cliente.auth.onAuthStateChange(evento=>{if(evento==="PASSWORD_RECOVERY")recuperacion=true;});
-        const { data, error } = await cliente.auth.getSession();
-        if(recuperacion || enlaceRecuperacion || new URLSearchParams(location.search).get("recuperar")==="1"){
+        const queryRecuperacion=new URLSearchParams(location.search);
+        const access=hashRecuperacion.get("access_token");
+        const refresh=hashRecuperacion.get("refresh_token");
+        const recuperando=queryRecuperacion.get("recuperar")==="1" || hashRecuperacion.get("type")==="recovery";
+        if(recuperando && access && refresh && hashRecuperacion.get("type")==="recovery"){
+            cliente=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{detectSessionInUrl:false,persistSession:false,autoRefreshToken:false}});
             el("formLogin").hidden=true;el("recuperarClave").hidden=true;
-            if(error||!data?.session||!(recuperacion||enlaceRecuperacion)){mensaje.textContent="Enlace inválido o caducado. Solicita otro.";el("formLogin").hidden=false;el("recuperarClave").hidden=false;el("recuperarClave").disabled=false;entrar.disabled=false;return;}
+            mensaje.textContent="Comprobando enlace de recuperación...";
+            const {data:ses,error:fallo}=await cliente.auth.setSession({access_token:access,refresh_token:refresh});
+            history.replaceState(null,"",location.pathname+"?recuperar=1");
+            if(fallo||!ses?.session){mensaje.textContent="Enlace inválido o caducado. Abre la página de acceso y solicita otro.";el("formLogin").hidden=false;el("recuperarClave").hidden=false;el("recuperarClave").disabled=false;entrar.disabled=false;return;}
             el("nuevaClave").hidden=false;mensaje.textContent="Introduce tu nueva contraseña.";return;
+        }
+        cliente=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+        const {data,error}=await cliente.auth.getSession();
+        if(recuperando){
+            mensaje.textContent="Abre MAGGYK desde la página de acceso para solicitar otro correo.";
+            el("recuperarClave").disabled=false;entrar.disabled=false;return;
         }
         el("recuperarClave").disabled=false;
 
@@ -292,7 +301,7 @@ async function iniciar() {
 
 
 const el=id=>document.getElementById(id);
-el("recuperarClave").onclick=async()=>{const email=el("email");if(!email.reportValidity())return;const b=el("recuperarClave");b.disabled=true;try{const u=new URL(location.origin+location.pathname);u.searchParams.set("recuperar","1");const {error}=await cliente.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:u.href});if(error)throw error;el("codigoRecuperacion").hidden=false;mensaje.textContent="Revisa tu correo e introduce el código de recuperación.";}catch(e){mensaje.textContent=e.status===429?"Espera antes de solicitar otro correo. Revisa si ya recibiste uno.":"No se pudo enviar el enlace. Inténtalo más tarde.";}finally{b.disabled=false;}};
+el("recuperarClave").onclick=async()=>{const email=el("email");if(!email.reportValidity())return;const b=el("recuperarClave");b.disabled=true;try{const u=new URL(location.origin+location.pathname);u.searchParams.set("recuperar","1");const {error}=await cliente.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:u.href});if(error)throw error;el("codigoRecuperacion").hidden=false;mensaje.textContent="Revisa tu correo: abre el enlace de recuperación o introduce el código si lo recibes.";}catch(e){mensaje.textContent=e.status===429?"Espera antes de solicitar otro correo. Revisa si ya recibiste uno.":e.status===500?"El servidor de correo no ha podido enviar el mensaje.":"No se pudo enviar el correo. Comprueba la conexión.";}finally{b.disabled=false;}};
 el("codigoRecuperacion").onsubmit=async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;try{const {data,error}=await cliente.auth.verifyOtp({email:el("email").value.trim(),token:el("otpRecuperacion").value.trim(),type:"recovery"});if(error||!data?.session)throw Error("Código inválido o caducado");el("codigoRecuperacion").hidden=true;el("formLogin").hidden=true;el("recuperarClave").hidden=true;el("nuevaClave").hidden=false;mensaje.textContent="Introduce tu nueva contraseña.";}catch(err){mensaje.textContent="Código inválido o caducado. Comprueba el correo.";}finally{b.disabled=false;}};
 el("nuevaClave").onsubmit=async e=>{e.preventDefault();const a=el("claveNueva"),b=el("claveRepetida"),btn=e.currentTarget.querySelector("button");if(a.value!==b.value){mensaje.textContent="Las contraseñas no coinciden.";return;}btn.disabled=true;try{const {error}=await cliente.auth.updateUser({password:a.value});if(error)throw error;a.value=b.value="";await cliente.auth.signOut({scope:"global"});location.replace(location.origin+location.pathname);}catch(err){mensaje.textContent="No se pudo cambiar la contraseña. Solicita un nuevo enlace si ha caducado.";}finally{btn.disabled=false;}};
 let lector=null, ticket=null, solicitud=null, firma=null, ocupado=false, rolActual="";
