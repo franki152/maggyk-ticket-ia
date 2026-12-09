@@ -120,5 +120,24 @@ await db.exec(readFileSync(new URL('../supabase/migrations/20261207000000_limite
 await role('authenticated',door);
 await assert.rejects(ropa('guardar',{percha:201,tipo:'Otro',solicitud:crypto.randomUUID()}),/ropero_percha_200/);
 assert.equal((await ropa('listar',{})).length,1);
+await db.exec('reset role');
+await db.exec(readFileSync(new URL('../supabase/migrations/20261209193400_reserva_directa_fecha.sql',import.meta.url),'utf8'));
+await role('authenticated',admin);
+const directa={nombre:'Eva prueba aislada',fecha:'2099-12-12',inicio:'19:00',fin:'06:00',solicitud:crypto.randomUUID(),copas:10,bebidas:20,precio_copas:30,precio_bebidas:15,anticipo:0,ropero:false};
+const nueva=await adm('crear_fecha',directa);
+assert.equal(nueva.entradas.length,30);
+assert.equal(nueva.entradas.filter(t=>t.consumiciones===3).length,10);
+assert.equal(nueva.entradas.filter(t=>t.consumiciones===2).length,20);
+assert.equal(new Set(nueva.entradas.map(t=>t.invitacion)).size,30);
+assert.equal(nueva.pendiente,600);
+assert.equal((await adm('crear_fecha',directa)).id,nueva.id);
+await assert.rejects(adm('crear_fecha',{...directa,solicitud:crypto.randomUUID()}),/Ya existe/);
+assert.ok((await adm('listar_todas',{})).some(t=>t.id===nueva.id));
+await role('authenticated',door);await assert.rejects(adm('crear_fecha',{...directa,nombre:'No permitido',solicitud:crypto.randomUUID()}),/Sin permiso/);
+await role('anon');assert.equal((await rep(nueva.token,'ver')).entradas.length,30);
+assert.equal((await call('mgk_v15_ticket',[nueva.entradas[0].invitacion])).pagada,false);
+await db.exec('reset role');
+assert.equal((await db.query("select count(*)::int as n from public.eventos where nombre='Eva prueba aislada'")).rows[0].n,1);
+console.log('OK: reserva directa por fecha, 30 QR, tipos, pagos, permiso y no duplicados');
 await db.close();
 
