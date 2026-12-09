@@ -29,7 +29,10 @@ function setup(hash='',role='admin',perfil){
   }else if(n==='mgk_v15_reparto'){
    if(p.p_accion==='asignar'){entrada.envio='preparado';entrada.invitado=p.p_datos.nombre;entrada.telefono=p.p_datos.telefono;}
    if(p.p_accion==='confirmar')entrada.envio='confirmado';
-   data=grupo;
+   if(p.p_accion==='repartir_una_vez'){
+    if(entrada.envio==='confirmado')return {data:null,error:{message:'Esta entrada ya está repartida y bloqueada'}};
+    entrada.envio='confirmado';data={invitacion:T,cliente:entrada.cliente,bloqueada:true};
+   }else data={...grupo,entradas:grupo.entradas.map(({invitacion,...t})=>({...t}))};
   }else data=n==='mgk_rol'?role:n==='mgk_eventos_puerta'?[{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'}]:n==='mgk_v15_aforo'?{aforo:50,emitidas:2,accesos:0}:n==='mgk_validar'?{estado:grupo.pendiente?'PENDIENTE_PAGO':'VALIDA',cliente:'Prueba',grupo:'Prueba',pendiente:grupo.pendiente}:n==='mgk_v15_ticket'?{...entrada,codigo:I,evento:grupo.evento}:null;
   return {data,error:null};
  }} )};
@@ -86,13 +89,23 @@ function setup(hash='',role='admin',perfil){
  d.window.close();
  const d2=setup('#grupo='+G);await delay();
  const p=d2.window.document.querySelector('main.panel');
- assert.match(p.textContent,/1 entradas · 0 marcadas como repartidas/);
+ assert.match(p.textContent,/1 entradas · 0 repartidas y bloqueadas/);
  assert.equal(p.querySelector('input[type=tel]'),null);
  assert.equal(p.querySelector('input[placeholder="Nombre del invitado"]'),null);
- const wa=[...p.querySelectorAll('a')].find(x=>x.textContent==='Enviar por WhatsApp');
- assert.ok(new URL(wa.href).searchParams.get('text').includes('#entrada='+T));
- const marca=p.querySelector('input[type=checkbox]');marca.checked=true;marca.dispatchEvent(new d2.window.Event('change'));
- assert.match(p.textContent,/1 marcadas como repartidas/);
+ const preparar=[...p.querySelectorAll('button')].find(x=>x.textContent==='Preparar envío');
+ assert.ok(preparar);assert.equal(p.querySelector('a[href*="#entrada="]'),null);
+ await preparar.onclick();
+ assert.match(p.textContent,/1 repartidas y bloqueadas/);
+ let compartido=null;
+ d2.window.navigator.share=async x=>{compartido=x;};
+ await [...p.querySelectorAll('button')].find(x=>x.textContent==='Compartir').onclick();
+ assert.ok(compartido.url.endsWith('#entrada='+T));
+ assert.match(p.textContent,/REPARTIDA/);
+ assert.ok(![...p.querySelectorAll('button')].some(x=>/Compartir|Preparar envío|Enviar por WhatsApp/.test(x.textContent)));
+ const otroMovil=setup('#grupo='+G);await delay();
+ assert.match(otroMovil.window.document.querySelector('main.panel').textContent,/REPARTIDA/);
+ assert.ok(![...otroMovil.window.document.querySelectorAll('main.panel button')].some(x=>/Preparar envío|Compartir/.test(x.textContent)));
+ otroMovil.window.close();
  d2.window.close();
  const d3=setup('#entrada='+T);await delay();
  assert.match(d3.window.document.querySelector('main.panel').textContent,/PAGO PENDIENTE/);
@@ -200,9 +213,8 @@ function setup(hash='',role='admin',perfil){
  directo.window.close();
  const grupoDirecto=setup('#grupo='+G);await delay();
  const gd=grupoDirecto.window.document.querySelector('main.panel');
- assert.ok([...gd.querySelectorAll('a')].some(a=>a.textContent==='Ver QR'&&a.href.endsWith('#entrada='+T)));
- assert.ok([...gd.querySelectorAll('a')].some(a=>a.textContent==='Enviar por WhatsApp'));
- assert.ok([...gd.querySelectorAll('button')].some(b=>b.textContent==='Compartir'));
+ assert.match(gd.textContent,/REPARTIDA/);
+ assert.ok(![...gd.querySelectorAll('button')].some(b=>b.textContent==='Preparar envío'));
  assert.equal(gd.querySelector('input[type=tel]'),null);
  entrada.utilizada=true;
  const usado=setup('#entrada='+T);await delay();
