@@ -151,5 +151,24 @@ await db.exec('reset role');
 assert.equal((await db.query('select count(*)::int as n from public.entradas where grupo_v15=$1 and anulada',[nueva.id])).rows[0].n,30);
 assert.equal((await db.query('select count(*)::int as n from mgk_private.grupos_v15 where id=$1 and cancelada_en is not null',[nueva.id])).rows[0].n,1);
 console.log('OK: cancelación con permisos, confirmación, QR invalidados y reserva conservada');
+await db.exec(readFileSync(new URL('../supabase/migrations/20261209201000_reparto_unico.sql',import.meta.url),'utf8'));
+await role('authenticated',admin);
+const repartoNuevo=await adm('crear_fecha',{...directa,nombre:'Reparto único aislado',solicitud:crypto.randomUUID()});
+await role('anon');
+const lista=await rep(repartoNuevo.token,'ver');
+assert.equal(lista.entradas.length,30);
+assert.ok(lista.entradas.every(t=>t.invitacion===undefined));
+const elegida=repartoNuevo.entradas[0];
+const entrega=await rep(repartoNuevo.token,'repartir_una_vez',{entrada:elegida.id});
+assert.equal(entrega.invitacion,elegida.invitacion);
+assert.equal(entrega.bloqueada,true);
+await assert.rejects(rep(repartoNuevo.token,'repartir_una_vez',{entrada:elegida.id}),/repartida y bloqueada/);
+assert.equal((await rep(repartoNuevo.token,'ver')).entradas[0].envio,'confirmado');
+assert.equal((await rep(repartoNuevo.token,'ver')).entradas[0].invitacion,undefined);
+assert.equal((await call('mgk_v15_ticket',[entrega.invitacion])).utilizada,false);
+await assert.rejects(rep(repartoNuevo.token,'repartir_una_vez',{entrada:nueva.entradas[0].id}),/Entrada no modificable/);
+assert.equal((await rep(repartoNuevo.token,'repartir_una_vez',{entrada:repartoNuevo.entradas[1].id})).bloqueada,true);
+console.log('OK: reparto único en servidor, listado sin enlaces y bloqueo de reenvío');
+
 await db.close();
 
