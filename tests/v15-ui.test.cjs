@@ -178,9 +178,16 @@ function setup(hash='',role='admin',perfil){
  const directo=setup();await delay();
  const dd=directo.window.document,form=dd.querySelector('#formGrupo');
  assert.equal(dd.querySelector('#grupo').hidden,false);
+ assert.notEqual(directo.window.getComputedStyle(form).display,'none');
+ assert.equal(dd.querySelector('#mezclaReserva').hidden,false);
  form.elements.nombre.value='Eva';form.elements.fecha.value='2099-12-12';form.elements.personas.value='30';form.elements.paquete.value='mixto';form.elements.mixto.value='10';
  form.dispatchEvent(new directo.window.Event('input',{bubbles:true}));
  assert.match(dd.querySelector('#totalGrupo').textContent,/30 entradas/);
+ assert.equal(form.elements.bebidasVisibles.value,'20');
+ form.elements.bebidasVisibles.value='12';form.elements.bebidasVisibles.dispatchEvent(new directo.window.Event('input',{bubbles:true}));
+ assert.equal(form.elements.mixto.value,'18');
+ form.elements.mixto.value='10';form.elements.mixto.dispatchEvent(new directo.window.Event('input',{bubbles:true}));
+ assert.equal(form.elements.bebidasVisibles.value,'20');
  form.dispatchEvent(new directo.window.Event('submit',{cancelable:true}));await delay();
  assert.equal(ultimaReserva.nombre,'Eva');assert.equal(ultimaReserva.fecha,'2099-12-12');assert.equal(ultimaReserva.copas,10);assert.equal(ultimaReserva.bebidas,20);assert.equal(ultimaReserva.ropero,false);
  assert.match(dd.querySelector('#resultado').textContent,/30 QR guardados/);
