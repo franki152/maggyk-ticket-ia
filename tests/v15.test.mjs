@@ -170,5 +170,21 @@ await assert.rejects(rep(repartoNuevo.token,'repartir_una_vez',{entrada:nueva.en
 assert.equal((await rep(repartoNuevo.token,'repartir_una_vez',{entrada:repartoNuevo.entradas[1].id})).bloqueada,true);
 console.log('OK: reparto único en servidor, listado sin enlaces y bloqueo de reenvío');
 
+await db.exec('reset role');
+await db.exec(readFileSync(new URL('../supabase/migrations/20261209212900_puerta_evento_automatico.sql',import.meta.url),'utf8'));
+await db.exec(readFileSync(new URL('../supabase/migrations/20261209213000_puerta_resumen_reservas.sql',import.meta.url),'utf8'));
+await role('authenticated',admin);
+const puertaGrupo=await adm('crear_fecha',{...directa,nombre:'Puerta automática aislada',solicitud:crypto.randomUUID(),copas:1,bebidas:2,precio_copas:30,precio_bebidas:15,anticipo:60});
+await db.exec('reset role');
+await db.query("update public.eventos set fecha=now()-interval '1 hour',fecha_fin=now()+interval '1 hour' where id=$1",[puertaGrupo.evento.id]);
+const codigos=(await db.query('select codigo from public.entradas where grupo_v15=$1 order by cliente',[puertaGrupo.id])).rows.map(x=>x.codigo);
+await role('anon');await assert.rejects(call('mgk_validar_auto',[codigos[0],'entrada']));await assert.rejects(call('mgk_puerta_reservas',[]));
+await role('authenticated',door);
+let auto=await call('mgk_validar_auto',[codigos[0],'entrada']);assert.equal(auto.estado,'VALIDA');assert.equal(auto.evento,'Puerta automática aislada');assert.equal(auto.accesos_reserva,1);assert.equal(auto.total_reserva,3);
+auto=await call('mgk_validar_auto',[codigos[0],'entrada']);assert.equal(auto.estado,'DUPLICADA');assert.equal(auto.accesos_reserva,1);
+auto=await call('mgk_validar_auto',[codigos[1],'entrada']);assert.equal(auto.accesos_reserva,2);
+auto=await call('mgk_validar_auto',[codigos[2],'entrada']);assert.equal(auto.accesos_reserva,3);assert.equal(auto.faltan_reserva,0);
+const listaPuerta=await call('mgk_puerta_reservas',[]);assert.ok(listaPuerta.some(x=>x.id===puertaGrupo.id&&x.total===3&&x.accesos===3));
+console.log('OK: QR identifica evento automáticamente, duplicados no suman y cupo completo');
 await db.close();
 
