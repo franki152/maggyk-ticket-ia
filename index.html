@@ -256,17 +256,15 @@ async function cerrarSesionMGK(){
 
 async function iniciar() {
     try {
-        cliente = window.supabase.createClient(
-            SUPABASE_URL,
-            SUPABASE_KEY
-        );
-
+        const hashRecuperacion=new URLSearchParams(location.hash.slice(1));
+        const enlaceRecuperacion=hashRecuperacion.get("type")==="recovery" && !!hashRecuperacion.get("access_token") && !!hashRecuperacion.get("refresh_token");
+        cliente = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
         let recuperacion=false;
         cliente.auth.onAuthStateChange(evento=>{if(evento==="PASSWORD_RECOVERY")recuperacion=true;});
         const { data, error } = await cliente.auth.getSession();
-        if(recuperacion || new URLSearchParams(location.search).get("recuperar")==="1"){
+        if(recuperacion || enlaceRecuperacion || new URLSearchParams(location.search).get("recuperar")==="1"){
             el("formLogin").hidden=true;el("recuperarClave").hidden=true;
-            if(error||!data?.session||!recuperacion){mensaje.textContent="Enlace inválido o caducado. Solicita otro.";el("formLogin").hidden=false;el("recuperarClave").hidden=false;el("recuperarClave").disabled=false;entrar.disabled=false;return;}
+            if(error||!data?.session||!(recuperacion||enlaceRecuperacion)){mensaje.textContent="Enlace inválido o caducado. Solicita otro.";el("formLogin").hidden=false;el("recuperarClave").hidden=false;el("recuperarClave").disabled=false;entrar.disabled=false;return;}
             el("nuevaClave").hidden=false;mensaje.textContent="Introduce tu nueva contraseña.";return;
         }
         el("recuperarClave").disabled=false;
@@ -294,7 +292,7 @@ async function iniciar() {
 
 
 const el=id=>document.getElementById(id);
-el("recuperarClave").onclick=async()=>{const email=el("email");if(!email.reportValidity())return;const b=el("recuperarClave");b.disabled=true;try{const u=new URL(location.origin+location.pathname);u.searchParams.set("recuperar","1");const {error}=await cliente.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:u.href});if(error)throw error;mensaje.textContent="Si la cuenta existe y el envío está habilitado, recibirás un enlace. Revisa también spam.";}catch(e){mensaje.textContent="No se pudo enviar el enlace. Inténtalo más tarde.";}finally{b.disabled=false;}};
+el("recuperarClave").onclick=async()=>{const email=el("email");if(!email.reportValidity())return;const b=el("recuperarClave");b.disabled=true;try{const u=new URL(location.origin+location.pathname);u.searchParams.set("recuperar","1");const {error}=await cliente.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:u.href});if(error)throw error;mensaje.textContent="Si la cuenta existe y el envío está habilitado, recibirás un enlace. Revisa también spam.";}catch(e){mensaje.textContent=e.status===429?"Espera antes de solicitar otro correo. Revisa si ya recibiste uno.":"No se pudo enviar el enlace. Inténtalo más tarde.";}finally{b.disabled=false;}};
 el("nuevaClave").onsubmit=async e=>{e.preventDefault();const a=el("claveNueva"),b=el("claveRepetida"),btn=e.currentTarget.querySelector("button");if(a.value!==b.value){mensaje.textContent="Las contraseñas no coinciden.";return;}btn.disabled=true;try{const {error}=await cliente.auth.updateUser({password:a.value});if(error)throw error;a.value=b.value="";await cliente.auth.signOut({scope:"global"});location.replace(location.origin+location.pathname);}catch(err){mensaje.textContent="No se pudo cambiar la contraseña. Solicita un nuevo enlace si ha caducado.";}finally{btn.disabled=false;}};
 let lector=null, ticket=null, solicitud=null, firma=null, ocupado=false, rolActual="";
 function modo(p){el("roperoDemo").hidden=true;el("modoRopero").setAttribute("aria-pressed","false");el("emision").hidden=p||rolActual!=="admin";el("puerta").hidden=!p;el("admin").hidden=p||rolActual!=="admin";el("modoEmitir").hidden=rolActual!=="admin";el("modoEmitir").setAttribute("aria-pressed",String(!p));el("modoPuerta").setAttribute("aria-pressed",String(p));if(!p)detener();}
