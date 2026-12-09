@@ -121,26 +121,53 @@ const abrirGrupoAnteriorV15=el('abrirGrupo').onclick;
 el('abrirGrupo').onclick=()=>{abrirGrupoAnteriorV15();if(!el('grupo').hidden){lote=[];el('enlacesGrupo').replaceChildren();el('listaGrupo').replaceChildren();el('imprimirGrupo').hidden=true;fg.hidden=false;el('v15Reservas').hidden=false;cargarGruposV15();}};
 const rosaAnteriorV15=el('recuperarRosa').onclick;
 el('recuperarRosa').onclick=async()=>{await rosaAnteriorV15();fg.hidden=true;el('v15Reservas').hidden=true;};
+// Puerta: detección automática y resumen por reserva.
+let ultimoAccesoMGK=null,seqPuertaMGK=0;
+const claveOcultasMGK='mgk_puerta_completadas_v1';
+let ocultasMGK={};try{ocultasMGK=JSON.parse(localStorage.getItem(claveOcultasMGK)||'{}')||{};}catch{}
+function guardarOcultasMGK(){try{localStorage.setItem(claveOcultasMGK,JSON.stringify(ocultasMGK));}catch{}}
 async function cargarAforoV15(){
- const v=el('v15Aforo'),ev=el('eventos').value;if(!ev){v.textContent='Selecciona un evento activo.';return;}
- try{const a=await rpc('mgk_v15_aforo',{p_evento:ev});if(ev===el('eventos').value)v.textContent='Aforo '+a.aforo+' · Entradas emitidas '+a.emitidas+' · Accesos registrados '+a.accesos;}
- catch(e){if(ev===el('eventos').value)v.textContent='Aforo no disponible. Actualiza la lista.';}
+ const v=el('v15Aforo'),lista=el('puertaReservasMGK');if(!v||!lista||!['admin','portero'].includes(rolActual)||el('puerta').hidden)return;
+ const seq=++seqPuertaMGK;
+ try{
+  const datos=await rpc('mgk_puerta_reservas');if(seq!==seqPuertaMGK)return;
+  if(!Array.isArray(datos))throw Error('Resumen no disponible');
+  v.textContent='Escanea cualquier entrada. La reserva se detecta automáticamente.';
+  lista.replaceChildren(nodoV15('h3','Reservas de puerta'));
+  let ocultas=0;
+  for(const r of datos){
+   const completo=Number(r.accesos)>=Number(r.total)&&Number(r.total)>0;
+   if(ocultasMGK[r.id]&&completo){ocultas++;continue;}
+   const a=nodoV15('article',undefined,'mgk-reserva-puerta');a.dataset.completa=String(completo);
+   a.append(nodoV15('h3',r.reserva),nodoV15('strong',r.accesos+' / '+r.total+' personas'),nodoV15('p',completo?'COMPLETA · Todos han entrado':'PENDIENTES: '+Math.max(0,r.total-r.accesos)));
+   if(completo){const btn=botonV15('Retirar de puerta',async()=>{if(!confirm('¿Retirar esta reserva completa de la lista de este móvil? No se borrarán los accesos ni los pagos.'))return;ocultasMGK[r.id]=true;guardarOcultasMGK();await cargarAforoV15();});a.append(btn);}
+   lista.append(a);
+  }
+  if(ocultas)lista.append(botonV15('Mostrar reservas retiradas ('+ocultas+')',async()=>{ocultasMGK={};guardarOcultasMGK();await cargarAforoV15();}));
+  if(!datos.length)lista.append(nodoV15('p','No hay reservas activas.'));
+ }catch(e){if(seq===seqPuertaMGK)v.textContent='No se pudo actualizar el resumen. Escanea con conexión.';}
 }
 validar=async function(c){
  if(ocupado)return;const box=el('v15Puerta');box.replaceChildren();box.dataset.state='error';
- if(!el('eventos').value)throw Error('Selecciona un evento');if(!uuidV15(c))throw Error('Código QR inválido');
- if(rolActual!=='admin'&&rolActual!=='portero')throw Error('Sesión no autorizada');
+ c=String(c||'').trim();if(!uuidV15(c)){box.append(nodoV15('h2','QR NO VÁLIDO'));return;}
+ if(!['admin','portero'].includes(rolActual))throw Error('Sesión no autorizada');
  ocupado=true;
  try{
-  const r=await rpc('mgk_validar',{p_evento:el('eventos').value,p_codigo:c,p_accion:el('accion').value});
+  const r=await rpc('mgk_validar_auto',{p_codigo:c,p_accion:'entrada'});
+  if(!r||!r.estado)throw Error('No se pudo confirmar el acceso.');
   box.dataset.state=r.estado==='VALIDA'?'VALIDA':r.estado==='PENDIENTE_PAGO'?'PENDIENTE_PAGO':'error';
-  const mensajes={VALIDA:'AUTORIZADA',PENDIENTE_PAGO:'NO DEJAR PASAR · PAGO PENDIENTE',DUPLICADA:'NO DEJAR PASAR · QR YA UTILIZADO',FUERA_HORARIO:'NO DEJAR PASAR · EVENTO NO DISPONIBLE',NO_EXISTE:'QR NO VÁLIDO PARA ESTE EVENTO',ANULADA:'ENTRADA ANULADA',SIN_ACCESO:'PRIMERO DEBE VALIDAR LA ENTRADA',SIN_CONSUMICIONES:'SIN CONSUMICIONES DISPONIBLES',SIN_ROPERO:'ROPERO NO DISPONIBLE'};
-  box.append(nodoV15('h2',mensajes[r.estado]||'Operación rechazada'),nodoV15('p',[r.cliente,r.grupo].filter(Boolean).join(' · ')));
-  if(r.estado==='PENDIENTE_PAGO')box.append(nodoV15('h3','Faltan '+eurosV15(r.pendiente)),nodoV15('p','Esperar a que llegue el responsable y administración confirme el cobro. Volver a escanear después.'));
-  if(r.estado==='VALIDA')box.append(nodoV15('h3','PAGADO · Pendiente 0,00 €'),nodoV15('p','Consumiciones restantes: '+(r.restantes??'—')));
-  if(r.estado==='VALIDA')el('codigo').value='';
-  aviso('');await cargarAforoV15();
- }catch(e){box.append(nodoV15('h2','NO SE HA VALIDADO'),nodoV15('p','No autorices el acceso. Revisa la conexión e inténtalo de nuevo.'));throw e;}
+  const mensajes={VALIDA:'ACCESO AUTORIZADO',PENDIENTE_PAGO:'NO DEJAR PASAR · PAGO PENDIENTE',DUPLICADA:'NO DEJAR PASAR · QR YA UTILIZADO',FUERA_HORARIO:'NO DEJAR PASAR · EVENTO NO DISPONIBLE',NO_EXISTE:'QR NO VÁLIDO',ANULADA:'ENTRADA ANULADA'};
+  if(r.evento){box.append(nodoV15('h2',r.reserva||r.evento));if(r.evento!==r.reserva)box.append(nodoV15('p',r.evento));}
+  box.append(nodoV15('h2',mensajes[r.estado]||'Operación rechazada'));
+  if(r.total_reserva!=null){
+   const completo=Number(r.total_reserva)>0&&Number(r.accesos_reserva)>=Number(r.total_reserva);
+   const contador=nodoV15('div',undefined,'mgk-contador-puerta');contador.dataset.completa=String(completo);
+   contador.append(nodoV15('strong',r.accesos_reserva+' / '+r.total_reserva),nodoV15('p',completo?'RESERVA COMPLETA · Todos han entrado':'Faltan '+r.faltan_reserva+' personas'));box.append(contador);
+  }
+  if(r.estado==='PENDIENTE_PAGO')box.append(nodoV15('h3','Faltan '+eurosV15(r.pendiente)));
+  if(r.estado==='VALIDA')box.append(nodoV15('p',r.cliente||''),nodoV15('p','Consumiciones: '+(r.restantes??'—')));
+  el('codigo').value='';aviso('');await cargarAforoV15();
+ }catch(e){box.append(nodoV15('h2','NO SE HA VALIDADO'),nodoV15('p','No autorices el acceso. Comprueba la conexión.'));aviso(e.message||'Error de conexión');}
  finally{ocupado=false;}
 };
 function publicPanelV15(titulo){
