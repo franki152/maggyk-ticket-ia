@@ -43,7 +43,7 @@ async function cargarGruposV15(){
  }catch(e){if(seq===consultasV15)panel.replaceChildren(nodoV15('p','No se han podido cargar las reservas: '+e.message));}
 }
 function tarjetaAdminV15(g){
- const a=nodoV15('article',undefined,'v15-card');
+ const a=nodoV15('article',undefined,'v15-card');a.dataset.reserva=g.id;
  a.append(nodoV15('h3',g.nombre),nodoV15('p',g.evento?.fecha?new Date(g.evento.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'full'}):''),nodoV15('p',g.entradas.length+' entradas · '+g.entradas.filter(t=>t.envio==='confirmado').length+' enviadas · '+g.entradas.filter(t=>t.utilizada).length+' accesos registrados'),nodoV15('p','Total '+eurosV15(g.total)+' · Recibido '+eurosV15(g.abonado)),nodoV15('h3',Number(g.pendiente)>0?'PENDIENTE '+eurosV15(g.pendiente)+' · acceso bloqueado':'PAGO COMPLETO · acceso habilitado'));
  if(Number(g.pendiente)>0){
   const label=nodoV15('label','Importe recibido (€)'),importe=document.createElement('input');
@@ -71,24 +71,40 @@ function tarjetaAdminV15(g){
   if(rolActual!=='admin')throw Error('Solo administración');
   if(!confirm('¿Eliminar la reserva '+g.nombre+'? Sus entradas quedarán anuladas y no podrán utilizarse. Los pagos y accesos se conservan; no se realiza ningún reembolso automático.'))return;
   await adminV15('cancelar',{grupo:g.id,confirmar:'ELIMINAR'});
+  const resultado=el('reservaResultado');if(resultado?.querySelector('[data-reserva="'+g.id+'"]')){resultado.replaceChildren();resultado.hidden=true;}
   await cargarEventos();aviso('Reserva eliminada de la lista. Entradas anuladas e historial conservado.');
  },'secondary');
  eliminar.style.color='#ff9da7';a.append(eliminar);
  return a;
 }
-ejecutar(fg,async f=>{
- if(rolActual!=='admin')throw Error('Solo administración');
- const personas=Number(f.get('personas')),paquete=f.get('paquete');
- const copas=paquete==='copas'?personas:paquete==='mixto'?Number(f.get('mixto')):0;
- const datos={fecha:String(f.get('fecha')),inicio:String(f.get('inicio')),fin:String(f.get('fin')),nombre:String(f.get('nombre')).trim(),copas,bebidas:personas-copas,precio_copas:Number(f.get('pc')),precio_bebidas:Number(f.get('pr')),anticipo:Number(f.get('anticipo')),ropero:false};
- const total=datos.copas*datos.precio_copas+datos.bebidas*datos.precio_bebidas;
- if(!datos.nombre||!/^\d{4}-\d{2}-\d{2}$/.test(datos.fecha)||!Number.isInteger(personas)||personas<1||personas>100||!Number.isInteger(copas)||copas<0||copas>personas||![datos.precio_copas,datos.precio_bebidas,datos.anticipo].every(x=>Number.isFinite(x)&&x>=0)||datos.anticipo>total)throw Error('Revisa la fecha, el número de personas y el pago.');
- if(!confirm('Crear '+personas+' entradas para '+datos.nombre+' · '+datos.fecha+' · Total '+eurosV15(total)+' · Recibido '+eurosV15(datos.anticipo)+'?'))return;
- const k='mgk_v15_grupo_'+JSON.stringify(datos);
- const g=await adminV15('crear_fecha',{...datos,solicitud:claveV15(k)});
- borrarClaveV15(k);fg.reset();resumenGrupo();await cargarEventos();
- if(g?.evento?.id){el('eventos').value=g.evento.id;await cargarAforoV15();}
- aviso('Reserva creada · '+g.entradas.length+' QR guardados. Pulsa Enviar entradas por WhatsApp en Reservas guardadas.');
+fg.addEventListener('submit',async e=>{
+ e.preventDefault();const boton=el('generarReserva'),estado=el('estadoGeneracion'),resultado=el('reservaResultado');
+ if(boton.disabled)return;
+ const informar=(msg,error=false)=>{estado.textContent=msg;estado.style.color=error?'#ffb4b4':'#c6f4ce';estado.setAttribute('role',error?'alert':'status');if(error)estado.focus();};
+ try{
+  if(rolActual!=='admin')throw Error('Entra como jefe para crear reservas.');
+  resumenGrupo();const f=new FormData(fg),personas=Number(f.get('personas')),copas=Number(f.get('mixto'));
+  const datos={fecha:String(f.get('fecha')),inicio:String(f.get('inicio')),fin:String(f.get('fin')),nombre:String(f.get('nombre')).trim(),copas,bebidas:personas-copas,precio_copas:Number(f.get('pc')),precio_bebidas:Number(f.get('pr')),anticipo:Number(f.get('anticipo')),ropero:false};
+  if(!datos.nombre||datos.nombre.length>120)throw Error('Escribe el nombre de la reserva.');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(datos.fecha))throw Error('Selecciona la fecha de la reserva.');
+  if(!Number.isInteger(personas)||personas<1||personas>100)throw Error('Introduce entre 1 y 100 personas.');
+  if(!Number.isInteger(copas)||copas<0||copas>personas)throw Error('Revisa el reparto de entradas.');
+  if(!/^\d{2}:\d{2}$/.test(datos.inicio)||!/^\d{2}:\d{2}$/.test(datos.fin))throw Error('Introduce el horario en Precio, pago y horario.');
+  if(['pc','pr','anticipo'].some(n=>String(f.get(n)).trim()==='')||![datos.precio_copas,datos.precio_bebidas,datos.anticipo].every(x=>Number.isFinite(x)&&x>=0&&Math.abs(x*100-Math.round(x*100))<1e-6))throw Error('Revisa los importes en Precio, pago y horario.');
+  const total=datos.copas*datos.precio_copas+datos.bebidas*datos.precio_bebidas;
+  if(datos.anticipo>total+1e-6)throw Error('El importe recibido no puede superar el total.');
+  boton.disabled=true;boton.textContent='GENERANDO…';informar('Guardando '+personas+' entradas y preparando consumiciones…');
+  const k='mgk_v15_grupo_'+JSON.stringify(datos);
+  const g=await adminV15('crear_fecha',{...datos,solicitud:claveV15(k)});
+  if(!g||!uuidV15(g.token)||!Array.isArray(g.entradas)||g.entradas.length!==personas)throw Error('No se pudo confirmar la creación. Revisa Reservas guardadas antes de repetir.');
+  resultado.replaceChildren(nodoV15('h3','Reserva creada correctamente'),tarjetaAdminV15(g));resultado.hidden=false;
+  borrarClaveV15(k);fg.reset();resumenGrupo();
+  informar(personas+' QR guardados. Ya puedes enviarlos e imprimir las consumiciones.');
+  aviso('Reserva creada · '+g.entradas.length+' QR guardados.');
+  try{await cargarEventos();if(g.evento?.id){el('eventos').value=g.evento.id;await cargarAforoV15();}}catch{}
+  resultado.scrollIntoView?.({behavior:'smooth',block:'start'});
+ }catch(err){informar(err?.message||'No se pudo crear la reserva. Comprueba la conexión e inténtalo de nuevo.',true);}
+ finally{boton.disabled=false;boton.textContent='GENERAR ENTRADAS QR';}
 });
 const cargarEventosAnteriorV15=cargarEventos;
 cargarEventos=async()=>{await cargarEventosAnteriorV15();await Promise.all([cargarGruposV15(),cargarAforoV15()]);};
