@@ -18,6 +18,24 @@ No se pueden reducir consumiciones por debajo de las utilizadas, retirar un rope
 
 Los enlaces muestran los datos actualizados. Una imagen o un papel que el cliente ya haya guardado no se modifica a distancia; si cambian horario u oferta puede necesitar una copia actualizada. El QR conserva su identidad.
 
+## Estado de envío de entradas
+
+En Reservas → Abrir → Entradas, el jefe puede buscar una entrada por su número o referencia original, filtrar por estado y actualizar el listado. La preparación de un envío y la entrega al invitado son hechos diferentes:
+
+- **Disponible:** todavía no se ha preparado para compartir.
+- **Preparada, sin confirmar:** se ha abierto el envío; aún falta que quien la comparte confirme que la envió.
+- **Enviada:** la persona que reparte, o el jefe, la ha marcado expresamente como enviada. No es un comprobante de entrega de WhatsApp o Instagram.
+- **Sin confirmar anterior:** la versión anterior bloqueó la entrada al prepararla; no registraba si llegó a enviarse.
+- **Utilizada:** ya se ha registrado su acceso y no se puede reactivar.
+
+La responsable prepara una entrada, elige cómo compartirla y, después de enviarla, pulsa **Ya la he enviado**. Abrir WhatsApp, copiar el enlace de Instagram, abrir el QR o cancelar el selector de compartir no marca la entrada como enviada.
+
+Si un envío falla, una entrada preparada se puede continuar. Si quedó bloqueada o se marcó por error, el jefe utiliza **Reactivar envío** sobre esa entrada concreta. Se conserva el mismo QR, la invitación, la asignación y cualquier uso registrado. Un QR que ya permitió entrar no vuelve a servir por reactivar un envío. Las entradas personales del responsable se mantienen protegidas y dentro del total de personas.
+
+La referencia original de la entrada se muestra junto al número para distinguir reservas que se hayan unido. No se pueden deducir automáticamente los envíos fallidos anteriores a esta actualización: deben identificarse con la persona que repartió las entradas.
+
+La actualización de esta pantalla se carga desde la aplicación publicada y es compatible con los APK V20. No requiere sustituir los QR ya enviados.
+
 ## Despliegue necesario
 
 Aplicar en orden las migraciones locales revisadas:
@@ -26,6 +44,7 @@ Aplicar en orden las migraciones locales revisadas:
 2. `20261210134502_clave_privada_puestos_v190.sql`
 3. `20261210151451_negocios_registro_v200.sql`
 4. `20261210180712_modificar_reservas_v210.sql`
+5. `20261210192944_seguimiento_envios_v220.sql`
 
 Actualizar las funciones Edge `mgk-activar-equipo` y `mgk-configurar-personal`, y desplegar `mgk-acceso-negocio`. Las tres realizan su propia comprobación de autorización o contraseña.
 

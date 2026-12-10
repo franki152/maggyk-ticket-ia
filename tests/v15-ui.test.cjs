@@ -37,11 +37,16 @@ function setup(hash='',role='admin',perfil,fixture={}){
    if(p.p_accion==='asignar'){entrada.envio='preparado';entrada.invitado=p.p_datos.nombre;entrada.telefono=p.p_datos.telefono;}
    if(p.p_accion==='confirmar')entrada.envio='confirmado';
    if(p.p_accion==='mi_entrada'){const t=fixture.publicGroup?.entradas.find(x=>x.responsable);data={invitacion:t?.invitacion,utilizada:t?.utilizada};}
-   else if(p.p_accion==='repartir_una_vez'){
+   else if(['preparar_envio','confirmar_envio'].includes(p.p_accion)){
     const target=fixture.publicGroup?.entradas.find(t=>t.id===p.p_datos.entrada)||entrada;
-    if(target.envio==='confirmado')return {data:null,error:{message:'Esta entrada ya está repartida y bloqueada'}};
-    target.envio='confirmado';data={invitacion:target.invitacion,cliente:target.cliente,bloqueada:true};
-   }else {const visible=fixture.publicGroup||grupo;data={...visible,entradas:visible.entradas.map(({invitacion,...t})=>({...t}))};}
+    if(p.p_datos.revision!==target.envio_revision)return {data:null,error:{message:'Estado cambiado'}};
+    if(p.p_accion==='preparar_envio'){
+     if(target.envio==='confirmado')return {data:null,error:{message:'Entrada bloqueada'}};
+     target.envio='preparado';target.envio_estado='preparada';target.preparacion=w.crypto.randomUUID();target.envio_revision=w.crypto.randomUUID();data={invitacion:target.invitacion,cliente:target.cliente,estado:'preparada',preparacion:target.preparacion,revision:target.envio_revision,bloqueada:false};
+    }else{
+     assert.equal(p.p_datos.preparacion,target.preparacion);target.envio='confirmado';target.envio_estado='confirmada';target.envio_confirmacion='manual_publico';target.envio_revision=w.crypto.randomUUID();data={estado:'confirmada',revision:target.envio_revision,bloqueada:true};
+    }
+   }else {const visible=fixture.publicGroup||grupo;for(const t of visible.entradas){t.envio_revision??=w.crypto.randomUUID();if(t.envio==='pendiente'){t.envio_estado='disponible';t.envio_confirmacion=null;}}data={...visible,entradas:visible.entradas.map(({invitacion,...t})=>({...t}))};}
   }else if(n==='mgk_validar_auto'){
    if(errorPuerta)return {data:null,error:{message:'Conexión de prueba interrumpida'}};
    if(estadoPuerta==='VALIDA')accesosPuerta++;
@@ -168,21 +173,21 @@ function setup(hash='',role='admin',perfil,fixture={}){
  igAdmin.window.close();
  const d2=setup('#grupo='+G);await delay();
  const p=d2.window.document.querySelector('main.panel');
- assert.match(p.textContent,/1 entradas · 0 repartidas y bloqueadas/);
+ assert.match(p.textContent,/1 entradas · 0 envíos confirmados/);
  assert.equal(p.querySelector('input[type=tel]'),null);
  assert.equal(p.querySelector('input[placeholder="Nombre del invitado"]'),null);
  const preparar=[...p.querySelectorAll('button')].find(x=>x.textContent==='Preparar envío');
  assert.ok(preparar);assert.equal(p.querySelector('a[href*="#entrada="]'),null);
  await preparar.onclick();
- assert.match(p.textContent,/1 repartidas y bloqueadas/);
+ assert.match(p.textContent,/0 envíos confirmados/);assert.equal(entrada.envio,'preparado');
  let compartido=null;
  d2.window.navigator.share=async x=>{compartido=x;};
  await [...p.querySelectorAll('button')].find(x=>x.textContent==='Compartir').onclick();
  assert.ok(compartido.url.endsWith('#entrada='+T));
- assert.match(p.textContent,/REPARTIDA/);
+ assert.equal(entrada.envio,'preparado');await p.querySelector('[data-action=confirmar-envio]').onclick();assert.match(p.textContent,/Confirmación manual/);
  assert.ok(![...p.querySelectorAll('button')].some(x=>/Compartir|Preparar envío|Enviar por WhatsApp/.test(x.textContent)));
  const otroMovil=setup('#grupo='+G);await delay();
- assert.match(otroMovil.window.document.querySelector('main.panel').textContent,/REPARTIDA/);
+ assert.match(otroMovil.window.document.querySelector('main.panel').textContent,/Confirmación manual/);
  assert.ok(![...otroMovil.window.document.querySelectorAll('main.panel button')].some(x=>/Preparar envío|Compartir/.test(x.textContent)));
  otroMovil.window.close();
  d2.window.close();
@@ -191,11 +196,12 @@ function setup(hash='',role='admin',perfil,fixture={}){
  let igIndividual='';
  Object.defineProperty(igCliente.window.navigator,'clipboard',{value:{writeText:async t=>{igIndividual=t;}}});
  await [...igPanel.querySelectorAll('button')].find(x=>x.textContent==='Preparar envío').onclick();
- await [...igPanel.querySelectorAll('button')].find(x=>x.textContent==='Enviar por Instagram').onclick();
+ await [...igPanel.querySelectorAll('button')].find(x=>x.textContent==='Instagram').onclick();
  assert.ok(igIndividual.includes('#entrada='+T));assert.ok(!igIndividual.includes('#grupo='));
  assert.ok(igPanel.querySelector('a[href="https://www.instagram.com/direct/inbox/"]'));
+ assert.equal(entrada.envio,'preparado');await igPanel.querySelector('[data-action=confirmar-envio]').onclick();
  assert.ok(![...igPanel.querySelectorAll('button')].some(x=>/Preparar envío|Enviar por Instagram|Enviar por WhatsApp|Compartir/.test(x.textContent)));
- const igOtro=setup('#grupo='+G);await delay();assert.match(igOtro.window.document.querySelector('main.panel').textContent,/REPARTIDA/);
+ const igOtro=setup('#grupo='+G);await delay();assert.match(igOtro.window.document.querySelector('main.panel').textContent,/Confirmación manual/);
  igOtro.window.close();igCliente.window.close();
  console.log('OK: Instagram reserva completa, enlace individual y bloqueo de reenvío');
 
@@ -328,7 +334,7 @@ function setup(hash='',role='admin',perfil,fixture={}){
  directo.window.close();
  const grupoDirecto=setup('#grupo='+G);await delay();
  const gd=grupoDirecto.window.document.querySelector('main.panel');
- assert.match(gd.textContent,/REPARTIDA/);
+ assert.match(gd.textContent,/Confirmación manual/);
  assert.ok(![...gd.querySelectorAll('button')].some(b=>b.textContent==='Preparar envío'));
  assert.equal(gd.querySelector('input[type=tel]'),null);
  entrada.utilizada=true;
@@ -442,14 +448,15 @@ function setup(hash='',role='admin',perfil,fixture={}){
  assert.equal(sh.querySelectorAll('.mgk-compact-entrada').length,3);
  let pageShare='';Object.defineProperty(shares.window.navigator,'clipboard',{value:{writeText:async t=>{pageShare=t;}}});
  await [...sh.querySelectorAll('button')].find(b=>b.textContent==='Preparar envío').onclick();
- await [...sh.querySelectorAll('button')].find(b=>b.textContent==='Enviar por Instagram').onclick();
+ await [...sh.querySelectorAll('button')].find(b=>b.textContent==='Instagram').onclick();
  assert.ok(pageShare.includes('#entrada='+uid(1000)));
+ assert.equal(publicFixture.publicGroup.entradas[0].envio,'preparado');await sh.querySelector('[data-action=confirmar-envio]').onclick();
  await sh.querySelector('[data-lista="entradas"] [data-direction="next"]').onclick();
  assert.equal(sh.querySelectorAll('.mgk-compact-entrada').length,2);
  await sh.querySelector('[data-lista="entradas"] [data-direction="prev"]').onclick();
  const alreadyShared=sh.querySelector('.mgk-compact-entrada');
  assert.equal(alreadyShared.querySelector('button'),null);
- assert.ok(alreadyShared.querySelector('a[href="https://www.instagram.com/direct/inbox/"]'));
+ assert.match(alreadyShared.textContent,/Confirmación manual/);
  assert.equal(publicFixture.publicGroup.entradas[0].envio,'confirmado');
  shares.window.close();
  console.log('OK: rango de impresión conserva cantidades y el reparto único sigue bloqueado al paginar');

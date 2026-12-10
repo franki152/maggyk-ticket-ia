@@ -19,6 +19,12 @@ const adminV15 = (accion,datos) => rpc('mgk_v15_admin',{p_accion:accion,p_datos:
 const repartoV15 = (token,accion,datos={}) => rpc('mgk_v15_reparto',{p_token:token,p_accion:accion,p_datos:datos});
 function nodoV15(tag,txt,clase){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(clase)n.className=clase;return n;}
 function botonV15(txt,fn,clase='secondary'){const b=nodoV15('button',txt,clase);b.type='button';b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await fn();}catch(e){aviso(e.message||'Error de conexión');}finally{b.disabled=false;}};return b;}
+function estadoEnvioV22(t){
+ if(t.anulada)return 'anulada';if(t.utilizada)return 'utilizada';if(t.responsable||t.personal)return 'personal';
+ return t.envio_estado||({pendiente:'disponible',preparado:'preparada',confirmado:'anterior',anterior:'anterior'}[t.envio])||'anterior';
+}
+function confirmacionManualEnvioV22(t){return ['manual_jefe','manual_publico'].includes(t.envio_confirmacion)||t.envio_estado==='confirmada';}
+function etiquetaEnvioV22(t){return {disponible:'Disponible',preparada:'Preparada sin confirmar',confirmada:'Enviada · Confirmación manual',anterior:'Sin confirmar anterior',utilizada:'Utilizada',personal:'Entrada personal',anulada:'Anulada'}[estadoEnvioV22(t)]||'Estado sin comprobar';}
 function whatsappV15(texto,tel=''){const a=nodoV15('a','Abrir WhatsApp','whatsapp');a.href='https://wa.me/'+tel+'?text='+encodeURIComponent(texto);a.target='_blank';a.rel='noopener noreferrer';return a;}
 // Instagram no admite seleccionar un destinatario de DM desde esta web.
 async function copiarInstagramV16(texto){
@@ -101,14 +107,15 @@ function tarjetaAdminV15(g){
  const a=nodoV15('article',undefined,'v15-card mgk-reserva-detalle');a.dataset.reserva=g.id;
  const volver=botonV15('Volver a reservas',mostrarListaReservasV15,'secondary mgk-compact-volver');volver.dataset.action='volver-reservas';
  const cabecera=nodoV15('div',undefined,'mgk-compact-detalle-cabecera');
- cabecera.append(nodoV15('h3',g.nombre),nodoV15('p',g.evento?.fecha?new Date(g.evento.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'medium'}):''),nodoV15('p',g.entradas.length+' entradas · '+g.entradas.filter(t=>t.envio==='confirmado').length+' repartidas · '+g.entradas.filter(t=>t.utilizada).length+' accesos registrados'));
+ cabecera.append(nodoV15('h3',g.nombre),nodoV15('p',g.evento?.fecha?new Date(g.evento.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'medium'}):''),nodoV15('p',g.entradas.length+' entradas · '+g.entradas.filter(confirmacionManualEnvioV22).length+' envíos confirmados · '+g.entradas.filter(t=>t.utilizada).length+' accesos registrados'));
  const saldo=nodoV15('p',Number(g.pendiente)>0?'PENDIENTE '+eurosV15(g.pendiente)+' · acceso permitido · NO ENTREGAR VALES':'PAGO COMPLETO · ENTREGAR VALES',Number(g.pendiente)>0?'mgk-pago-pendiente':'mgk-pago-completo');
  const accionesCabecera=nodoV15('div',undefined,'mgk-reserva-acciones-cabecera');
  const modificar=botonV15('Modificar',async()=>{
   if(typeof window.abrirEditorReservaMGK!=='function')throw Error('Actualiza la aplicación para modificar reservas.');
   await window.abrirEditorReservaMGK(g,a);
  },'secondary mgk-modificar-reserva');modificar.dataset.action='modificar-reserva';modificar.setAttribute('aria-label','Modificar reserva '+g.nombre);
- accionesCabecera.append(volver,modificar);a.append(accionesCabecera,cabecera,saldo);
+ const envios=botonV15('Entradas',async()=>{if(typeof window.abrirEstadoEnviosMGK!=='function')throw Error('Actualiza la aplicación para ver el estado de envíos.');await window.abrirEstadoEnviosMGK(g,a);},'secondary mgk-estado-envios');envios.dataset.action='estado-envios';envios.setAttribute('aria-label','Estado de envíos de '+g.nombre);
+ accionesCabecera.append(volver,modificar,envios);a.append(accionesCabecera,cabecera,saldo);
  const tabs=nodoV15('div',undefined,'mgk-compact-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Opciones de la reserva');a.append(tabs);
  const paneles={},botones={},identificador='mgk-reserva-tab-'+(++detalleNumeroV15);
  function seleccionar(clave,enfocar=false){
@@ -329,8 +336,8 @@ async function abrirPublicoV15(tipo,token){
    panel.classList.add('mgk-compact-publico-grupo');
    const resumen=nodoV15('p','','mgk-compact-reparto-resumen');
    const responsable=uuidV15(datos.entrada_propia)?datos.entradas.find(t=>t.id===datos.entrada_propia&&!t.anulada):datos.entradas.find(t=>t.responsable&&!t.anulada),invitados=datos.entradas.filter(t=>t.id!==responsable?.id),tamPublico=responsable?2:tamPaginaV15;
-   const contar=()=>{resumen.textContent=datos.entradas.length+' entradas · '+invitados.filter(t=>t.envio==='confirmado').length+' repartidas y bloqueadas · '+datos.entradas.filter(t=>t.utilizada).length+' utilizadas';};
-   contenido.append(nodoV15('h3',datos.nombre),resumen,nodoV15('p','Elige una entrada distinta para cada amigo. No hace falta escribir nombres ni teléfonos. Al prepararla queda reservada para un único envío.'));contar();
+   const contar=()=>{resumen.textContent=datos.entradas.length+' entradas · '+invitados.filter(confirmacionManualEnvioV22).length+' envíos confirmados · '+datos.entradas.filter(t=>t.utilizada).length+' utilizadas';};
+   contenido.append(nodoV15('h3',datos.nombre),resumen,nodoV15('p','Prepara una entrada para cada persona. Marca «Ya la he enviado» después de enviarla.','mgk-reparto-instruccion'));contar();
    if(responsable){const propia=nodoV15('article',undefined,'v15-card mgk-compact-entrada');propia.append(nodoV15('h3','Tu entrada'+(responsable.responsable?' · RESPONSABLE':'')),nodoV15('p',tipoV15(responsable)+' · Incluida en la reserva'));if(responsable.utilizada)propia.append(nodoV15('p','QR YA UTILIZADO'));else propia.append(botonV15('Ver mi QR',async()=>{const r=await repartoV15(token,'mi_entrada');if(!uuidV15(r?.invitacion))throw Error('Entrada no disponible');location.href=linkV15('entrada',r.invitacion);location.reload();}));contenido.append(propia,nodoV15('p',invitados.length+' entradas de invitados'));}
    const tarjetas=[],listaEntradas=nodoV15('div',undefined,'mgk-compact-entradas'),paginas=nodoV15('div',undefined,'mgk-compact-entradas-paginas');contenido.append(listaEntradas,paginas);
    function pintarEntradas(){
@@ -340,39 +347,61 @@ async function abrirPublicoV15(tipo,token){
    }
    for(const [i,t] of invitados.entries()){
     const a=nodoV15('article',undefined,'v15-card mgk-compact-entrada');a.dataset.entrada=t.id;tarjetas.push(a);
-    a.append(nodoV15('h3','Entrada '+String(i+1).padStart(3,'0')+' / '+String(invitados.length).padStart(3,'0')),nodoV15('p',tipoV15(t)));
+    a.append(nodoV15('h3','Entrada '+String(t.numero_publico||i+1).padStart(3,'0')),nodoV15('p',t.cliente,'mgk-envio-cliente'),nodoV15('p',tipoV15(t)));
     if(t.anulada||t.utilizada){a.append(nodoV15('p',t.anulada?'Entrada anulada':'QR YA UTILIZADO'));continue;}
     if(t.personal){a.append(nodoV15('p','Entrada personal ya vinculada'));continue;}
-    const acciones=nodoV15('div',undefined,'mgk-compact-compartir'),estado=nodoV15('div','','mgk-compact-entrada-estado');estado.setAttribute('role','status');a.append(acciones,estado);
-    const bloqueada=()=>{acciones.replaceChildren();estado.textContent='REPARTIDA · No se puede volver a compartir desde esta reserva.';};
-    if(t.envio==='confirmado'){bloqueada();continue;}
-    const preparar=botonV15('Preparar envío',async()=>{
-     try{
-      estado.textContent='Preparando entrada…';
-      const r=await repartoV15(token,'repartir_una_vez',{entrada:t.id});
-      if(!r?.bloqueada||!uuidV15(r.invitacion))throw Error('No se pudo preparar la entrada.');
-      t.envio='confirmado';contar();
-      const url=linkV15('entrada',r.invitacion),texto=nombreNegocioMGK(datos.evento)+' · '+r.cliente+'\nTu entrada individual. Presenta el QR en puerta.';
-      acciones.replaceChildren();estado.textContent='Elige cómo enviarla ahora. Después no se podrá volver a compartir desde la reserva.';
-      let terminado=false,enCurso=false;
-      const terminar=()=>{terminado=true;bloqueada();};
-      const wa=botonV15('Enviar por WhatsApp',async()=>{if(terminado||enCurso)return;const u='https://wa.me/?text='+encodeURIComponent(texto+'\n'+url);terminar();location.href=u;},'whatsapp');
-      const compartir=botonV15('Compartir',async()=>{if(terminado||enCurso)return;enCurso=true;wa.disabled=usar.disabled=ig.disabled=true;try{if(navigator.share){await navigator.share({title:nombreNegocioMGK(datos.evento)+' · Entrada digital',text:texto,url});terminar();}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);terminar();estado.textContent='Enlace copiado. Pégalo en el chat de tu amigo. Entrada bloqueada.';}else{estado.textContent='Utiliza Enviar por WhatsApp.';}}catch(e){if(e.name!=='AbortError')estado.textContent='No se pudo compartir. Puedes utilizar WhatsApp.';}finally{enCurso=false;if(!terminado)wa.disabled=usar.disabled=ig.disabled=false;}});
-      const usar=botonV15('Usar mi entrada · Ver QR',async()=>{if(terminado||enCurso)return;terminar();location.href=url;location.reload();});
-      const ig=botonV15('Enviar por Instagram',async()=>{if(terminado||enCurso)return;enCurso=true;wa.disabled=compartir.disabled=usar.disabled=true;
-       try{await copiarInstagramV16(texto+'\n'+url);terminar();enlaceInstagramV16(estado);}
-       catch(e){estado.textContent=e.message||'No se pudo copiar el enlace.';}
-       finally{enCurso=false;if(!terminado)wa.disabled=compartir.disabled=usar.disabled=false;}
-      },'instagram-mgk');
-      acciones.append(wa,ig,compartir,usar);
-     }catch(e){estado.textContent=e.message||'No se pudo preparar la entrada. Actualiza el estado.';}
-    });acciones.append(preparar);
+    prepararTarjetaEnvioV22({t,token,a,datos,contar,contenido,tarjetas});
    }
    pintarEntradas();
   }catch(e){if(consulta!==consultaPublicaV15)return;status.textContent=e.message||'No se pudo consultar el enlace';contenido.replaceChildren();}
  }
  panel.append(botonV15('Actualizar estado',cargar));
  await cargar();
+}
+function prepararTarjetaEnvioV22({t,token,a,datos,contar,contenido,tarjetas}){
+ const acciones=nodoV15('div',undefined,'mgk-compact-compartir'),estado=nodoV15('div',undefined,'mgk-envio-estado'),confirmacion=nodoV15('div',undefined,'mgk-envio-confirmacion');estado.setAttribute('role','status');a.append(acciones,estado,confirmacion);
+ let enCurso=false,preparacion=null,confirmarSolicitud=null,prepararSolicitud=null;
+ async function canal(fn){if(enCurso)return;enCurso=true;const botones=[...a.querySelectorAll('button')].map(b=>[b,b.disabled]);for(const [b]of botones)b.disabled=true;try{await fn();}finally{enCurso=false;for(const [b,disabled]of botones)if(b.isConnected)b.disabled=disabled;}}
+ function revision(){if(!uuidV15(t.envio_revision))throw Error('Actualiza el estado para comprobar esta entrada.');return t.envio_revision;}
+ function colapsar(){delete a.dataset.gestionAbierta;contenido.classList.remove('mgk-reparto-en-opciones');pintar();}
+ function pintar(){
+  acciones.replaceChildren();confirmacion.replaceChildren();const s=estadoEnvioV22(t);estado.textContent=etiquetaEnvioV22(t);
+  if(['confirmada','anterior','utilizada','personal','anulada'].includes(s)){
+   if(s==='confirmada')estado.textContent='Enviada · Confirmación manual. Consulta al jefe si necesitas reactivarla.';
+   if(s==='anterior')estado.textContent='Sin confirmar anterior. El jefe puede revisarla y reactivarla.';
+   return;
+  }
+  acciones.append(botonV15(s==='preparada'?'Continuar envío':'Preparar envío',preparar));
+ }
+ async function preparar(){
+  if(enCurso)return;enCurso=true;
+  try{
+   const rev=revision();if(!prepararSolicitud||prepararSolicitud.revision!==rev)prepararSolicitud={revision:rev,solicitud:crypto.randomUUID()};
+   const r=await repartoV15(token,'preparar_envio',{entrada:t.id,revision:rev,solicitud:prepararSolicitud.solicitud});
+   if(r.estado!=='preparada'||!uuidV15(r.invitacion)||!uuidV15(r.revision)||!uuidV15(r.preparacion))throw Error('No se pudo preparar. Actualiza el estado.');
+   Object.assign(t,{envio:'preparado',envio_estado:'preparada',envio_revision:r.revision});preparacion=r;confirmarSolicitud=crypto.randomUUID();prepararSolicitud=null;contar();opciones();
+  }catch(e){estado.textContent=e.message||'No se pudo preparar. Actualiza el estado.';}finally{enCurso=false;}
+ }
+ function opciones(){
+  for(const card of tarjetas){delete card.dataset.gestionAbierta;}
+  a.dataset.gestionAbierta='true';contenido.classList.add('mgk-reparto-en-opciones');acciones.replaceChildren();confirmacion.replaceChildren();
+  const url=linkV15('entrada',preparacion.invitacion),mensaje=nombreNegocioMGK(datos.evento)+' · '+(preparacion.cliente||t.cliente)+'\nTu entrada individual. Presenta el QR en puerta.',texto=mensaje+'\n'+url;
+  estado.textContent='Preparada sin confirmar.';
+  const wa=nodoV15('a','WhatsApp','whatsapp');wa.href='https://wa.me/?text='+encodeURIComponent(texto);wa.target='_blank';wa.rel='noopener noreferrer';
+  const ig=botonV15('Instagram',()=>canal(async()=>{try{await copiarInstagramV16(texto);estado.replaceChildren(nodoV15('span','Mensaje copiado. Pégalo en el chat.'));const abrir=nodoV15('a','Abrir Instagram');abrir.href='https://www.instagram.com/direct/inbox/';abrir.target='_blank';abrir.rel='noopener noreferrer';estado.append(abrir);}catch(e){estado.textContent=e.message;}}),'instagram-mgk');
+  const share=botonV15('Compartir',()=>canal(async()=>{try{if(navigator.share){await navigator.share({title:nombreNegocioMGK(datos.evento)+' · Entrada',text:mensaje,url});estado.textContent='La aplicación no puede comprobar si se envió. Confírmalo tú al terminar.';}else{await copiarInstagramV16(texto);estado.textContent='Enlace copiado. Sigue pendiente de tu confirmación.';}}catch(e){estado.textContent=e.name==='AbortError'?'Compartir cancelado. La entrada sigue preparada.':'No se completó el envío. Puedes intentarlo otra vez.';}}));
+  const copy=botonV15('Copiar enlace',()=>canal(async()=>{try{await copiarInstagramV16(url);estado.textContent='Enlace copiado. Sigue pendiente de tu confirmación.';}catch(e){estado.textContent=e.message;}}));
+  acciones.append(wa,ig,share,copy);
+  const qr=nodoV15('a','Ver QR');qr.href=url;qr.target='_blank';qr.rel='noopener noreferrer';acciones.append(qr);
+  const cerrar=botonV15('Cerrar opciones',colapsar);cerrar.dataset.action='cerrar-envio';acciones.append(cerrar);
+  confirmacion.append(nodoV15('p','El móvil no verifica la entrega. Confirma tú después de enviarla.'));
+  const confirmar=botonV15('Ya la he enviado',async()=>{
+   if(enCurso)return;enCurso=true;
+   try{const r=await repartoV15(token,'confirmar_envio',{entrada:t.id,revision:revision(),preparacion:preparacion.preparacion,solicitud:confirmarSolicitud});if(r.estado!=='confirmada'||!uuidV15(r.revision))throw Error('No se pudo confirmar. Actualiza el estado.');Object.assign(t,{envio:'confirmado',envio_estado:'confirmada',envio_confirmacion:'manual_publico',envio_revision:r.revision});contar();colapsar();}
+   catch(e){estado.textContent=e.message||'No se pudo confirmar. Puedes volver a pulsar.';}finally{enCurso=false;}
+  },'');confirmar.dataset.action='confirmar-envio';confirmacion.append(confirmar);
+ }
+ pintar();
 }
 const hashV15=location.hash.match(/^#(grupo|entrada)=([^&]+)$/);
 if(hashV15)abrirPublicoV15(hashV15[1],hashV15[2]).catch(e=>{const p=document.querySelector('main.panel');if(p)p.append(nodoV15('p','Conexión no disponible. Recarga la página.'));});

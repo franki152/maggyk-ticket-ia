@@ -338,9 +338,12 @@ async function runViewport(browser,viewport){
  await capture(publicPage,'grupo-publico-'+suffix);
  await publicPage.getByRole('button',{name:'Preparar envío',exact:true}).first().click();
  await capture(publicPage,'grupo-preparado-'+suffix);
- await publicPage.getByRole('button',{name:'Enviar por Instagram',exact:true}).click();
+ await publicPage.getByRole('button',{name:'Instagram',exact:true}).click();
  assert.match(await publicPage.evaluate(()=>window.__fixture.clipboard),/#entrada=/);
  await capture(publicPage,'grupo-instagram-'+suffix);
+ assert.equal(await publicPage.evaluate(()=>window.__fixture.groups[0].entradas[1].envio),'preparado');
+ await publicPage.locator('[data-action=confirmar-envio]').click();
+ assert.equal(await publicPage.evaluate(()=>window.__fixture.groups[0].entradas[1].envio),'confirmado');
  await publicPage.getByRole('button',{name:'Ver mi QR',exact:true}).click();
  await publicPage.locator('.mgk-entrada-individual img').waitFor({state:'visible'});
  assert.match(await publicPage.locator('main.panel').innerText(),/RESPONSABLE DEL EVENTO/);

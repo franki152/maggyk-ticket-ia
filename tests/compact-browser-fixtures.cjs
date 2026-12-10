@@ -101,12 +101,16 @@ function installFixtures({role='admin',signedIn=true,venueName='MAGGYK',venueThe
     if(p.p_accion==='mi_entrada'){
      const t=g.entradas.find(t=>t.responsable&&!t.anulada);
      if(t)data={invitacion:t.invitacion,utilizada:t.utilizada};
-    }else if(p.p_accion==='repartir_una_vez'){
+    }else if(['preparar_envio','confirmar_envio'].includes(p.p_accion)){
      const t=g.entradas.find(t=>t.id===d.entrada);
-     if(t.responsable)error={message:'Esta es la entrada del responsable'};
-     else if(t.envio==='confirmado')error={message:'Esta entrada ya está repartida y bloqueada'};
-     else {t.envio='confirmado';data={invitacion:t.invitacion,cliente:t.cliente,bloqueada:true};}
-    }else data={nombre:g.nombre,evento:g.evento,entradas:g.entradas.map(({invitacion,codigo,precio,pagada,...t})=>t)};
+     if(t.responsable||t.utilizada||t.anulada)error={message:'Entrada no modificable'};
+     else if(d.revision!==t.envio_revision)error={message:'El estado cambió. Actualiza.'};
+     else if(p.p_accion==='preparar_envio'){
+      if(t.envio==='confirmado')error={message:'El jefe debe reactivar esta entrada'};
+      else {t.envio='preparado';t.envio_estado='preparada';t.preparacion=crypto.randomUUID();t.envio_revision=crypto.randomUUID();data={invitacion:t.invitacion,cliente:t.cliente,estado:'preparada',preparacion:t.preparacion,revision:t.envio_revision,bloqueada:false};}
+     }else if(t.envio!=='preparado'||t.preparacion!==d.preparacion)error={message:'Preparación inválida'};
+     else{t.envio='confirmado';t.envio_estado='confirmada';t.envio_confirmacion='manual_publico';t.envio_revision=crypto.randomUUID();data={estado:'confirmada',revision:t.envio_revision,bloqueada:true};}
+    }else{for(const t of g.entradas){t.envio_revision??=crypto.randomUUID();if(t.envio==='pendiente'){t.envio_estado='disponible';t.envio_confirmacion=null;}}data={nombre:g.nombre,evento:g.evento,entradas:g.entradas.map(({invitacion,codigo,precio,pagada,...t})=>t)};}
    }else if(name==='mgk_v15_ticket'){
     const found=ticket(p.p_token);if(found){const {precio,pagada,...t}=found.t;data={...t,evento:found.g.evento};}
    }else if(name==='mgk_ropero_operar'){
