@@ -151,16 +151,17 @@ function tarjetaAdminV15(g){
  }else cobrar.append(nodoV15('p','Pago completo: puedes entregar los vales.'));
  const u=linkV15('grupo',g.token);
  const responsable=g.entradas.find(t=>t.responsable&&!t.anulada);
- if(responsable){enviar.append(nodoV15('p','Responsable incluido · '+tipoV15(responsable),'mgk-pago-completo'));}
+ if(responsable){enviar.append(nodoV15('p',(Number(g.seguimiento_version)>=240?'Entrada 001 · Responsable incluido · ':'Responsable incluido · ')+tipoV15(responsable),'mgk-pago-completo'));}
  else {const posibles=g.entradas.filter(t=>!t.anulada&&!t.utilizada&&t.envio==='pendiente');if(posibles.length){const l=nodoV15('label','Identificar responsable (reserva existente)'),sel=document.createElement('select');for(const t of posibles)sel.append(new Option(t.cliente+' · '+tipoV15(t),t.id));l.append(sel);mas.append(l,botonV15('Asignar entrada al responsable',async()=>{if(!confirm('¿Reservar esta entrada para '+g.nombre+'? No cambia el total ni el precio.'))return;const x=await adminV15('asignar_responsable',{grupo:g.id,entrada:sel.value});mostrarResultadoReservaV15(x,'Responsable identificado');await cargarGruposV15();}));}}
 
  enviar.append(nodoV15('p','Envía este enlace únicamente al responsable de la reserva. Contiene todas las entradas individuales.'));
- const aWA=whatsappV15(nombreNegocioMGK(g.evento)+' · '+g.nombre+'\nReparte las entradas individualmente desde tu enlace privado:\n'+u);aWA.textContent='Enviar las '+g.entradas.length+' entradas por WhatsApp';enviar.append(aWA);
+ const instruccionesPaquete=Number(g.seguimiento_version)>=240?'Tu entrada 001, de responsable, está incluida en el total. Quédate con ella y reparte un enlace distinto a cada invitado. Cada persona debe abrir su enlace y pulsar «Aceptar mi entrada».\n':'Reparte las entradas individualmente desde tu enlace privado:\n';
+ const aWA=whatsappV15(nombreNegocioMGK(g.evento)+' · '+g.nombre+'\n'+instruccionesPaquete+u);aWA.textContent='Enviar las '+g.entradas.length+' entradas por WhatsApp';enviar.append(aWA);
  const igEstado=nodoV15('div');igEstado.setAttribute('role','status');
- enviar.append(botonV15('Enviar las '+g.entradas.length+' entradas por Instagram',async()=>{try{await copiarInstagramV16(nombreNegocioMGK(g.evento)+' · '+g.nombre+'\nTus '+g.entradas.length+' entradas. Reparte una entrada distinta a cada amigo:\n'+u);enlaceInstagramV16(igEstado);}catch(e){igEstado.textContent=e.message;}},'instagram-mgk'),igEstado);
+ enviar.append(botonV15('Enviar las '+g.entradas.length+' entradas por Instagram',async()=>{try{await copiarInstagramV16(nombreNegocioMGK(g.evento)+' · '+g.nombre+'\nTus '+g.entradas.length+' entradas. '+instruccionesPaquete+u);enlaceInstagramV16(igEstado);}catch(e){igEstado.textContent=e.message;}},'instagram-mgk'),igEstado);
  const ver=nodoV15('a','Ver las '+g.entradas.length+' entradas QR','mgk-compact-enlace');ver.href=u;ver.target='_blank';ver.rel='noopener noreferrer';enviar.append(ver);
  const recuperables=g.entradas.filter(t=>!t.responsable&&t.envio==='confirmado'&&!t.anulada&&!t.utilizada&&uuidV15(t.invitacion));
- if(recuperables.length){
+ if(recuperables.length&&Number(g.seguimiento_version||0)<240){
   const recuperar=nodoV15('details'),titulo=nodoV15('summary','Recuperar enlace de una entrada (solo jefe)');recuperar.append(titulo,nodoV15('p','Úsalo solo si un envío quedó interrumpido. El código QR no cambia y sigue permitiendo un solo acceso.'));
   const sel=document.createElement('select');sel.setAttribute('aria-label','Entrada que recuperar');for(const t of recuperables){const o=document.createElement('option');o.value=t.invitacion;o.textContent=t.cliente;sel.append(o);}
   recuperar.append(sel,botonV15('Recuperar enlace seleccionado',async()=>{if(rolActual!=='admin')throw Error('Solo administración');const t=recuperables.find(x=>x.invitacion===sel.value);if(!t)return;if(!confirm('¿Recuperar la entrada '+t.cliente+'? No se creará otro QR.'))return;location.href=linkV15('entrada',t.invitacion);}));
@@ -309,7 +310,7 @@ function compartirEntradaV15(url,nombre,estado){
  const instagram=botonV15('Enviar por Instagram',async()=>{try{await copiarInstagramV16(texto+'\n'+url);enlaceInstagramV16(estado);}catch(e){estado.textContent=e.message;}},'instagram-mgk');
  return [wa,instagram,compartir];
 }
-async function abrirPublicoV15(tipo,token){
+async function abrirPublicoV15(tipo,token,opciones={}){
  const panel=publicPanelV15(tipo==='grupo'?'Tus entradas':'Tu entrada');
  const status=nodoV15('p','Comprobando enlace…');status.setAttribute('role','status');panel.append(status);
  if(!uuidV15(token)){status.textContent='Enlace inválido';return;}
@@ -323,7 +324,11 @@ async function abrirPublicoV15(tipo,token){
    if(consulta!==consultaPublicaV15)return;
    if(!datos)throw Error('Entrada no disponible');
    marcaPublicaNegocioMGK(datos.evento);
+   contenido._mgkRecepcionLimpiar?.();
    status.textContent='';contenido.replaceChildren();
+   if(Number(datos.seguimiento_version)>=240&&typeof window.mgkRecepcionPublicaV24==='function'){
+    await window.mgkRecepcionPublicaV24({tipo,token,datos,opciones,panel,contenido,status,recargar:cargar});return;
+   }
    if(tipo==='entrada'){
     panel.classList.add('mgk-entrada-individual');
     contenido.append(nodoV15('h3',datos.responsable?'RESPONSABLE DEL EVENTO · '+datos.evento.nombre:datos.cliente),nodoV15('p',(datos.evento.local_nombre?datos.evento.local_nombre+' · ':'')+tipoV15(datos)),nodoV15('h3',datos.utilizada?'QR YA UTILIZADO':'ACCESO PERMITIDO'));
@@ -403,7 +408,7 @@ function prepararTarjetaEnvioV22({t,token,a,datos,contar,contenido,tarjetas}){
  }
  pintar();
 }
-const hashV15=location.hash.match(/^#(grupo|entrada)=([^&]+)$/);
-if(hashV15)abrirPublicoV15(hashV15[1],hashV15[2]).catch(e=>{const p=document.querySelector('main.panel');if(p)p.append(nodoV15('p','Conexión no disponible. Recarga la página.'));});
+const hashV15=location.hash.match(/^#(grupo|entrada)=([^&]+)(?:&(.*))?$/);
+if(hashV15){const opciones=new URLSearchParams(hashV15[3]||'');abrirPublicoV15(hashV15[1],hashV15[2],{entrega:opciones.get('entrega'),vista:opciones.get('vista')}).catch(e=>{const p=document.querySelector('main.panel');if(p)p.append(nodoV15('p','Conexión no disponible. Recarga la página.'));});}
 else if(!location.hash.startsWith("#resguardo=")&&!abrirAvisoSalida()&&!abrirRoperoPublico()&&!abrirEntradasPublicas())iniciar();
 

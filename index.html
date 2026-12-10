@@ -144,7 +144,8 @@ body{background:radial-gradient(ellipse at top,#231533 0,#0a0910 55%);color:#f8f
 <link rel="stylesheet" href="locales.css?v=200">
 <link rel="stylesheet" href="negocios.css?v=200">
 <link rel="stylesheet" href="reservas-editar.css?v=210">
-<link rel="stylesheet" href="envios.css?v=220">
+<link rel="stylesheet" href="envios.css?v=240">
+<link rel="stylesheet" href="recepcion.css?v=240">
 <style>
 html.mgk-cambio-sesion body>header,html.mgk-cambio-sesion #menu,html.mgk-cambio-sesion #altaNegocioMGK,html.mgk-cambio-sesion #impresion{display:none!important}
 html.mgk-cambio-sesion #login{display:block!important}
@@ -447,12 +448,12 @@ function dibujarEntrada(t,eventoInfo,tipo){
  const acento=colores.acento,fondo=colores.fondo,marca=nombreNegocioMGK(eventoInfo);
  g.fillStyle=fondo;g.fillRect(0,0,900,1320);g.strokeStyle=acento;g.lineWidth=3;g.strokeRect(25,25,850,1270);g.textAlign='center';
  function txt(v,y,size,color='#fff',weight='400',max=790){g.font=weight+' '+size+'px Arial';g.fillStyle=color;g.fillText(String(v),450,y,max);}
- txt(marca,125,66,acento,'bold');txt('ENTRADA DIGITAL',178,26);
+ txt(marca,125,66,acento,'bold');txt('ENTRADA DIGITAL'+(t.numero_paquete?' · '+String(t.numero_paquete).padStart(3,'0'):''),178,26);
  g.fillStyle=acento;g.fillRect(65,218,770,105);
  txt(copas?'ENTRADA · '+t.consumiciones+' COPAS':'ENTRADA · '+t.consumiciones+' CONSUMICIONES',282,42,fondo,'bold');
  const opt=el('eventos').selectedOptions[0];txt(eventoInfo?.nombre||opt?.dataset.nombre||'Evento',385,44,'#ffffff','bold');
  txt((eventoInfo?.fecha||opt?.dataset.fecha)?new Date(eventoInfo?.fecha||opt.dataset.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'full'}):'',434,28,acento);
- txt(t.responsable?'RESPONSABLE · '+(eventoInfo?.nombre||t.cliente):t.cliente,486,38,'#ffffff','bold');
+ txt(t.responsable?'RESPONSABLE · '+(t.responsable_nombre||eventoInfo?.nombre||t.cliente):t.cliente,486,38,'#ffffff','bold');
  const scale=Math.floor(460/(n+8)),w=(n+8)*scale,x=Math.floor((900-w)/2),y=520;
  g.fillStyle='#fff';g.fillRect(x,y,w,w);g.fillStyle='#09090f';
  for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(q.isDark(j,i))g.fillRect(x+(i+4)*scale,y+(j+4)*scale,scale,scale);
@@ -553,11 +554,12 @@ let demoPagado=false;const pagoPanel=document.createElement("section");pagoPanel
 </script>
 <script src="locales.js?v=200"></script>
 <script src="negocios.js?v=200"></script>
-<script src="v15.js?v=230"></script>
+<script src="recepcion.js?v=240"></script>
+<script src="v15.js?v=240"></script>
 <script src="mobile.js?v=210"></script>
 <script src="compact.js?v=210"></script>
 <script src="reservas-editar.js?v=210"></script>
-<script src="envios.js?v=230"></script>
+<script src="envios.js?v=240"></script>
 <div id="impresion" hidden></div></body>
 </html>
 

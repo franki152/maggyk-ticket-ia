@@ -1,0 +1,35 @@
+@media screen {
+ .mgk-recepcion-grupo h3{margin:4px 0 6px}.mgk-recepcion-grupo>div>h3{font-size:17px}
+ .mgk-recepcion-resumen{font-size:13px!important;font-weight:700;line-height:1.35;margin:5px 0 8px}
+ .mgk-recepcion-filtros{display:grid;grid-template-columns:1.3fr 1fr;gap:8px;margin-bottom:8px}
+ .mgk-recepcion-filtros[hidden]{display:none}
+ .mgk-recepcion-filtros label{font-size:11px;margin:0}.mgk-recepcion-filtros select,.mgk-recepcion-filtros input{font-size:13px;min-height:38px;margin:3px 0;padding:7px}
+ .mgk-recepcion-tarjeta{position:relative;padding:8px!important;border-left-width:3px!important}
+ .mgk-recepcion-tarjeta h3{font-size:14px!important;margin:0 0 3px}.mgk-recepcion-tarjeta p{margin:3px 0!important;line-height:1.25;font-size:11px!important}
+ .mgk-recepcion-tarjeta .mgk-recepcion-etiqueta{font-weight:700;font-size:12px!important}
+ .mgk-recepcion-tarjeta[data-estado=recibida]{border-left-color:#5cd9a0;background:#102e27}
+ .mgk-recepcion-tarjeta[data-estado=recibida] .mgk-recepcion-etiqueta{color:#8ce4b5}
+ .mgk-recepcion-tarjeta[data-estado=confirmada],.mgk-recepcion-tarjeta[data-estado=preparada]{border-left-color:#e7bc70}
+ .mgk-recepcion-tarjeta[data-estado=confirmada] .mgk-recepcion-etiqueta,.mgk-recepcion-tarjeta[data-estado=preparada] .mgk-recepcion-etiqueta{color:#f3d09a}
+ .mgk-recepcion-tarjeta[data-estado=disponible]{border-left-color:#e6a1ac}
+ .mgk-recepcion-tarjeta[data-estado=disponible] .mgk-recepcion-etiqueta{color:#ffc0ce}
+ .mgk-recepcion-anterior{color:var(--mgk-muted)}
+ .mgk-recepcion-tarjeta button{font-size:12px;min-height:38px;padding:8px;margin:4px 0 0}
+ .mgk-recepcion-tarjeta .mgk-compact-compartir:empty,.mgk-recepcion-tarjeta .mgk-envio-confirmacion:empty{display:none}
+ .mgk-recepcion-tarjeta:not([data-gestion-abierta=true]) .mgk-compact-compartir{display:block}
+ .mgk-recepcion-tarjeta:not([data-gestion-abierta=true]) .mgk-compact-compartir button{margin:3px 0 0!important;min-height:36px;font-size:12px!important;padding:7px!important}
+ .mgk-recepcion-tarjeta[data-gestion-abierta=true]{padding:12px!important}
+ .mgk-recepcion-tarjeta[data-gestion-abierta=true] h3{font-size:17px!important}
+ .mgk-recepcion-tarjeta[data-gestion-abierta=true] .mgk-compact-compartir{margin:10px 0}
+ .mgk-recepcion-tarjeta[data-gestion-abierta=true] .mgk-compact-compartir>a,.mgk-recepcion-tarjeta[data-gestion-abierta=true] .mgk-compact-compartir>button{display:flex;align-items:center;justify-content:center;text-align:center;border-radius:8px;border:1px solid var(--mgk-line);color:#e9e9fa;text-decoration:none}
+ .mgk-recepcion-tarjeta[data-gestion-abierta=true] .mgk-envio-confirmacion>button{min-height:46px;font-weight:700}
+ .mgk-recepcion-ayuda{font-size:11px!important;line-height:1.4;margin:7px 0;color:var(--mgk-muted)}
+ .mgk-recepcion-individual .mgk-recepcion-aviso{font-size:13px;line-height:1.4;border:1px solid var(--mgk-line);padding:10px;border-radius:8px;margin:9px 0}
+ .mgk-recepcion-individual .mgk-recepcion-aviso[data-estado=recibida]{color:#a1efc9;background:#12392c;border-color:#509679;font-weight:700}
+ .mgk-recepcion-individual .mgk-recepcion-aviso[role=alert]{color:#ffb4c0;background:#401e2c}
+ .mgk-recepcion-individual .mgk-recepcion-acciones>button{min-height:50px;font-size:16px;font-weight:700;margin:8px 0}
+ .mgk-recepcion-individual .mgk-recepcion-qr img{max-height:min(41dvh,350px)!important;width:auto!important;margin:6px auto}
+ .mgk-recepcion-individual .mgk-guardar-entrada{min-height:52px;font-size:17px}
+ .mgk-recepcion-individual .mgk-recepcion-oferta{font-size:12px;margin:5px 0;color:var(--mgk-muted)}
+ @media(max-height:700px){.mgk-recepcion-grupo .mgk-compact-entradas{gap:5px}.mgk-recepcion-tarjeta{padding:6px!important}.mgk-recepcion-tarjeta p{font-size:10px!important}.mgk-recepcion-individual .mgk-recepcion-qr img{max-height:34dvh!important}}
+}
