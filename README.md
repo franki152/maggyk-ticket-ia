@@ -1,35 +1,61 @@
-# MAGGYK TICKET IA — V15
+# MAGGYK Ticket IA
 
-Aplicación privada de emisión y control de entradas con Supabase y GitHub Pages.
+Aplicación de reservas, entradas y ropero con Supabase y GitHub Pages.
 
-## Uso real
-1. Accede con la cuenta de administración, crea un evento activo con el aforo y horario correctos.
-2. Abre **Crear entradas para un grupo**. Introduce los paquetes, precios finales y el anticipo **ya recibido**. El servidor genera el lote atómicamente.
-3. Comparte el enlace privado de reparto únicamente con la persona responsable. Esta asigna un nombre y un teléfono, abre WhatsApp y confirma manualmente que lo envió. La confirmación no es un acuse automático de WhatsApp.
-4. El personal selecciona el evento y escanea el QR. Si hay saldo pendiente, **no hay acceso**. Administración registra únicamente el dinero efectivamente recibido (efectivo/tarjeta/transferencia/etc.). No se realiza ningún cargo por la aplicación.
-5. Tras liquidar el saldo, se reescanea el QR. El servidor registra un acceso único, y el mismo QR no puede volver a registrar un acceso. El contador de accesos es acumulado, no aforo instantáneo con salidas.
-6. Las reservas, saldos y confirmaciones de envío se conservan en el servidor. Las tarjetas individuales consultan el estado actual con su enlace privado.
+## Uso diario
 
-Rosa y el ropero digital de prueba permanecen separados; no se han importado ni activado reservas reales. Las salidas temporales y definitivas del simulador no están implementadas en producción.
+### Jefe
 
-## Desarrollo
-- Migración: `supabase/migrations/20261206170000_v15_reservas.sql`, aplicada al proyecto MAGGYK.
-- Pruebas SQL: `npm ci && npm test` utiliza PostgreSQL aislado en memoria; no accede a datos reales.
-- GitHub Pages publica únicamente `index.html` y `v15.js`.
-- Los enlaces de reparto y entrada son credenciales de portador; no deben publicarse en grupos ni reenviarse a terceros. No contienen información personal en la URL.
-- Las credenciales de administración no se incluyen en el código. Las claves publishable de Supabase no autorizan funciones de administración.
+La pantalla **Reservas** muestra tres reservas por página. **Abrir** presenta sus acciones en cuatro pestañas: **Enviar**, **Cobrar**, **Imprimir** y **Más**. La página y la pestaña elegidas se conservan al actualizar.
 
-## App móvil del personal
-Instalar desde `/?personal=1` con Chrome (Android) o Safari (iPhone). La app arranca en modo puerta y ropero, sin mostrar administración. Es una restricción de interfaz: para trabajadores se recomienda una cuenta con rol puerta, no compartir la contraseña de administración. Cada teléfono requiere Wi-Fi y credenciales autorizadas, no SIM. El contacto de empresa configurado es +34 627 136 132. Para enviar WhatsApp desde ese número, WhatsApp Business debe estar vinculado al dispositivo; la web no suplanta ni registra números de WhatsApp. Alternativamente, el cliente escanea el resguardo QR desde la pantalla sin WhatsApp.
+**Crear reserva** tiene tres pasos:
 
-Ropero real: perchas globalmente únicas, resguardos UUID, consulta y entrega confirmada desde cualquier dispositivo autorizado. La simulación de Rosa permanece independiente. Los datos y sesiones no se almacenan en la caché del service worker. La validación siempre exige conexión de red.
+1. Nombre, fecha, número de personas y horario del evento.
+2. Reparto entre personas con copas y personas con otras bebidas; de una a tres consumiciones por persona.
+3. Precio por persona y dinero ya recibido. El total se calcula antes de generar los QR.
 
+Volver a la lista conserva el borrador. Una creación confirmada muestra la reserva y sus acciones. El servidor conserva la protección frente a crear dos lotes al repetir una solicitud tras un problema de conexión.
 
+En **Enviar**, se comparte el enlace privado de reparto con la persona responsable. Esta prepara una entrada distinta para cada invitado. El envío por Instagram copia el enlace y permite abrir Instagram para pegarlo en el chat; la aplicación no envía mensajes automáticamente.
 
-## V16 — revisión previa al 9 de diciembre
-- Teléfonos WhatsApp normalizados (+34 para números españoles de nueve cifras); el envío sigue requiriendo confirmación humana.
-- Ropero: 200 perchas, contador libres/ocupadas y actualización cada 7 segundos mientras la vista está abierta; cada operación sigue validándose en servidor.
-- La instalación de personal rechaza sesiones de administrador: usar una cuenta individual autorizada de puerta.
-- Antes del uso real aplicar la nueva migración de límite de perchas en Supabase, verificando registros existentes; no vaciar el ropero.
-- El APK piloto previo no acredita que esta versión esté instalada. Esta aplicación es una PWA; el empaquetado Android requiere un APK firmado, identidad de aplicación, verificación de cámara, sesión, enlaces WhatsApp y actualizaciones en dos móviles. No distribuir un APK de depuración como versión definitiva.
-- Prueba de aceptación: dos dispositivos con cuentas separadas; QR pendiente debe bloquear, pago confirmado por jefe permite un acceso, segundo acceso bloqueado, consumir hasta agotar saldo, percha duplicada rechazada, resguardo entregado una sola vez, desconectar Wi-Fi y confirmar que no se autoriza ninguna operación. Usar evento de prueba, no reservas de clientes.
+En **Cobrar**, se registra únicamente el importe efectivamente recibido. La aplicación no realiza cargos. En **Imprimir**, se eligen el primer ticket y la cantidad de personas que se va a imprimir; cada tira contiene sus consumiciones. Los vales impresos y el PDF tienen fondo blanco y no incluyen QR. Se pueden preparar antes de cobrar, pero se entregan cuando el saldo esté liquidado.
+
+**Configuración** reúne activación de móviles, contraseña del responsable, enlace de instalación y gestión de eventos. Las acciones de retirada y eliminación mantienen sus confirmaciones.
+
+### Puerta
+
+El botón **Escanear siguiente QR** está al principio de la pantalla. El resultado identifica el evento y muestra las personas que ya han entrado y las que faltan.
+
+- Un QR válido permite el acceso aunque exista saldo pendiente o el evento no haya comenzado según su horario registrado.
+- El saldo pendiente se muestra como aviso para **no entregar vales**; no bloquea la entrada.
+- Cada entrada registra un solo acceso. Repetir el QR, una captura o una copia no suma otra persona ni permite otro acceso.
+- Las entradas anuladas, los eventos desactivados y los códigos desconocidos se rechazan.
+- El contador es acumulado de accesos, no un aforo instantáneo que descuente salidas.
+
+Las reservas aparecen de tres en tres en el móvil de puerta, y de dos en dos cuando el jefe abre esta sección junto a su barra de navegación. Una reserva completa puede retirarse de la lista de ese móvil y recuperarse después; esta acción no borra pagos ni accesos. La consulta manual del código sigue disponible.
+
+### Ropero
+
+Las pestañas **Guardar**, **Recoger** y **Perchas** muestran una tarea cada vez, con el resumen de ocupadas y libres siempre visible.
+
+- **Guardar:** escanear o introducir la percha y guardar la prenda. El resguardo aparece en su propia vista; cerrarlo vuelve al formulario.
+- **Recoger:** escanear o consultar manualmente el código del resguardo. Se muestra el número de percha y la prenda, sin generar otro QR. La entrega requiere confirmación del servidor y no se puede repetir.
+- **Perchas:** 200 perchas, distribuidas en páginas de 20. La selección de perchas ocupadas se conserva entre páginas y al actualizar; liberar las seleccionadas mantiene la confirmación existente.
+
+Los móviles dedicados abren directamente su puesto después de activar el código de seis cifras. **Responsable** mantiene la comprobación de contraseña para cambiar su configuración.
+
+## Conexión y datos
+
+Las operaciones de acceso, pagos y ropero requieren respuesta del servidor. El diseño compacto no cambia los permisos ni las reglas de validación. Los datos y las sesiones no se guardan en la caché del service worker.
+
+Los enlaces privados de reparto, entradas y resguardos dan acceso a su contenido a quien los tenga. La aplicación impide un segundo uso válido del QR; no puede impedir que otra cámara fotografíe una pantalla o que alguien copie un enlace fuera de la aplicación.
+
+## Desarrollo y comprobación
+
+- `npm ci && npm test`: pruebas de PostgreSQL aislado en memoria y recorridos de interfaz con JSDOM. No acceden a reservas reales.
+- `tests/compact-browser-smoke.cjs`: recorridos de navegador a 360 × 740 y 390 × 780, con datos y cámara de prueba. Todas las peticiones se sirven desde el proyecto o se sustituyen; ninguna llega a la base de datos real.
+- Para la comprobación visual, disponer de Playwright y ejecutar `MAGGYK_CHROMIUM_PATH=/ruta/a/chromium node tests/compact-browser-smoke.cjs --strict`. El ejecutable es opcional cuando Playwright ya tiene un navegador instalado. `MAGGYK_PREVIEW_DIR` permite cambiar el directorio de capturas.
+- `compact.js` organiza las vistas y `compact.css` aplica estilos solo a pantalla, manteniendo las reglas de impresión.
+- GitHub Actions ejecuta las pruebas antes de publicar los archivos de la aplicación. Las migraciones SQL y las pruebas no se publican en Pages.
+
+Las migraciones existentes se conservan en `supabase/migrations`. La actualización de presentación compacta V185 no requiere cambios en la base de datos.

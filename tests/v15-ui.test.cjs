@@ -1,6 +1,7 @@
 const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
 const root=require('node:path').resolve(__dirname,'..');
 const html=fs.readFileSync(root+'/index.html','utf8'),js=fs.readFileSync(root+'/v15.js','utf8'),mobile=fs.readFileSync(root+'/mobile.js','utf8');
+const compact=fs.existsSync(root+'/compact.js')?fs.readFileSync(root+'/compact.js','utf8'):'';
 const inline=html.split('<script>')[1].split('</script>')[0];
 const E='00000000-0000-4000-8000-000000000010',G='00000000-0000-4000-8000-000000000011',T='00000000-0000-4000-8000-000000000012',I='00000000-0000-4000-8000-000000000013';
 const delay=()=>new Promise(r=>setTimeout(r,30));
@@ -9,7 +10,7 @@ let prenda=null,vaciados=0,ultimaReserva=null,canceladaTest=false,puertaCompleta
 let estadoPuerta='VALIDA',accesosPuerta=0,errorPuerta=false;
 const rosaPruebas=Array.from({length:30},(_,i)=>({codigo:'10000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),demo_token:'20000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),cliente:'ROSA PRUEBA '+String(i+1).padStart(2,'0'),precio:25,pagada:false,consumiciones:2,ropero:false,tipo:'2 refrescos / cervezas',evento:{nombre:'ROSA — PRUEBA V12',fecha:'2026-12-12T19:00:00Z'}}));
 let grupo={id:G,token:G,nombre:'Prueba',total:50,abonado:25,pendiente:25,evento:{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'},entradas:[entrada]};
-function setup(hash='',role='admin',perfil){
+function setup(hash='',role='admin',perfil,fixture={}){
  const dom=new JSDOM(html,{url:'https://example.test/'+hash,runScripts:'outside-only',pretendToBeVisual:true});
  const w=dom.window;
  w.confirm=()=>true;
@@ -21,28 +22,30 @@ function setup(hash='',role='admin',perfil){
  w.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{}}}),onAuthStateChange:()=>{},getUser:async()=>({data:{user:{email:'personal@example.test'}}}),signInWithPassword:async({password})=>({error:password==='clave-privada'?null:{message:'incorrecta'}}),signOut:async()=>({})},rpc:async(n,p)=>{
   let data;
   if(n==='mgk_rosa_prueba_enlace'){data=G;}else if(n==='mgk_rosa_prueba_ver'){data=p.p_token===G?rosaPruebas:rosaPruebas.filter(t=>t.demo_token===p.p_token);}else if(n==='mgk_ropero_vaciar'){if(p.p_confirmacion==='VACIAR'){vaciados++;data={archivadas:2};}else data={total:2,ocupadas:1,prev:'prueba'};}else if(n==='mgk_ropero_operar'){
-   if(p.p_accion==='listar')data=prenda&&!prenda.entregada?[prenda]:[];
+   if(p.p_accion==='listar')data=fixture.ropa?fixture.ropa.filter(t=>!t.entregada):prenda&&!prenda.entregada?[prenda]:[];
    if(p.p_accion==='guardar'){prenda={codigo:I,percha:p.p_datos.percha,tipo:p.p_datos.tipo,creada:'2026-12-09T12:00:00Z',entregada:false};data=prenda;}
    if(p.p_accion==='consultar')data=prenda;
    if(p.p_accion==='entregar'){prenda.entregada=true;data=prenda;}
+   if(p.p_accion==='liberar'){fixture.liberaciones??=[];fixture.liberaciones.push(p.p_datos.perchas);for(const x of p.p_datos.perchas){const t=fixture.ropa?.find(t=>t.percha===x.percha&&t.creada===x.creada);if(t)t.entregada=true;}data={};}
   }else if(n==='mgk_ropero_resguardo'){data=prenda;}else if(n==='mgk_v15_admin'){
-   if(p.p_accion==='pagar'){grupo.pendiente=0;grupo.abonado=50;entrada.pagada=true;data=grupo;}else if(p.p_accion==='crear_fecha'){ultimaReserva=p.p_datos;data={...grupo,entradas:Array.from({length:p.p_datos.copas+p.p_datos.bebidas},()=>entrada)};}else if(p.p_accion==='cancelar'){canceladaTest=p.p_datos.confirmar==='ELIMINAR';data={cancelada:canceladaTest};}else data=canceladaTest?[]:[grupo];
+   if(p.p_accion==='pagar'){grupo.pendiente=0;grupo.abonado=50;entrada.pagada=true;data=grupo;}else if(p.p_accion==='crear_fecha'){ultimaReserva=p.p_datos;data={...grupo,entradas:Array.from({length:p.p_datos.copas+p.p_datos.bebidas},()=>entrada)};}else if(p.p_accion==='cancelar'){canceladaTest=p.p_datos.confirmar==='ELIMINAR';data={cancelada:canceladaTest};}else data=fixture.groups||(canceladaTest?[]:[grupo]);
   }else if(n==='mgk_v15_reparto'){
    if(p.p_accion==='asignar'){entrada.envio='preparado';entrada.invitado=p.p_datos.nombre;entrada.telefono=p.p_datos.telefono;}
    if(p.p_accion==='confirmar')entrada.envio='confirmado';
    if(p.p_accion==='repartir_una_vez'){
-    if(entrada.envio==='confirmado')return {data:null,error:{message:'Esta entrada ya está repartida y bloqueada'}};
-    entrada.envio='confirmado';data={invitacion:T,cliente:entrada.cliente,bloqueada:true};
-   }else data={...grupo,entradas:grupo.entradas.map(({invitacion,...t})=>({...t}))};
+    const target=fixture.publicGroup?.entradas.find(t=>t.id===p.p_datos.entrada)||entrada;
+    if(target.envio==='confirmado')return {data:null,error:{message:'Esta entrada ya está repartida y bloqueada'}};
+    target.envio='confirmado';data={invitacion:target.invitacion,cliente:target.cliente,bloqueada:true};
+   }else {const visible=fixture.publicGroup||grupo;data={...visible,entradas:visible.entradas.map(({invitacion,...t})=>({...t}))};}
   }else if(n==='mgk_validar_auto'){
    if(errorPuerta)return {data:null,error:{message:'Conexión de prueba interrumpida'}};
    if(estadoPuerta==='VALIDA')accesosPuerta++;
    const accesos=puertaCompleta?30:accesosPuerta;
    data={estado:estadoPuerta,cliente:'Prueba',evento:'Evento aislado',reserva:'Prueba',pendiente:grupo.pendiente,total_reserva:30,accesos_reserva:accesos,faltan_reserva:30-accesos};
-  }else data=n==='mgk_rol'?role:n==='mgk_eventos_puerta'?[{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'}]:n==='mgk_v15_aforo'?{aforo:50,emitidas:2,accesos:0}:n==='mgk_puerta_reservas'?[{id:G,evento_id:E,reserva:'Prueba',evento:'Evento aislado',total:30,accesos:puertaCompleta?30:accesosPuerta,pendiente:grupo.pendiente}]:n==='mgk_v15_ticket'?{...entrada,codigo:I,evento:grupo.evento}:null;
+  }else data=n==='mgk_rol'?role:n==='mgk_eventos_puerta'?[{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'}]:n==='mgk_v15_aforo'?{aforo:50,emitidas:2,accesos:0}:n==='mgk_puerta_reservas'?(fixture.door||[{id:G,evento_id:E,reserva:'Prueba',evento:'Evento aislado',total:30,accesos:puertaCompleta?30:accesosPuerta,pendiente:grupo.pendiente}]):n==='mgk_v15_ticket'?{...entrada,codigo:I,evento:grupo.evento}:null;
   return {data,error:null};
  }} )};
- w.eval(inline+'\n'+js+'\n'+mobile);
+ w.eval(inline+'\n'+js+'\n'+mobile+'\n'+compact);
  return dom;
 }
 (async()=>{
@@ -73,12 +76,26 @@ function setup(hash='',role='admin',perfil){
  assert.equal(doc.querySelector('#menu').hidden,false);
  assert.equal(doc.querySelector('#accesoJefeMGK'),null);
  assert.equal(doc.querySelector('#prepararEquipoMGK').hidden,false);
+ doc.querySelector('#abrirConfiguracionMGK').click();await delay();
+ doc.querySelector('#equipoTab_instalar').click();
  doc.querySelector('#compartirEquipoMGK').click();
  assert.equal(doc.querySelector('#enlaceEquipoMGK').value,'https://example.test/?configurar=personal');
  assert.equal(doc.querySelector('#enlaceEquipoMGK').hidden,false);
 
- doc.querySelector('#abrirGrupo').click();await delay();
+ doc.querySelector('#cerrarConfiguracionMGK').click();await delay();
+ doc.querySelector('#modoPuerta').click();
+ doc.querySelector('#abrirConfiguracionMGK').click();await delay();
+ doc.querySelector('#configTab_eventos').click();
+ assert.equal(doc.querySelector('#eventos').closest('[role="tabpanel"]').hidden,false);
+ let retiroConfirmado=false;w.confirm=()=>{retiroConfirmado=true;return false;};
+ await doc.querySelector('#retirarEvento').onclick();
+ assert.equal(retiroConfirmado,true,'Retirar llega a confirmación aunque Atrás del asistente esté deshabilitado');
+ w.confirm=()=>true;
+ doc.querySelector('#cerrarConfiguracionMGK').click();await delay();
+ doc.querySelector('#modoEmitir').click();await delay();
  assert.match(doc.querySelector('#v15Reservas').textContent,/PENDIENTE/);
+ doc.querySelector('#v15Reservas [data-action="abrir-reserva"]').click();
+ doc.querySelector('#v15Reservas [data-tab="cobrar"]').click();
  assert.match(doc.querySelector('#v15Reservas').textContent,/Confirmar pago recibido/);
  doc.querySelector('#modoPuerta').click();
  doc.querySelector('#codigo').value=I;
@@ -105,13 +122,15 @@ function setup(hash='',role='admin',perfil){
  console.log('OK: puerta autoriza con saldo pendiente, muestra conteo y rechaza duplicados, eventos inactivos y errores');
  puertaCompleta=true;await w.cargarAforoV15();
  assert.match(doc.querySelector('#puertaReservasMGK').textContent,/COMPLETA/);
- await [...doc.querySelectorAll('#puertaReservasMGK button')].find(b=>b.textContent==='Retirar de puerta').onclick();
+ await doc.querySelector('#puertaReservasMGK .mgk-compact-retirar').onclick();
  assert.equal(doc.querySelector('#puertaReservasMGK article'),null);
- await doc.querySelector('#puertaReservasMGK button').onclick();
+ await doc.querySelector('#puertaReservasMGK .mgk-compact-restaurar').onclick();
  assert.match(doc.querySelector('#puertaReservasMGK').textContent,/30 \/ 30/);
  puertaCompleta=false;
  doc.querySelector('#modoRopero').click();await delay();
  assert.equal(doc.querySelector('#ropVaciarAdmin').hidden,false);
+ doc.querySelector('#ropTabPerchas').click();
+ doc.querySelector('#ropVaciarAdmin summary').click();
  w.prompt=()=>null;doc.querySelector('#ropVaciarBoton').click();await delay();
  assert.equal(vaciados,0);
  w.prompt=()=>'VACIAR';doc.querySelector('#ropVaciarBoton').click();await delay();
@@ -120,6 +139,7 @@ function setup(hash='',role='admin',perfil){
 
  d.window.close();
  const igAdmin=setup();await delay();
+ igAdmin.window.document.querySelector('#v15Reservas [data-action="abrir-reserva"]').click();
  let igTexto='';
  Object.defineProperty(igAdmin.window.navigator,'clipboard',{value:{writeText:async t=>{igTexto=t;}}});
  const igReserva=[...igAdmin.window.document.querySelectorAll('#v15Reservas button')].find(x=>/entradas por Instagram/.test(x.textContent));
@@ -208,6 +228,7 @@ function setup(hash='',role='admin',perfil){
  assert.doesNotMatch(tarjeta.textContent,/PRUEBA/);
 
  const recoger=sd.querySelector('#ropRecoger');
+ sd.querySelector('#ropTabRecoger').click();
  sd.querySelector('#ropScan').click();await delay();
  await staff.window.scanTest('https://example.test/#resguardo='+I);await delay();
  assert.match(recoger.textContent,/PERCHA 012/);
@@ -240,19 +261,33 @@ function setup(hash='',role='admin',perfil){
  const directo=setup();await delay();
  const dd=directo.window.document,form=dd.querySelector('#formGrupo');
  assert.equal(dd.querySelector('#grupo').hidden,false);
+ assert.equal(form.hidden,true);
+ dd.querySelector('#crearReservaCompacta').click();
+ assert.equal(form.dataset.paso,'1');assert.equal(form.hidden,false);
  assert.notEqual(directo.window.getComputedStyle(form).display,'none');
  assert.equal(dd.querySelector('#mezclaReserva').hidden,false);
+ form.elements.nombre.value='';dd.querySelector('#reservaSiguiente').click();await delay();
+ assert.match(dd.querySelector('#estadoGeneracion').textContent,/nombre/);
+ assert.equal(form.dataset.paso,'1');
  form.elements.nombre.value='Eva';form.elements.fecha.value='2099-12-12';form.elements.personas.value='30';form.elements.paquete.value='mixto';form.elements.mixto.value='10';
  form.dispatchEvent(new directo.window.Event('input',{bubbles:true}));
+ dd.querySelector('#reservaSiguiente').click();await delay();
+ assert.equal(form.dataset.paso,'2');
+ dd.querySelector('#reservaAnterior').click();await delay();
+ assert.equal(form.dataset.paso,'1');assert.equal(dd.querySelector('#reservaAnterior').disabled,true);
+ dd.querySelector('#reservaSiguiente').click();await delay();
+ assert.equal(form.dataset.paso,'2');
  assert.match(dd.querySelector('#totalGrupo').textContent,/30 entradas/);
  assert.equal(form.elements.bebidasVisibles.value,'20');
  form.elements.bebidasVisibles.value='12';form.elements.bebidasVisibles.dispatchEvent(new directo.window.Event('input',{bubbles:true}));
  assert.equal(form.elements.mixto.value,'18');
  form.elements.mixto.value='10';form.elements.mixto.dispatchEvent(new directo.window.Event('input',{bubbles:true}));
  assert.equal(form.elements.bebidasVisibles.value,'20');
- form.elements.nombre.value='';form.dispatchEvent(new directo.window.Event('submit',{cancelable:true}));await delay();
- assert.match(dd.querySelector('#estadoGeneracion').textContent,/nombre/);
- form.elements.nombre.value='Eva';
+ form.dispatchEvent(new directo.window.Event('submit',{cancelable:true}));await delay();
+ assert.equal(form.dataset.paso,'3');assert.equal(ultimaReserva,null);
+ form.elements.anticipo.value='99999';form.dispatchEvent(new directo.window.Event('submit',{cancelable:true}));await delay();
+ assert.match(dd.querySelector('#estadoGeneracion').textContent,/superar el total/);assert.equal(ultimaReserva,null);
+ form.elements.anticipo.value='0';
  directo.window.confirm=()=>{throw Error('No debe abrir una confirmación al generar');};
  form.dispatchEvent(new directo.window.Event('submit',{cancelable:true}));await delay();
  assert.equal(ultimaReserva.nombre,'Eva');assert.equal(ultimaReserva.fecha,'2099-12-12');assert.equal(ultimaReserva.copas,10);assert.equal(ultimaReserva.bebidas,20);assert.equal(ultimaReserva.ropero,false);assert.equal(ultimaReserva.num_copas,3);assert.equal(ultimaReserva.num_bebidas,2);
@@ -277,6 +312,8 @@ function setup(hash='',role='admin',perfil){
  grupoDirecto.window.close();
  const adminVales=setup();await delay();
  const vd=adminVales.window.document;
+ vd.querySelector('#v15Reservas [data-action="abrir-reserva"]').click();
+ vd.querySelector('#v15Reservas [data-tab="imprimir"]').click();
  const imprimir=[...vd.querySelectorAll('#v15Reservas button')].find(b=>b.textContent==='Imprimir consumiciones (sin QR)');
  assert.ok(imprimir);
  let impreso=0;
@@ -292,11 +329,102 @@ function setup(hash='',role='admin',perfil){
  assert.ok([...vd.querySelectorAll('#v15Reservas button')].some(b=>b.textContent==='Guardar consumiciones en PDF'));
  const eliminar=[...vd.querySelectorAll('#v15Reservas button')].find(b=>b.textContent==='Eliminar reserva');
  assert.ok(eliminar);
+ vd.querySelector('#v15Reservas [data-tab="mas"]').click();
  adminVales.window.confirm=()=>false;await eliminar.onclick();assert.equal(canceladaTest,false);
  adminVales.window.confirm=()=>true;await eliminar.onclick();assert.equal(canceladaTest,true);
  assert.match(vd.querySelector('#v15Reservas').textContent,/Aún no hay reservas/);
  adminVales.window.close();
  console.log('OK: vales sin QR solo administración y eliminar reserva con confirmación');
+
+ // Lists stay on the selected page during server refreshes; detail actions remain
+ // reachable without rendering every reservation's controls at once.
+ const uid=n=>'40000000-0000-4000-8000-'+String(n).padStart(12,'0');
+ const many={groups:Array.from({length:7},(_,i)=>({...grupo,id:uid(i+1),nombre:'Reserva '+(i+1),entradas:[{...entrada,id:uid(100+i)}]}))};
+ const pages=setup('','admin',null,many);await delay();const pg=pages.window.document;
+ assert.equal(pg.querySelectorAll('.mgk-compact-reserva-resumen').length,3);
+ assert.match(pg.querySelector('#v15Reservas').textContent,/Reserva 1/);
+ await pg.querySelector('[data-lista="reservas"] [data-direction="next"]').onclick();
+ assert.match(pg.querySelector('#v15Reservas').textContent,/Reserva 4/);
+ assert.doesNotMatch(pg.querySelector('#v15Reservas').textContent,/Reserva 1/);
+ await pages.window.cargarGruposV15();assert.match(pg.querySelector('#v15Reservas').textContent,/Reserva 4/);
+ pg.querySelector('[data-action="abrir-reserva"]').click();
+ assert.equal(pg.querySelector('[data-panel="enviar"]').hidden,false);
+ pg.querySelector('[data-tab="imprimir"]').click();
+ assert.equal(pg.querySelector('[data-panel="enviar"]').hidden,true);
+ assert.equal(pg.querySelector('[data-panel="imprimir"]').hidden,false);
+ await pages.window.cargarGruposV15();assert.equal(pg.querySelector('[data-panel="imprimir"]').hidden,false);
+ pg.querySelector('[data-action="volver-reservas"]').click();
+ assert.match(pg.querySelector('#v15Reservas').textContent,/Reserva 4/);
+ many.groups.splice(2);await pages.window.cargarGruposV15();
+ assert.equal(pg.querySelectorAll('.mgk-compact-reserva-resumen').length,2);
+ assert.match(pg.querySelector('#v15Reservas').textContent,/Reserva 1/);
+ pages.window.close();
+ const doorData={door:Array.from({length:7},(_,i)=>({id:uid(300+i),evento_id:E,reserva:'Puerta '+(i+1),evento:'Puerta '+(i+1),total:25,accesos:i,pendiente:25}))};
+ const doorPages=setup('?configurar=personal&puesto=puerta','portero',null,doorData);await delay();const dp=doorPages.window.document;
+ assert.equal(dp.querySelectorAll('.mgk-reserva-puerta').length,3);
+ await dp.querySelector('[data-lista="puerta"] [data-direction="next"]').onclick();
+ assert.match(dp.querySelector('#puertaReservasMGK').textContent,/Puerta 4/);
+ await doorPages.window.cargarAforoV15();assert.match(dp.querySelector('#puertaReservasMGK').textContent,/Puerta 4/);
+ doorPages.window.close();
+ console.log('OK: reservas y puerta paginadas, detalle por pestañas y refresco sin perder la página');
+
+ const hangers={ropa:[1,21,200].map(n=>({percha:n,codigo:uid(500+n),tipo:'Abrigo',creada:'2099-12-12T19:00:00Z',entregada:false}))};
+ const coatPages=setup('?configurar=personal&puesto=ropero','portero',null,hangers);await delay();const cp=coatPages.window.document;
+ cp.querySelector('#ropTabGuardar').dispatchEvent(new coatPages.window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
+ assert.equal(cp.querySelector('#ropPanelRecoger').hidden,false,'Una flecha avanza una única pestaña');
+ assert.equal(cp.querySelector('#ropPanelPerchas').hidden,true);
+ cp.querySelector('#ropTabPerchas').click();
+ assert.equal(cp.querySelectorAll('[data-percha]').length,20);
+ assert.equal(cp.querySelector('#ropPaginaAnterior').disabled,true);
+ cp.querySelector('[data-percha="1"]').click();
+ await cp.querySelector('#ropPaginaSiguiente').onclick();
+ assert.equal(cp.querySelector('[data-percha="1"]'),null);
+ cp.querySelector('[data-percha="21"]').click();await coatPages.window.listaRoperoReal();
+ assert.equal(cp.querySelector('[data-percha="21"]').getAttribute('aria-pressed'),'true');
+ assert.match(cp.querySelector('#ropLiberarSeleccionadas').textContent,/\(2\)/);
+ await cp.querySelector('#ropPaginaAnterior').onclick();
+ assert.equal(cp.querySelector('[data-percha="1"]').getAttribute('aria-pressed'),'true');
+ coatPages.window.confirm=()=>false;await cp.querySelector('#ropLiberarSeleccionadas').onclick();
+ assert.equal(hangers.liberaciones,undefined);
+ coatPages.window.confirm=()=>true;await cp.querySelector('#ropLiberarSeleccionadas').onclick();
+ assert.deepEqual(Array.from(hangers.liberaciones[0],t=>t.percha),[1,21]);
+ assert.equal(cp.querySelector('#ropLiberarSeleccionadas').disabled,true);
+ assert.match(cp.querySelector('#ropResumenCompacto').textContent,/1 ocupadas.*199 libres/);
+ for(let i=0;i<9;i++)await cp.querySelector('#ropPaginaSiguiente').onclick();
+ assert.equal(cp.querySelectorAll('[data-percha]').length,20);
+ assert.ok(cp.querySelector('[data-percha="200"]'));
+ assert.equal(cp.querySelector('#ropPaginaSiguiente').disabled,true);
+ coatPages.window.close();
+ console.log('OK: 200 perchas accesibles por páginas de 20 y selección múltiple conservada al refrescar');
+
+ const rangeGroup={...grupo,id:uid(800),nombre:'Impresión por rango',entradas:[2,3,1,2,3].map((n,i)=>({...entrada,id:uid(810+i),cliente:'Persona '+(i+1),consumiciones:n,tipo_consumo:i%2?'bebidas':'copas'}))};
+ const ranges=setup('','admin',null,{groups:[rangeGroup]});await delay();const rd=ranges.window.document;
+ rd.querySelector('[data-action="abrir-reserva"]').click();rd.querySelector('[data-tab="imprimir"]').click();
+ const inputs=rd.querySelectorAll('[data-panel="imprimir"] input');
+ inputs[0].value='2';inputs[0].dispatchEvent(new ranges.window.Event('input'));inputs[1].value='2';
+ let rangeCoupons=0;
+ ranges.window.URL.createObjectURL=()=>{rangeCoupons=rd.querySelectorAll('#impresion .cupon').length;return 'blob:fixture';};ranges.window.URL.revokeObjectURL=()=>{};ranges.window.HTMLAnchorElement.prototype.click=()=>{};
+ await [...rd.querySelectorAll('[data-panel="imprimir"] button')].find(b=>b.textContent==='Imprimir consumiciones (sin QR)').onclick();
+ assert.equal(rangeCoupons,4); // Personas 2 y 3: tres bebidas y una copa.
+ assert.equal(rd.querySelectorAll('#impresion canvas,#impresion img').length,0);
+ ranges.window.close();
+
+ const publicFixture={publicGroup:{...grupo,entradas:Array.from({length:5},(_,i)=>({...entrada,id:uid(900+i),invitacion:uid(1000+i),cliente:'Invitado '+(i+1),envio:'pendiente',utilizada:false}))}};
+ const shares=setup('#grupo='+G,'admin',null,publicFixture);await delay();const sh=shares.window.document.querySelector('main.panel');
+ assert.equal(sh.querySelectorAll('.mgk-compact-entrada').length,3);
+ let pageShare='';Object.defineProperty(shares.window.navigator,'clipboard',{value:{writeText:async t=>{pageShare=t;}}});
+ await [...sh.querySelectorAll('button')].find(b=>b.textContent==='Preparar envío').onclick();
+ await [...sh.querySelectorAll('button')].find(b=>b.textContent==='Enviar por Instagram').onclick();
+ assert.ok(pageShare.includes('#entrada='+uid(1000)));
+ await sh.querySelector('[data-lista="entradas"] [data-direction="next"]').onclick();
+ assert.equal(sh.querySelectorAll('.mgk-compact-entrada').length,2);
+ await sh.querySelector('[data-lista="entradas"] [data-direction="prev"]').onclick();
+ const alreadyShared=sh.querySelector('.mgk-compact-entrada');
+ assert.equal(alreadyShared.querySelector('button'),null);
+ assert.ok(alreadyShared.querySelector('a[href="https://www.instagram.com/direct/inbox/"]'));
+ assert.equal(publicFixture.publicGroup.entradas[0].envio,'confirmado');
+ shares.window.close();
+ console.log('OK: rango de impresión conserva cantidades y el reparto único sigue bloqueado al paginar');
 
  console.log('OK: formulario simple de reserva y QR individuales desde el enlace compartido');
  console.log('OK: instalación, modo personal y flujo ropero (interfaz con API simulada)');

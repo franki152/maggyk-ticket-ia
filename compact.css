@@ -1,0 +1,142 @@
+/* Solo pantalla: las tiras de consumiciones y sus PDF conservan su formato. */
+@media screen {
+ :root{color-scheme:dark;--mgk-bg:#0c1020;--mgk-card:#171d30;--mgk-line:#394158;--mgk-muted:#b8c0d5;--mgk-purple:#7c3aed;--mgk-green:#8bedae;--mgk-amber:#ffd08a}
+ html{min-width:300px;min-height:100%;background:var(--mgk-bg)}
+ body{background:var(--mgk-bg);color:#f5f6fc;font:14px/1.35 Arial,sans-serif;text-align:left;padding-bottom:env(safe-area-inset-bottom,0px)}
+ body>header{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:560px;margin:0 auto;padding:12px 12px 10px;border:0;background:transparent}
+ .mgk-brand{min-width:0}.mgk-brand h1{font-size:23px;line-height:1.05;letter-spacing:1px;color:#fff;margin:0 0 3px}
+ header #versionMGK{font-size:11px;line-height:1.2;letter-spacing:1px;color:var(--mgk-muted);margin:0}
+ header>p{display:none}.mgk-header-actions{display:flex;gap:6px;align-items:center}.mgk-header-actions button{width:auto;min-width:96px;font-size:12px;padding:8px 10px}
+ .panel{width:calc(100% - 24px);max-width:536px;padding:0;margin:0 auto 10px}
+ h1,h2,h3,p{overflow-wrap:anywhere}h2{font-size:18px;margin:0 0 8px}h3{font-size:16px;margin:0 0 6px}p{margin:5px 0}
+ a{color:#d9c6ff}button,a,input,select{touch-action:manipulation}
+ button{min-height:42px;width:100%;margin:4px 0;padding:9px 10px;border:1px solid transparent;border-radius:9px;font-size:14px;line-height:1.2;font-weight:600;background:var(--mgk-purple)}
+ button:hover{background:#8749ed}button:disabled{opacity:.52}button.secondary,.salir{background:#20283d;border-color:var(--mgk-line)}
+ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #c1a0ff;outline-offset:3px}
+ input,select{min-width:0;width:100%;height:42px;margin:3px 0 0;padding:8px 10px;background:#1a2134;border:1px solid #57617a;border-radius:8px;color:#fff;font-size:16px;line-height:1.2}
+ input[type=checkbox]{height:20px;width:20px}input[readonly]{background:#141b2a;color:#cbd2e4}
+ label{font-size:13px;line-height:1.25;color:#dbe0ef;display:block;margin:7px 0}
+ section,.step{padding:10px;margin:8px 0;border:1px solid var(--mgk-line);border-radius:11px;background:var(--mgk-card)}
+ #menu>h2,#menu>#estado{display:none}
+ #menu>nav{display:flex;gap:5px;margin:0 0 9px;padding:0}
+ #menu>nav button{flex:1;min-width:0;margin:0;min-height:40px;padding:8px 4px;font-size:13px;background:#1c2337;border-color:var(--mgk-line)}
+ #menu>nav button[aria-pressed=true]{background:var(--mgk-purple);border-color:#9c65f4}
+ body[data-mgk-puesto=puerta] #menu>nav,body[data-mgk-puesto=ropero] #menu>nav{display:none}
+ #emision,#puerta,#roperoReal,#grupo,#v15Reservas,#puertaReservasMGK,#reservaResultado{padding:0;margin:0;background:none;border:0;border-radius:0}
+ #emision>h2,#emision>p,#puerta>h3{display:none}
+ #crearReservaCompacta{margin:0 0 12px;min-height:44px}
+ #v15Reservas .mgk-compact-lista-cabecera,#puertaReservasMGK .mgk-compact-lista-cabecera{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 6px}
+ .mgk-compact-lista-cabecera h3{margin:0}.mgk-compact-lista-cabecera>span{border-radius:20px;background:#242d44;padding:3px 8px;font-size:12px;color:#d9dfee}
+ .mgk-compact-reserva-resumen{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--mgk-card);border:1px solid var(--mgk-line);border-radius:10px;padding:10px;margin:7px 0}
+ .mgk-compact-reserva-info{min-width:0;flex:1}.mgk-compact-reserva-info h3{font-size:16px;margin:0 0 4px;line-height:1.2}
+ .mgk-compact-reserva-info p{font-size:12px;color:var(--mgk-muted);margin:3px 0}
+ .mgk-compact-reserva-resumen>button{width:auto;flex:0 0 64px;margin:0;min-height:42px;font-size:13px;background:#252139;border-color:#9670cf}
+ .mgk-compact-reserva-info .mgk-compact-saldo-pendiente{display:inline-block;font-size:12px;color:var(--mgk-amber);background:#3a2b17;border:1px solid #72552d;border-radius:12px;padding:2px 6px;font-weight:bold}
+ .mgk-compact-reserva-info .mgk-compact-saldo-completo{display:inline-block;color:var(--mgk-green);font-size:12px;font-weight:bold}
+ .mgk-compact-paginacion,.mgk-paginacion{display:grid;grid-template-columns:76px minmax(0,1fr) 76px;align-items:center;gap:7px;margin:9px 0;background:none;border:0}
+ .mgk-compact-paginacion>span,.mgk-paginacion>span{text-align:center;font-size:12px;color:var(--mgk-muted);font-variant-numeric:tabular-nums}
+ .mgk-compact-paginacion button,.mgk-paginacion button{margin:0;padding:8px 5px;font-size:12px;min-height:40px}
+ .v15-card.mgk-reserva-detalle{padding:0!important;margin:0!important;border:0!important;background:none}
+ .mgk-compact-volver{width:auto;min-height:36px;margin:0 0 6px;padding:7px 10px;font-size:12px}
+ .mgk-compact-detalle-cabecera{margin:0 0 6px}.mgk-compact-detalle-cabecera h3{font-size:19px;margin:0 0 3px}.mgk-compact-detalle-cabecera p{color:var(--mgk-muted);font-size:12px;margin:2px 0}
+ .mgk-pago-pendiente{color:var(--mgk-amber)!important;background:#362817;border:1px solid #785d2f;border-radius:8px;font-size:12px!important;font-weight:600;line-height:1.3;padding:7px!important;margin:6px 0!important}
+ .mgk-pago-completo{color:var(--mgk-green)!important;font-size:12px!important;font-weight:600;margin:6px 0!important}
+ .mgk-tabs,.mgk-compact-tabs{display:flex;gap:4px;align-items:stretch;margin:8px 0}
+ .mgk-tabs>button,.mgk-compact-tabs>button{flex:1;min-width:0;padding:9px 4px;margin:0;background:#20283d;border-color:var(--mgk-line);font-size:13px;min-height:40px}
+ .mgk-tabs>button[aria-selected=true],.mgk-compact-tabs>button[aria-selected=true]{background:var(--mgk-purple);border-color:#aa80f0;color:white}
+ .mgk-compact-tabpanel{padding:10px;border:1px solid var(--mgk-line);background:var(--mgk-card);border-radius:10px}
+ .mgk-compact-tabpanel>p{font-size:12px;color:#d4daea;line-height:1.4;margin:0 0 8px}
+ .mgk-compact-rango,.mgk-form-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+ .mgk-compact-rango label{font-size:12px;margin:0 0 7px}.mgk-compact-tabpanel label{margin:7px 0}
+ .mgk-compact-tabpanel button,.mgk-compact-enlace,.v15-card a.whatsapp,button.instagram-mgk,a.instagram-mgk{min-height:42px;padding:10px!important;margin:6px 0!important;border-radius:8px!important;font-size:13px!important;line-height:1.25;font-weight:600;text-align:center}
+ .mgk-compact-enlace{display:block;border:1px solid var(--mgk-line);background:#222a40;text-decoration:none}
+ .mgk-compact-tabpanel .mgk-compact-eliminar{color:#ffabb7;border-color:#81505b;background:#382032}
+ .mgk-compact-tabpanel details p{font-size:12px;line-height:1.4}.mgk-compact-confirmacion{font-size:12px;color:var(--mgk-green);margin:4px 0 8px}
+ .mgk-wizard-header{position:relative;margin:0 0 8px}.mgk-wizard-header h2{margin:6px 0 3px}
+ #volverReservasCompacto{width:auto;font-size:12px;min-height:36px;margin:0;padding:7px 10px}
+ #formGrupo .mgk-wizard-paso{padding:10px;margin:0 0 10px;border-radius:10px}
+ #formGrupo label{margin:7px 0;font-size:13px}#formGrupo select{padding:8px 10px}
+ #formGrupo #mezclaReserva{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;min-width:0}
+ #mezclaReserva legend{font-size:13px;margin:0 0 6px;color:var(--mgk-muted)}
+ .mgk-oferta{padding:8px 0}.mgk-oferta+.mgk-oferta{border-top:1px solid var(--mgk-line)}.mgk-oferta h3{font-size:15px;margin-bottom:3px}
+ .mgk-wizard-actions{display:grid;grid-template-columns:80px minmax(0,1fr);gap:8px;margin:0}.mgk-wizard-actions button{margin:0}
+ #totalGrupo{font-size:13px;line-height:1.55;background:#20283d;border:1px solid var(--mgk-line);border-radius:8px;padding:8px;margin:10px 0 0}
+ #estadoGeneracion{font-size:12px;line-height:1.4;margin:7px 0}#estadoGeneracion:empty{display:none}
+ .mgk-ayuda{color:var(--mgk-muted);font-size:12px;line-height:1.4}
+ .mgk-scan-actions{display:flex;gap:6px;margin:0 0 8px}.mgk-scan-actions button{margin:0;min-height:44px}.mgk-scan-actions button[disabled]{display:none}
+ #v15Puerta:empty{display:none}
+ #v15Puerta:not(:empty){padding:10px;margin:0 0 9px;border-width:1px;border-radius:10px}
+ #v15Puerta .mgk-compact-evento{font-size:17px;margin:0 0 4px;line-height:1.2}
+ #v15Puerta .mgk-compact-evento-secundario,#v15Puerta .mgk-compact-acceso-cliente{font-size:11px;line-height:1.25;margin:3px 0;color:#d3dbea}
+ #v15Puerta .mgk-compact-acceso-estado{font-size:15px;margin:4px 0;line-height:1.25}
+ #v15Puerta .mgk-contador-puerta{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;margin:3px 0;border:0;background:none;text-align:left;color:inherit}
+ #v15Puerta .mgk-contador-puerta strong{font-size:27px;line-height:1.1;white-space:nowrap;letter-spacing:-.4px}
+ #v15Puerta .mgk-contador-puerta p{font-size:12px;text-align:right;line-height:1.25;margin:0}
+ #v15Puerta h3,#v15Puerta>p{margin:4px 0}
+ #puertaReservasMGK .mgk-compact-puerta-reserva{background:var(--mgk-card);padding:7px 9px;margin:5px 0;border:1px solid var(--mgk-line);border-left:3px solid #ba904d;border-radius:8px;position:relative}
+ .mgk-compact-puerta-fila{display:flex;align-items:baseline;gap:7px;justify-content:space-between}
+ .mgk-compact-puerta-fila h3{font-size:14px;line-height:1.25;margin:0;min-width:0}.mgk-compact-puerta-fila strong{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+ .mgk-compact-puerta-pendientes{font-size:11px;line-height:1.2;color:var(--mgk-muted);margin:2px 0}
+ .mgk-compact-puerta-estado-fila{display:flex;align-items:center;justify-content:space-between;gap:7px}.mgk-compact-puerta-estado-info{min-width:0}
+ .mgk-compact-puerta-estado-fila>.mgk-compact-retirar{width:auto;min-height:36px;flex-shrink:0;margin:0;padding:7px 9px;font-size:11px}
+ #puertaReservasMGK .mgk-pago-pendiente,#puertaReservasMGK .mgk-pago-completo{border:0;background:none;padding:0!important;font-size:10.5px!important;line-height:1.25;margin:3px 0 0!important}
+ #puertaReservasMGK article[data-completa=true]{border-left-color:#58c58a;background:#132b25}
+ #puertaReservasMGK article>button{width:auto;min-height:36px;margin:5px 0 0;font-size:11px;padding:6px 9px}
+ #puertaReservasMGK>button{font-size:12px}
+ .mgk-manual{display:flex;align-items:center;gap:7px;margin:8px 0}.mgk-manual>input{flex:1;min-width:0;margin:0}.mgk-manual>button{flex:0 0 78px;width:auto;margin:0;padding:8px 5px;font-size:13px}
+ #v15Aforo:not(:empty){padding:0!important;margin:6px 0!important;background:none;border:0;border-radius:0;font-size:11px;line-height:1.3;color:var(--mgk-muted)}
+ #actualizarPuertaCompacta{width:auto;min-height:36px;margin:0;padding:7px 9px;font-size:12px}
+ #lector:empty{display:none}#lector{margin:0 auto 8px;max-width:340px;overflow:hidden;border-radius:10px;background:#111}
+ #lector video{display:block;width:100%!important;max-height:300px;object-fit:cover}
+ #puerta.mgk-camera-open>:not(.mgk-scan-actions):not(#lector):not(#v15Aforo){display:none!important}
+ .mgk-ropero-resumen{padding:8px 10px;margin:0 0 8px;border:1px solid var(--mgk-line);border-radius:9px;background:var(--mgk-card);font-size:13px;color:#cdd7e8;text-align:center}
+ #roperoReal>.mgk-tabs{margin-top:0}.mgk-ropero-panel{padding:0;margin:0;background:none;border:0}
+ .mgk-ropero-guardar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;margin:5px 0}.mgk-ropero-guardar>button{grid-column:1/-1}
+ .mgk-ropero-guardar label{margin:0}.mgk-ropero-controles>button{margin:4px 0}
+ .mgk-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0}.mgk-section-heading h2,.mgk-section-heading h3{margin:0}.mgk-section-heading>button{width:auto;min-height:36px;font-size:12px;margin:0}
+ .mgk-perchas-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:7px 0}
+ .mgk-perchas-grid .mgk-percha{min-height:44px;margin:0;padding:8px 2px;font-size:16px;border-radius:8px;font-variant-numeric:tabular-nums;opacity:1;border:1px solid #3c8666;background:#123d2a;color:#e3ffee}
+ .mgk-perchas-grid .mgk-percha[data-ocupada=true]{background:#642b38;border-color:#cb596c;color:#fff}
+ .mgk-perchas-grid .mgk-percha[aria-pressed=true]{outline:3px solid #aa72ff;outline-offset:-1px}
+ .mgk-perchas-leyenda{display:flex;gap:14px;font-size:12px;margin:6px 0}.mgk-percha-libre{color:var(--mgk-green)}.mgk-percha-ocupada{color:#ffa0af}
+ #ropLiberarSeleccionadas{font-size:13px;min-height:42px}#ropVaciarAdmin{font-size:12px;margin:8px 0 0;padding:8px;border-color:#72515d}
+ #ropRecoger{padding:10px;background:var(--mgk-card);border:1px solid var(--mgk-line);border-radius:10px}
+ .mgk-recogida-resultado{font-size:23px;line-height:1.25;font-weight:700;text-align:center;margin:8px 0 12px}
+ #ropRecoger button:not(:disabled){background:#167443;border-color:#2c9b63}
+ #ropEstado{font-size:12px;line-height:1.35;color:#d3ddf2;margin:7px 0}#ropEstado:empty{display:none}
+ #ropCamPercha:empty,#ropCam:empty{display:none}#ropCamPercha,#ropCam{max-width:300px;margin:5px auto;overflow:hidden;border-radius:10px}
+ #ropCamPercha video,#ropCam video{max-height:270px;object-fit:cover}
+ #ropResguardo.mgk-resguardo-compacto{padding:10px!important;margin:5px 0!important;border-width:1px!important;border-radius:10px!important}
+ #ropResguardo h3{font-size:15px;margin:2px 0 7px}#ropResguardo #ropQR{width:min(100%,205px)!important;max-width:205px!important;height:auto;display:block;margin:0 auto}
+ #ropResguardo #ropDetalle{font-size:17px!important;margin:7px 0}#ropResguardo p{font-size:12px;line-height:1.35}
+ #ropEnlace{display:block;font-size:12px;margin:5px 0;color:#4f288b}#ropOcultar{font-size:13px}
+ #menu #resultado{position:static;font-size:12px;line-height:1.4;padding:8px;margin:8px 0;border:1px solid var(--mgk-line);border-radius:8px;background:#20283d}
+ body:not([data-mgk-view=login])>footer{display:none}
+ body[data-mgk-view=publico] main.panel{margin-bottom:0}
+ body>footer{font-size:10px;line-height:1.35;padding:9px 12px}
+ #login{max-width:400px;padding:12px;border:1px solid var(--mgk-line);border-radius:12px;background:var(--mgk-card);margin-top:6px}#login h2{font-size:18px}#login button{font-size:13px}
+ #login input{margin:5px 0}#tituloAcceso,#mensaje{font-size:12px}.mgk-header-actions #salir{font-size:12px}
+ #configuracionCompacta{padding:0;margin:0;border:0;background:none}
+ body[data-mgk-view=config] #menu>nav,body[data-mgk-view=config] #emision,body[data-mgk-view=config] #puerta,body[data-mgk-view=config] #roperoReal,body[data-mgk-view=config] #roperoDemo{display:none!important}
+ #prepararEquipoMGK{border:0;padding:0;margin:0}#prepararEquipoMGK>summary{display:none}
+ body[data-mgk-view=config] #menu #configuracionCompacta .step,#configuracionCompacta #admin:not([hidden]){display:block!important;padding:10px;margin:6px 0;border-radius:10px}
+ body[data-mgk-view=config] #menu #configuracionCompacta #configEventosMGK:has(#nuevoEvento[open])>.step{display:none!important}
+ #configuracionCompacta .step h3{font-size:14px}#configuracionCompacta .step select{padding:8px!important}
+ #configuracionCompacta #admin details{padding:0;margin:0;border:0}#configuracionCompacta #admin details+details{border-top:1px solid var(--mgk-line);margin-top:6px}
+ #configuracionCompacta .mgk-config-salir{margin:12px 0 0;border-top:1px solid var(--mgk-line);padding-top:7px}#configuracionCompacta .salir{font-size:12px}
+ #revocarEquipo{font-size:12px;line-height:1.35;background:#352331;border-color:#745060;color:#ffb1be}
+ #codigoGenerado{font-size:24px;letter-spacing:6px;text-align:center;font-weight:bold}
+ #controlSalida:not([hidden]){position:fixed;inset:0;z-index:100;background:rgba(12,16,32,.98);border:0;border-radius:0;padding:22px;margin:0;display:grid;align-content:center}
+ #controlSalida form,#controlSalida>p{width:100%;max-width:400px;margin:0 auto 9px}#controlSalida label{font-size:16px}
+ .mgk-compact-publico-grupo>h2{font-size:19px;margin:0 0 8px}.mgk-compact-publico-grupo>p{font-size:12px}
+ .mgk-compact-entradas{display:grid;gap:8px}.v15-card.mgk-compact-entrada{padding:9px;margin:0;border:1px solid var(--mgk-line);border-radius:9px;background:var(--mgk-card)}
+ .mgk-compact-entrada h3{font-size:15px}.mgk-compact-entrada p,.mgk-compact-entrada-estado{font-size:12px;line-height:1.35}
+ .mgk-compact-compartir{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.mgk-compact-compartir>button{min-height:40px;font-size:12px;margin:0!important;padding:7px!important}.mgk-compact-compartir>button:only-child{grid-column:1/-1}
+ main.panel img{display:block;width:auto!important;max-width:100%;max-height:min(56dvh,460px);object-fit:contain;margin:7px auto}
+ main.panel h2{font-size:18px}main.panel h3{font-size:16px}main.panel p{font-size:13px}
+ .ropTarjetaCliente{padding:12px;margin:7px auto;border-radius:12px;max-width:400px}.ropTarjetaCliente h3{font-size:20px}.ropTarjetaNumero{font-size:48px;margin:7px 0}.ropTarjetaCliente canvas{width:min(100%,230px);margin:10px auto}
+ [hidden]{display:none!important}
+ @media(max-width:350px){.panel{width:calc(100% - 18px)}body>header{padding-left:9px;padding-right:9px}.mgk-header-actions button{font-size:11px;min-width:86px}.mgk-compact-puerta-fila strong{font-size:12px}.mgk-form-row{gap:7px}.mgk-perchas-grid{gap:5px}}
+ @media(max-height:700px){body>header{padding-top:8px;padding-bottom:8px}.mgk-compact-puerta-reserva{margin:4px 0!important}#v15Puerta:not(:empty){padding:8px;margin-bottom:7px}.mgk-compact-reserva-resumen{padding:8px;margin:6px 0}.mgk-perchas-grid .mgk-percha{min-height:42px}}
+ @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+}
