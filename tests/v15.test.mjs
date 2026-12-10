@@ -186,5 +186,26 @@ auto=await call('mgk_validar_auto',[codigos[1],'entrada']);assert.equal(auto.acc
 auto=await call('mgk_validar_auto',[codigos[2],'entrada']);assert.equal(auto.accesos_reserva,3);assert.equal(auto.faltan_reserva,0);
 const listaPuerta=await call('mgk_puerta_reservas',[]);assert.ok(listaPuerta.some(x=>x.id===puertaGrupo.id&&x.total===3&&x.accesos===3));
 console.log('OK: QR identifica evento automáticamente, duplicados no suman y cupo completo');
+await db.exec('reset role');
+await db.exec(readFileSync(new URL('../supabase/migrations/20261210105500_acceso_sin_bloqueo_pago.sql',import.meta.url),'utf8'));
+await role('authenticated',admin);
+const parcialGrupo=await adm('crear_fecha',{...directa,nombre:'Acceso con anticipo aislado',solicitud:crypto.randomUUID(),copas:1,bebidas:2,precio_copas:30,precio_bebidas:15,anticipo:30});
+await db.exec('reset role');
+await db.query("update public.eventos set fecha=now()-interval '1 hour',fecha_fin=now()+interval '1 hour' where id=$1",[parcialGrupo.evento.id]);
+const codParcial=(await db.query('select codigo from public.entradas where grupo_v15=$1 order by cliente',[parcialGrupo.id])).rows.map(x=>x.codigo);
+await role('authenticated',door);
+let accesoParcial=await call('mgk_validar_auto',[codParcial[0],'entrada']);assert.equal(accesoParcial.estado,'VALIDA');assert.equal(accesoParcial.pendiente,30);assert.equal(accesoParcial.accesos_reserva,1);
+assert.equal((await call('mgk_validar_auto',[codParcial[0],'entrada'])).estado,'DUPLICADA');
+assert.equal((await call('mgk_validar_auto',[codParcial[0],'consumicion'])).estado,'PENDIENTE_PAGO');
+assert.ok((await call('mgk_puerta_reservas',[])).some(x=>x.id===parcialGrupo.id&&x.pendiente===30));
+assert.equal((await call('mgk_validar_auto',[codParcial[1],'entrada'])).accesos_reserva,2);
+await role('authenticated',admin);
+await adm('pagar',{grupo:parcialGrupo.id,solicitud:crypto.randomUUID(),importe:30,metodo:'efectivo'});
+await role('authenticated',door);
+assert.ok((await call('mgk_puerta_reservas',[])).some(x=>x.id===parcialGrupo.id&&x.pendiente===0));
+assert.equal((await call('mgk_validar_auto',[codParcial[0],'consumicion'])).estado,'VALIDA');
+assert.equal((await call('mgk_validar_auto',[codParcial[0],'entrada'])).estado,'DUPLICADA');
+assert.equal((await call('mgk_validar_auto',[codParcial[2],'entrada'])).accesos_reserva,3);
+console.log('OK: acceso con saldo pendiente, vales bloqueados hasta cobrar, contador y QR de un uso');
 await db.close();
 
