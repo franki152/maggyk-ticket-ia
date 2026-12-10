@@ -96,6 +96,13 @@ function setup(hash='',role='admin',perfil){
  assert.match(doc.querySelector('#ropVaciarEstado').textContent,/2 registros archivados/);
 
  d.window.close();
+ const igAdmin=setup();await delay();
+ let igTexto='';
+ Object.defineProperty(igAdmin.window.navigator,'clipboard',{value:{writeText:async t=>{igTexto=t;}}});
+ const igReserva=[...igAdmin.window.document.querySelectorAll('#v15Reservas button')].find(x=>/entradas por Instagram/.test(x.textContent));
+ assert.ok(igReserva);await igReserva.onclick();
+ assert.ok(igTexto.includes('#grupo='+G));assert.ok(igAdmin.window.document.querySelector('#v15Reservas a[href="https://www.instagram.com/direct/inbox/"]'));
+ igAdmin.window.close();
  const d2=setup('#grupo='+G);await delay();
  const p=d2.window.document.querySelector('main.panel');
  assert.match(p.textContent,/1 entradas · 0 repartidas y bloqueadas/);
@@ -116,6 +123,19 @@ function setup(hash='',role='admin',perfil){
  assert.ok(![...otroMovil.window.document.querySelectorAll('main.panel button')].some(x=>/Preparar envío|Compartir/.test(x.textContent)));
  otroMovil.window.close();
  d2.window.close();
+ entrada.envio='pendiente'; // escenario independiente, API simulada
+ const igCliente=setup('#grupo='+G);await delay();const igPanel=igCliente.window.document.querySelector('main.panel');
+ let igIndividual='';
+ Object.defineProperty(igCliente.window.navigator,'clipboard',{value:{writeText:async t=>{igIndividual=t;}}});
+ await [...igPanel.querySelectorAll('button')].find(x=>x.textContent==='Preparar envío').onclick();
+ await [...igPanel.querySelectorAll('button')].find(x=>x.textContent==='Enviar por Instagram').onclick();
+ assert.ok(igIndividual.includes('#entrada='+T));assert.ok(!igIndividual.includes('#grupo='));
+ assert.ok(igPanel.querySelector('a[href="https://www.instagram.com/direct/inbox/"]'));
+ assert.ok(![...igPanel.querySelectorAll('button')].some(x=>/Preparar envío|Enviar por Instagram|Enviar por WhatsApp|Compartir/.test(x.textContent)));
+ const igOtro=setup('#grupo='+G);await delay();assert.match(igOtro.window.document.querySelector('main.panel').textContent,/REPARTIDA/);
+ igOtro.window.close();igCliente.window.close();
+ console.log('OK: Instagram reserva completa, enlace individual y bloqueo de reenvío');
+
  const d3=setup('#entrada='+T);await delay();
  assert.match(d3.window.document.querySelector('main.panel').textContent,/ACCESO PERMITIDO/);
  assert.ok(d3.window.document.querySelector('main.panel img'));
