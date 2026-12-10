@@ -212,7 +212,7 @@ function setup(hash='',role='admin',perfil){
  form.elements.nombre.value='Eva';
  directo.window.confirm=()=>{throw Error('No debe abrir una confirmación al generar');};
  form.dispatchEvent(new directo.window.Event('submit',{cancelable:true}));await delay();
- assert.equal(ultimaReserva.nombre,'Eva');assert.equal(ultimaReserva.fecha,'2099-12-12');assert.equal(ultimaReserva.copas,10);assert.equal(ultimaReserva.bebidas,20);assert.equal(ultimaReserva.ropero,false);
+ assert.equal(ultimaReserva.nombre,'Eva');assert.equal(ultimaReserva.fecha,'2099-12-12');assert.equal(ultimaReserva.copas,10);assert.equal(ultimaReserva.bebidas,20);assert.equal(ultimaReserva.ropero,false);assert.equal(ultimaReserva.num_copas,3);assert.equal(ultimaReserva.num_bebidas,2);
  assert.match(dd.querySelector('#resultado').textContent,/30 QR guardados/);
  assert.match(dd.querySelector('#estadoGeneracion').textContent,/30 QR guardados/);
  assert.equal(dd.querySelector('#reservaResultado').hidden,false);
@@ -237,13 +237,13 @@ function setup(hash='',role='admin',perfil){
  const imprimir=[...vd.querySelectorAll('#v15Reservas button')].find(b=>b.textContent==='Imprimir consumiciones (sin QR)');
  assert.ok(imprimir);
  let impreso=0;
- adminVales.window.print=()=>{impreso=vd.querySelectorAll('#impresion .cupon').length;assert.equal(vd.querySelectorAll('#impresion canvas,#impresion img').length,0);};
+ adminVales.window.URL.createObjectURL=()=>{impreso=vd.querySelectorAll('#impresion .cupon').length;assert.equal(vd.querySelectorAll('#impresion canvas,#impresion img').length,0);return 'blob:demo';};adminVales.window.URL.revokeObjectURL=()=>{};adminVales.window.HTMLAnchorElement.prototype.click=()=>{};
  await imprimir.onclick();
  assert.equal(impreso,2);
  const ejemplo=adminVales.window.valesV16([{t:{id:I,cliente:'Eva 001',consumiciones:3},evento:grupo.evento},{t:{id:T,cliente:'Eva 002',consumiciones:2},evento:grupo.evento}]);
- assert.equal(ejemplo.length,5);assert.equal(ejemplo.filter(x=>x.copa).length,3);
- const pdfClaro=adminVales.window.pdfValesV16(Array.from({length:70},(_,i)=>ejemplo[i%5]));
- assert.match(pdfClaro,/\/Type \/Pages \/Count 9 /);assert.ok(pdfClaro.includes('1 COPA'));assert.ok(pdfClaro.includes('1 CONSUMICI'));assert.ok(pdfClaro.includes('EVENTO:'));assert.ok(pdfClaro.includes('PERSONA 01/02'));assert.ok(pdfClaro.includes('1 1 1 rg'));assert.ok(!pdfClaro.includes('/Subtype /Image'));
+ assert.equal(ejemplo.length,2);assert.equal(ejemplo[0].n,3);assert.equal(ejemplo[1].n,2);assert.equal(ejemplo.filter(x=>x.copa).length,1);
+ const pdfClaro=adminVales.window.pdfValesV16(Array.from({length:30},(_,i)=>ejemplo[i%2]));
+ assert.match(pdfClaro,/\/Type \/Pages \/Count 5 /);assert.ok(pdfClaro.includes('1 COPA'));assert.ok(pdfClaro.includes('1 CONSUMICI'));assert.ok(pdfClaro.includes('EVENTO:'));assert.ok(pdfClaro.includes('PERSONA 01/02'));assert.ok(pdfClaro.includes('3 COPAS'));assert.ok(pdfClaro.includes('2 CONSUMICIONES'));assert.ok(pdfClaro.includes('1 1 1 rg'));assert.ok(!pdfClaro.includes('/Subtype /Image'));
  assert.equal(pdfClaro.slice(Number(pdfClaro.match(/startxref\n(\d+)/)[1]),Number(pdfClaro.match(/startxref\n(\d+)/)[1])+4),'xref');
  assert.match(vd.querySelector('#impresion').textContent,/TINTO DE VERANO/);
  assert.ok([...vd.querySelectorAll('#v15Reservas button')].some(b=>b.textContent==='Guardar consumiciones en PDF'));
