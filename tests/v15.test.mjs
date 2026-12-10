@@ -317,5 +317,13 @@ const antigua=await adm('crear_fecha',{...directa,nombre:'Asignación existente 
 const asignada=await adm('asignar_responsable',{grupo:antigua.id,entrada:antigua.entradas[0].id});assert.equal(asignada.entradas.length,30);assert.equal(asignada.total,antigua.total);assert.equal(asignada.entradas[0].invitacion,antigua.entradas[0].invitacion);assert.equal(asignada.entradas[0].responsable,true);
 await assert.rejects(adm('asignar_responsable',{grupo:antigua.id,entrada:antigua.entradas[1].id}),/ya tiene responsable/);
 console.log('OK: responsable incluido, 29 invitados, saldo y QR intactos, bloqueo y conteo');
+await db.exec('reset role');
+await db.exec(readFileSync(new URL('../supabase/migrations/20261210134500_privacidad_pago_entradas.sql',import.meta.url),'utf8'));
+await role('anon');
+const sinPago=await call('mgk_v15_ticket',[propia.invitacion]);assert.equal(sinPago.pagada,undefined);assert.equal(sinPago.precio,undefined);assert.ok(sinPago.codigo);
+const grupoPrivado=await rep(resp.token,'ver');assert.ok(grupoPrivado.entradas.every(t=>t.pagada===undefined&&t.precio===undefined));
+await role('authenticated',admin);const privado=await adm('listar_todas',{});assert.equal(privado.find(t=>t.id===resp.id).pendiente,600);
+await role('authenticated',door);assert.equal((await call('mgk_validar_auto',[sinPago.codigo,'entrada'])).pendiente,600);
+console.log('OK: el invitado no recibe datos de pagos, administración y puerta conservan el saldo');
 await db.close();
 
