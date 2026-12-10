@@ -137,12 +137,16 @@ function tarjetaAdminV15(g){
   }));
  }else cobrar.append(nodoV15('p','Pago completo: puedes entregar los vales.'));
  const u=linkV15('grupo',g.token);
+ const responsable=g.entradas.find(t=>t.responsable&&!t.anulada);
+ if(responsable){enviar.append(nodoV15('p','Responsable: '+g.nombre+' · entrada incluida en las '+g.entradas.length+' personas. '+tipoV15(responsable),'mgk-pago-completo'));}
+ else {const posibles=g.entradas.filter(t=>!t.anulada&&!t.utilizada&&t.envio==='pendiente');if(posibles.length){const l=nodoV15('label','Identificar responsable (reserva existente)'),sel=document.createElement('select');for(const t of posibles)sel.append(new Option(t.cliente+' · '+tipoV15(t),t.id));l.append(sel);enviar.append(l,botonV15('Asignar entrada al responsable',async()=>{if(!confirm('¿Reservar esta entrada para '+g.nombre+'? No cambia el total ni el precio.'))return;const x=await adminV15('asignar_responsable',{grupo:g.id,entrada:sel.value});mostrarResultadoReservaV15(x,'Responsable identificado');await cargarGruposV15();}));}}
+
  enviar.append(nodoV15('p','Envía este enlace únicamente al responsable de la reserva. Contiene todas las entradas individuales.'));
  const aWA=whatsappV15('MAGGYK · '+g.nombre+'\nReparte las entradas individualmente desde tu enlace privado:\n'+u);aWA.textContent='Enviar las '+g.entradas.length+' entradas por WhatsApp';enviar.append(aWA);
  const igEstado=nodoV15('div');igEstado.setAttribute('role','status');
  enviar.append(botonV15('Enviar las '+g.entradas.length+' entradas por Instagram',async()=>{try{await copiarInstagramV16('MAGGYK · '+g.nombre+'\nTus '+g.entradas.length+' entradas. Reparte una entrada distinta a cada amigo:\n'+u);enlaceInstagramV16(igEstado);}catch(e){igEstado.textContent=e.message;}},'instagram-mgk'),igEstado);
  const ver=nodoV15('a','Ver las '+g.entradas.length+' entradas QR','mgk-compact-enlace');ver.href=u;ver.target='_blank';ver.rel='noopener noreferrer';enviar.append(ver);
- const recuperables=g.entradas.filter(t=>t.envio==='confirmado'&&!t.anulada&&!t.utilizada&&uuidV15(t.invitacion));
+ const recuperables=g.entradas.filter(t=>!t.responsable&&t.envio==='confirmado'&&!t.anulada&&!t.utilizada&&uuidV15(t.invitacion));
  if(recuperables.length){
   const recuperar=nodoV15('details'),titulo=nodoV15('summary','Recuperar enlace de una entrada (solo jefe)');recuperar.append(titulo,nodoV15('p','Úsalo solo si un envío quedó interrumpido. El código QR no cambia y sigue permitiendo un solo acceso.'));
   const sel=document.createElement('select');sel.setAttribute('aria-label','Entrada que recuperar');for(const t of recuperables){const o=document.createElement('option');o.value=t.invitacion;o.textContent=t.cliente;sel.append(o);}
@@ -176,10 +180,11 @@ fg.addEventListener('submit',async e=>{
  try{
   if(rolActual!=='admin')throw Error('Entra como jefe para crear reservas.');
   resumenGrupo();const f=new FormData(fg),personas=Number(f.get('personas')),copas=Number(f.get('mixto'));
-  const datos={fecha:String(f.get('fecha')),inicio:String(f.get('inicio')),fin:String(f.get('fin')),nombre:String(f.get('nombre')).trim(),copas,bebidas:personas-copas,num_copas:Number(f.get('num_copas')),num_bebidas:Number(f.get('num_bebidas')),precio_copas:Number(f.get('pc')),precio_bebidas:Number(f.get('pr')),anticipo:Number(f.get('anticipo')),ropero:false};
+  const datos={fecha:String(f.get('fecha')),inicio:String(f.get('inicio')),fin:String(f.get('fin')),nombre:String(f.get('nombre')).trim(),copas,bebidas:personas-copas,responsable_tipo:f.get('responsable_tipo')==='copas'?'copas':f.get('responsable_tipo')==='bebidas'?'bebidas':copas>0?'copas':'bebidas',num_copas:Number(f.get('num_copas')),num_bebidas:Number(f.get('num_bebidas')),precio_copas:Number(f.get('pc')),precio_bebidas:Number(f.get('pr')),anticipo:Number(f.get('anticipo')),ropero:false};
   if(!datos.nombre||datos.nombre.length>120)throw Error('Escribe el nombre de la reserva.');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(datos.fecha))throw Error('Selecciona la fecha de la reserva.');
   if(!Number.isInteger(personas)||personas<1||personas>100)throw Error('Introduce entre 1 y 100 personas.');
+  if((datos.responsable_tipo==='copas'&&copas===0)||(datos.responsable_tipo==='bebidas'&&copas===personas))throw Error('Selecciona una oferta disponible para el responsable.');
   if(!Number.isInteger(copas)||copas<0||copas>personas)throw Error('Revisa el reparto de entradas.');if(![1,2,3].includes(datos.num_copas)||![1,2,3].includes(datos.num_bebidas))throw Error('Selecciona de 1 a 3 consumiciones por persona.');
   if(!/^\d{2}:\d{2}$/.test(datos.inicio)||!/^\d{2}:\d{2}$/.test(datos.fin))throw Error('Introduce el horario en Precio, pago y horario.');
   if(['pc','pr','anticipo'].some(n=>String(f.get(n)).trim()==='')||![datos.precio_copas,datos.precio_bebidas,datos.anticipo].every(x=>Number.isFinite(x)&&x>=0&&Math.abs(x*100-Math.round(x*100))<1e-6))throw Error('Revisa los importes en Precio, pago y horario.');
@@ -269,7 +274,7 @@ validar=async function(c){
    contador.append(nodoV15('strong',r.accesos_reserva+' / '+r.total_reserva),nodoV15('p',completo?'RESERVA COMPLETA · Todos han entrado':'Faltan '+r.faltan_reserva+' personas'));box.append(contador);
   }
   if(r.estado==='PENDIENTE_PAGO')box.append(nodoV15('h3','Faltan '+eurosV15(r.pendiente)));
-  if(r.estado==='VALIDA'){box.append(nodoV15('p',r.cliente||'','mgk-compact-acceso-cliente'));const pago=nodoV15('h3',r.pendiente==null?'Pago sin confirmar · NO ENTREGAR VALES':Number(r.pendiente)>0?'Pendiente '+eurosV15(r.pendiente)+' · NO ENTREGAR VALES':'PAGO COMPLETO · ENTREGAR VALES');pago.className=Number(r.pendiente)>0||r.pendiente==null?'mgk-pago-pendiente':'mgk-pago-completo';box.append(pago);}
+  if(r.estado==='VALIDA'){box.append(nodoV15('p',r.responsable?'RESPONSABLE DEL EVENTO · '+(r.reserva||r.cliente):r.cliente||'','mgk-compact-acceso-cliente'));const pago=nodoV15('h3',r.pendiente==null?'Pago sin confirmar · NO ENTREGAR VALES':Number(r.pendiente)>0?'Pendiente '+eurosV15(r.pendiente)+' · NO ENTREGAR VALES':'PAGO COMPLETO · ENTREGAR VALES');pago.className=Number(r.pendiente)>0||r.pendiente==null?'mgk-pago-pendiente':'mgk-pago-completo';box.append(pago);}
   el('codigo').value='';aviso('');await cargarAforoV15();
  }catch(e){box.append(nodoV15('h2','NO SE HA VALIDADO'),nodoV15('p','No autorices el acceso. Comprueba la conexión.'));aviso(e.message||'Error de conexión');}
  finally{ocupado=false;}
@@ -306,7 +311,7 @@ async function abrirPublicoV15(tipo,token){
    if(!datos)throw Error('Entrada no disponible');
    status.textContent='';contenido.replaceChildren();
    if(tipo==='entrada'){
-    contenido.append(nodoV15('h3',datos.cliente),nodoV15('p',tipoV15(datos)),nodoV15('h3',datos.utilizada?'QR YA UTILIZADO':datos.pagada?'PAGO COMPLETO':'ACCESO PERMITIDO · Consumiciones pendientes de pago'));
+    contenido.append(nodoV15('h3',datos.responsable?'RESPONSABLE DEL EVENTO · '+datos.evento.nombre:datos.cliente),nodoV15('p',tipoV15(datos)),nodoV15('h3',datos.utilizada?'QR YA UTILIZADO':datos.pagada?'PAGO COMPLETO':'ACCESO PERMITIDO · Consumiciones pendientes de pago'));
     if(datos.utilizada){contenido.append(nodoV15('p','Esta entrada ya se ha utilizado y no permite otro acceso.'));return;}
     dibujarEntrada(datos,datos.evento,tipoV15(datos));
     const img=document.createElement('img');img.src=el('qr').toDataURL();img.style.width='100%';img.alt='Entrada digital MAGGYK con código QR';contenido.append(img);
@@ -315,17 +320,19 @@ async function abrirPublicoV15(tipo,token){
    }
    panel.classList.add('mgk-compact-publico-grupo');
    const resumen=nodoV15('p','','mgk-compact-reparto-resumen');
-   const contar=()=>{resumen.textContent=datos.entradas.length+' entradas · '+datos.entradas.filter(t=>t.envio==='confirmado').length+' repartidas y bloqueadas · '+datos.entradas.filter(t=>t.utilizada).length+' utilizadas';};
+   const responsable=datos.entradas.find(t=>t.responsable&&!t.anulada),invitados=datos.entradas.filter(t=>!t.responsable),tamPublico=responsable?2:tamPaginaV15;
+   const contar=()=>{resumen.textContent=datos.entradas.length+' entradas · '+invitados.filter(t=>t.envio==='confirmado').length+' repartidas y bloqueadas · '+datos.entradas.filter(t=>t.utilizada).length+' utilizadas';};
    contenido.append(nodoV15('h3',datos.nombre),resumen,nodoV15('p','Elige una entrada distinta para cada amigo. No hace falta escribir nombres ni teléfonos. Al prepararla queda reservada para un único envío.'));contar();
+   if(responsable){const propia=nodoV15('article',undefined,'v15-card mgk-compact-entrada');propia.append(nodoV15('h3','Tu entrada · RESPONSABLE'),nodoV15('p',tipoV15(responsable)+' · Incluida en la reserva'));if(responsable.utilizada)propia.append(nodoV15('p','QR YA UTILIZADO'));else propia.append(botonV15('Ver mi QR',async()=>{const r=await repartoV15(token,'mi_entrada');if(!uuidV15(r?.invitacion))throw Error('Entrada no disponible');location.href=linkV15('entrada',r.invitacion);}));contenido.append(propia,nodoV15('p',invitados.length+' entradas para repartir'));}
    const tarjetas=[],listaEntradas=nodoV15('div',undefined,'mgk-compact-entradas'),paginas=nodoV15('div',undefined,'mgk-compact-entradas-paginas');contenido.append(listaEntradas,paginas);
    function pintarEntradas(){
-    paginaPublicaV15=Math.max(0,Math.min(paginaPublicaV15,Math.ceil(tarjetas.length/tamPaginaV15)-1));
-    listaEntradas.replaceChildren(...tarjetas.slice(paginaPublicaV15*tamPaginaV15,(paginaPublicaV15+1)*tamPaginaV15));
-    paginas.replaceChildren(paginacionV15(tarjetas.length,paginaPublicaV15,p=>{paginaPublicaV15=p;pintarEntradas();},'entradas'));
+    paginaPublicaV15=Math.max(0,Math.min(paginaPublicaV15,Math.ceil(tarjetas.length/tamPublico)-1));
+    listaEntradas.replaceChildren(...tarjetas.slice(paginaPublicaV15*tamPublico,(paginaPublicaV15+1)*tamPublico));
+    paginas.replaceChildren(paginacionV15(tarjetas.length,paginaPublicaV15,p=>{paginaPublicaV15=p;pintarEntradas();},'entradas',tamPublico));
    }
-   for(const [i,t] of datos.entradas.entries()){
+   for(const [i,t] of invitados.entries()){
     const a=nodoV15('article',undefined,'v15-card mgk-compact-entrada');a.dataset.entrada=t.id;tarjetas.push(a);
-    a.append(nodoV15('h3','Entrada '+String(i+1).padStart(3,'0')+' / '+String(datos.entradas.length).padStart(3,'0')),nodoV15('p',tipoV15(t)));
+    a.append(nodoV15('h3','Entrada '+String(i+1).padStart(3,'0')+' / '+String(invitados.length).padStart(3,'0')),nodoV15('p',tipoV15(t)));
     if(t.anulada||t.utilizada){a.append(nodoV15('p',t.anulada?'Entrada anulada':'QR YA UTILIZADO'));continue;}
     const acciones=nodoV15('div',undefined,'mgk-compact-compartir'),estado=nodoV15('div','','mgk-compact-entrada-estado');estado.setAttribute('role','status');a.append(acciones,estado);
     const bloqueada=()=>{acciones.replaceChildren();estado.textContent='REPARTIDA · No se puede volver a compartir desde esta reserva.';};
