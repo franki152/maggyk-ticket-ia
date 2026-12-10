@@ -21,7 +21,19 @@
    b.onclick=async()=>{if(ocupado)return;try{permiso();await fn();}catch(e){error(e.message||'No se pudo comprobar el estado. Actualiza.');}};
    return b;
   }
-  function base(titulo,volver=()=>{host.replaceWith(tarjetaAdminV15(grupo));}){
+  async function volverReserva(){
+   if(ocupado)return;ocupado=true;version++;
+   const controles=[...host.querySelectorAll('button,input,select')].map(c=>[c,c.disabled]);for(const [c]of controles)c.disabled=true;
+   host.setAttribute('aria-busy','true');estado.textContent='Actualizando reserva…';
+   try{await window.volverReservaActualMGK(host,grupo.id,async()=>{
+    permiso();window.mgkPeticionesLocal=(window.mgkPeticionesLocal||0)+1;
+    try{const actual=await rpc('mgk_reserva_editar',{p_accion:'ver',p_datos:{grupo:grupo.id}});permiso();return actual;}
+    finally{window.mgkPeticionesLocal--;}
+   });}
+   catch(e){error('No se pudo actualizar la reserva. Vuelve a pulsar Volver para reintentar.');}
+   finally{ocupado=false;host.removeAttribute('aria-busy');for(const [c,disabled]of controles)if(c.isConnected)c.disabled=disabled;}
+  }
+  function base(titulo,volver=volverReserva){
    version++;host.replaceChildren();host.id='estadoEnviosMGK';host.classList.add('mgk-envios');
    const top=n('div',undefined,'mgk-envios-top');top.append(boton('‹ Volver',volver,'enviosVolver'),n('strong',grupo.nombre));
    const head=n('div',undefined,'mgk-envios-head');head.append(n('h3',titulo));

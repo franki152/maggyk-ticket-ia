@@ -83,6 +83,22 @@ function installFixtures({role='admin',signedIn=true,venueName='MAGGYK',venueThe
      const accesos=g.entradas.filter(t=>t.utilizada&&!t.anulada).length;
      data={estado,cliente:t.cliente,responsable:t.responsable,evento:g.evento.nombre,reserva:g.nombre,evento_id:g.evento.id,pendiente:g.pendiente,total_reserva:g.entradas.length,accesos_reserva:accesos,faltan_reserva:g.entradas.length-accesos};
     }
+   }else if(name==='mgk_reserva_cobrar'){
+    const d=p.p_datos||{},g=groups.find(g=>g.id===d.grupo&&g.local_id===state.activeLocal);
+    state.paymentCalls??=[];state.paymentResults??={};state.paymentCalls.push({action:p.p_accion,data:clone(d)});
+    const previous=state.paymentResults[d.solicitud];
+    if(state.role!=='admin'||!g)error={message:'Sin permiso para esta reserva'};
+    else if(previous&&JSON.stringify(previous.data)!==JSON.stringify(d))error={message:'Solicitud de cobro incompatible'};
+    else{
+     let result=previous;
+     if(!result&&p.p_accion==='registrar'){
+      const changed=g.total!==d.total_esperado||g.abonado!==d.abonado_esperado||g.cancelada||d.importe>g.pendiente;
+      result={data:clone(d),estado:changed?'revisar':'registrado'};state.paymentResults[d.solicitud]=result;
+      if(!changed){state.payments.push(clone(d));g.abonado+=d.importe;g.pendiente=g.total-g.abonado;g.entradas.forEach(t=>{t.pagada=g.pendiente===0;});}
+     }
+     data={estado:result?.estado||'sin_confirmar',grupo:d.grupo,solicitud:d.solicitud,importe:d.importe,metodo:d.metodo,disponible:!g.cancelada,reserva:g,motivo:result?.estado==='revisar'?'El saldo cambió. Revisa lo recibido antes de confirmar un nuevo cobro.':''};
+     if(state.failPaymentAfterCommit&&p.p_accion==='registrar'){state.failPaymentAfterCommit=false;error={message:'Respuesta interrumpida'};data=null;}
+    }
    }else if(name==='mgk_v15_admin'){
     const d=p.p_datos||{};
     if(p.p_accion==='listar_todas'||p.p_accion==='listar'){if(state.failReservations)error={message:'Conexión de prueba interrumpida'};else data=localGroups().filter(g=>!g.cancelada);}

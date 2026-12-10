@@ -31,6 +31,14 @@ function setup(hash='',role='admin',perfil,fixture={}){
    if(p.p_accion==='consultar')data=prenda;
    if(p.p_accion==='entregar'){prenda.entregada=true;data=prenda;}
    if(p.p_accion==='liberar'){fixture.liberaciones??=[];fixture.liberaciones.push(p.p_datos.perchas);for(const x of p.p_datos.perchas){const t=fixture.ropa?.find(t=>t.percha===x.percha&&t.creada===x.creada);if(t)t.entregada=true;}data={};}
+  }else if(n==='mgk_reserva_cobrar'){
+   fixture.cobros??={};const d=p.p_datos,anterior=fixture.cobros[d.solicitud];
+   if(anterior)assert.deepEqual(anterior.datos,d,'A pending UI payment keeps the same payload');
+   if(!anterior&&p.p_accion==='registrar'){
+    const estado=grupo.total===d.total_esperado&&grupo.abonado===d.abonado_esperado?'registrado':'revisar';
+    fixture.cobros[d.solicitud]={datos:{...d},estado};if(estado==='registrado'){grupo.abonado+=d.importe;grupo.pendiente=grupo.total-grupo.abonado;entrada.pagada=grupo.pendiente===0;}
+   }
+   data={estado:fixture.cobros[d.solicitud]?.estado||'sin_confirmar',grupo:d.grupo,solicitud:d.solicitud,importe:d.importe,metodo:d.metodo,disponible:true,reserva:grupo};
   }else if(n==='mgk_ropero_resguardo'){data=prenda;}else if(n==='mgk_v15_admin'){
    if(p.p_accion==='pagar'){grupo.pendiente=0;grupo.abonado=50;entrada.pagada=true;data=grupo;}else if(p.p_accion==='crear_fecha'){ultimaReserva=p.p_datos;data={...grupo,entradas:Array.from({length:p.p_datos.copas+p.p_datos.bebidas},()=>entrada)};fixture.createdGroups=[data];}else if(p.p_accion==='cancelar'){canceladaTest=p.p_datos.confirmar==='ELIMINAR';data={cancelada:canceladaTest};}else data=fixture.createdGroups||fixture.groups||(canceladaTest?[]:[grupo]);
   }else if(n==='mgk_v15_reparto'){
@@ -140,7 +148,7 @@ function setup(hash='',role='admin',perfil,fixture={}){
   assert.match(puertaVista.textContent,/1 \/ 30/);assert.equal(accesosPuerta,1);
  }
  errorPuerta=true;await w.validar(I);
- assert.equal(puertaVista.dataset.state,'error');assert.match(puertaVista.textContent,/NO SE HA VALIDADO/);
+ assert.equal(puertaVista.dataset.state,'error');assert.match(puertaVista.textContent,/ACCESO SIN CONFIRMAR/);
  assert.doesNotMatch(puertaVista.textContent,/ACCESO AUTORIZADO/);
  assert.equal(puertaVista.querySelector('.mgk-contador-puerta'),null);assert.equal(accesosPuerta,1);
  errorPuerta=false;estadoPuerta='VALIDA';

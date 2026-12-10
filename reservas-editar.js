@@ -31,6 +31,23 @@
   return {key,solicitud};
  }
  function revision(g){if(typeof g?.revision!=='string'||!g.revision)throw Error('No se pudo comprobar la versión de la reserva. Actualiza e inténtalo de nuevo.');return g.revision;}
+ // Leaving a subview must not restore its old balance. Read the reservation
+ // again; if another confirmed operation updates it meanwhile, read once more.
+ window.volverReservaActualMGK=async function(host,id,leer){
+  const cache=()=>JSON.stringify(gruposGuardadosV15.find(g=>g.id===id)||null);
+  for(let intento=0;intento<2;intento++){
+   const antes=cache(),actual=await leer();if(!host.isConnected)return;
+   if(antes!==cache())continue;
+   revision(actual);
+   if(actual.id!==id||!Array.isArray(actual.entradas)||!Number.isFinite(Number(actual.total))||!Number.isFinite(Number(actual.abonado))||!Number.isFinite(Number(actual.pendiente)))throw Error('No se pudo comprobar la reserva. Vuelve a pulsar Volver.');
+   const tarjeta=tarjetaAdminV15(actual),i=gruposGuardadosV15.findIndex(g=>g.id===id);if(i>=0)gruposGuardadosV15[i]=actual;
+   host.replaceWith(tarjeta);
+   const estado=tarjeta.querySelector('[data-cobro-estado]');
+   if(estado?.textContent&&!estado.closest('[hidden]')&&el('resultado').textContent===estado.textContent)aviso('');
+   return;
+  }
+  throw Error('La reserva cambió. Vuelve a pulsar Volver para actualizarla.');
+ };
  window.abrirEditorReservaMGK=async function(reserva,host){
   const local=window.localActualMGK?.id;
   const autorizado=()=>{
@@ -48,7 +65,7 @@
   host.classList.add('mgk-editor-reserva');host.setAttribute('aria-busy','true');
   host.replaceChildren(node('p','Consultando la reserva…','mgk-edit-ayuda'));
   try{grupo=await pedir('ver',{grupo:reserva.id});revision(grupo);if(!Array.isArray(grupo.entradas)||grupo.id!==reserva.id)throw Error('Reserva no disponible.');}
-  catch(e){host.replaceWith(tarjetaAdminV15(reserva));throw e;}
+  catch(e){if(host.isConnected)mostrarListaReservasV15();throw e;}
   finally{host.removeAttribute('aria-busy');}
   if(!host.isConnected)return;
   function boton(text,fn,{id,clase='secondary'}={}){
@@ -78,7 +95,14 @@
   function ayuda(text){return node('p',text,'mgk-edit-ayuda');}
   function formulario(fn){const f=node('form');f.noValidate=true;f.onsubmit=e=>{e.preventDefault();if(!ocupado)try{autorizado();fn();}catch(err){error(err.message);}};cuerpo.append(f);return f;}
   function continuar(f,text='Revisar cambios'){const b=node('button',text);b.id='editarReservaRevisar';b.type='submit';f.append(b);}
-  function salir(){if(ocupado)return;host.classList.remove('mgk-editor-reserva');host.replaceWith(tarjetaAdminV15(grupo));}
+  async function salir(){
+   if(ocupado)return;ocupado=true;versionVista++;
+   const controles=[...host.querySelectorAll('button,input,select')].map(c=>[c,c.disabled]);for(const [c]of controles)c.disabled=true;
+   host.setAttribute('aria-busy','true');estado.textContent='Actualizando reserva…';
+   try{await window.volverReservaActualMGK(host,grupo.id,()=>pedir('ver',{grupo:grupo.id}));}
+   catch(e){error('No se pudo actualizar la reserva. Vuelve a pulsar Volver para reintentar.');}
+   finally{ocupado=false;host.removeAttribute('aria-busy');for(const [c,disabled]of controles)if(c.isConnected)c.disabled=disabled;}
+  }
   function menuEdicion(){
    base('Modificar reserva',salir);
    cuerpo.append(ayuda(activas(grupo).length+' personas · Responsable incluido · '+dinero(grupo.total)));

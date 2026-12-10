@@ -45,21 +45,34 @@ function pintarRopero(c,token){
  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,w);g.fillStyle='#111';
  for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(q.isDark(i,j))g.fillRect((j+4)*z,(i+4)*z,z,z);
 }
-let realRopero=null,camReal=null,camRealVersion=0,ropSeq=0;
+let realRopero=null,camReal=null,camRealVersion=0,ropSeq=0,ropVistaVersionMGK=0,guardandoRoperoMGK=false,liberandoRoperoMGK=false;
+// Una respuesta solo puede actualizar el puesto y el local donde se pidió.
+function contextoRoperoMGK(){
+ const version=ropVistaVersionMGK,local=window.localActualMGK?.id,sesion=revisionSesionMGK,usuario=usuarioVistaMGK;
+ return ()=>version===ropVistaVersionMGK&&sesion===revisionSesionMGK&&usuario===usuarioVistaMGK&&local===window.localActualMGK?.id&&!menu.hidden&&!el('roperoReal').hidden&&!window.mgkTransicionSesion&&!window.mgkCambiandoLocal;
+}
+function bloquearGuardadoRoperoMGK(bloquear){
+ guardandoRoperoMGK=bloquear;
+ for(const control of [el('ropScanPercha'),el('ropGuardar').querySelector('button'),el('ropGuardar').elements.tipo,...el('ropTabsCompacto').querySelectorAll('button')])control.disabled=bloquear;
+}
 async function pararRopero(){
  camRealVersion++;const l=camReal;camReal=null;el('ropStop').hidden=true;el('ropStopPercha').hidden=true;el('ropStopRecogida').hidden=true;
  if(l){try{await l.stop();}catch{}try{l.clear();}catch{}}
 }
 async function camaraRopero(id,fn){
- await pararRopero();await detener();const version=++camRealVersion;
+ const vigente=contextoRoperoMGK(),parada=pararRopero(),version=camRealVersion;
+ await parada;await detener();if(version!==camRealVersion||!vigente())return;
  try{
   const l=new Html5Qrcode(id);camReal=l;el(id==='ropCamPercha'?'ropStopPercha':'ropStopRecogida').hidden=false;
   await l.start({facingMode:'environment'},{fps:8,qrbox:220},async c=>{
-   if(version!==camRealVersion)return;
-   await pararRopero();try{await fn(c);}catch(e){ropEstado(e.message);}
+   if(version!==camRealVersion||!vigente())return;
+   const parada=pararRopero(),lectura=camRealVersion;await parada;
+   if(lectura!==camRealVersion||!vigente())return;
+   try{await fn(c);}catch(e){if(lectura===camRealVersion&&vigente())ropEstado(e.message);}
   },()=>{});
-  if(version===camRealVersion)el(id==='ropCamPercha'?'ropStopPercha':'ropStopRecogida').hidden=false;else{try{await l.stop();}catch{}}
- }catch(e){if(version===camRealVersion){await pararRopero();ropEstado('No se pudo abrir la cámara. Inténtalo de nuevo.');}}
+  if(version===camRealVersion&&vigente())el(id==='ropCamPercha'?'ropStopPercha':'ropStopRecogida').hidden=false;
+  else{try{await l.stop();}catch{}if(!camReal||camReal===l){try{l.clear();}catch{}}}
+ }catch(e){if(version===camRealVersion&&vigente()){await pararRopero();ropEstado('No se pudo abrir la cámara. Inténtalo de nuevo.');}}
 }
 const seleccionRopero=new Map();
 const fechaRopero=t=>t?new Date(t).toLocaleString('es-ES',{timeZone:'Europe/Madrid'}):'';
@@ -72,7 +85,7 @@ function pintarListaRoperoMGK(){
  const porNumero=new Map(a.map(t=>[Number(t.percha),t]));
  const grid=nodoV15('div',undefined,'mgk-perchas-grid');grid.setAttribute('aria-label','Perchas de la página actual');
  const liberar=nodoV15('button','Liberar seleccionadas'+(seleccionRopero.size?' ('+seleccionRopero.size+')':''),'secondary');
- liberar.id='ropLiberarSeleccionadas';liberar.type='button';liberar.disabled=!seleccionRopero.size;
+ liberar.id='ropLiberarSeleccionadas';liberar.type='button';liberar.disabled=liberandoRoperoMGK||!seleccionRopero.size;
  const desde=paginaRoperoMGK*perchasPorPaginaMGK+1,hasta=Math.min(200,desde+perchasPorPaginaMGK-1);
  for(let i=desde;i<=hasta;i++){
   const t=porNumero.get(i),b=nodoV15('button',String(i).padStart(3,'0'),'mgk-percha');
@@ -83,7 +96,7 @@ function pintarListaRoperoMGK(){
    const pintar=()=>b.setAttribute('aria-pressed',String(seleccionRopero.has(k)));pintar();
    b.onclick=()=>{
     if(seleccionRopero.has(k))seleccionRopero.delete(k);else seleccionRopero.set(k,t);
-    pintar();liberar.disabled=!seleccionRopero.size;
+    pintar();liberar.disabled=liberandoRoperoMGK||!seleccionRopero.size;
     liberar.textContent='Liberar seleccionadas'+(seleccionRopero.size?' ('+seleccionRopero.size+')':'');
    };
   }
@@ -96,26 +109,33 @@ function pintarListaRoperoMGK(){
  paginacion.append(anterior,indicador,siguiente);
  liberar.onclick=async()=>{
   const perchas=[...seleccionRopero.values()].map(({percha,creada})=>({percha,creada}));
-  if(liberar.disabled||!perchas.length||!confirm('¿Liberar perchas '+perchas.map(t=>t.percha).join(', ')+'? Sus resguardos dejarán de ser válidos en este local.'))return;
-  liberar.disabled=true;
-  try{await ropRPC('liberar',{perchas});seleccionRopero.clear();limpiarRecogida();mostrarResguardoCompacto(false);ropEstado('Perchas liberadas.');}
-  catch(e){ropEstado(e.message);}
-  await listaRoperoReal();
+  if(liberar.disabled||liberandoRoperoMGK||!perchas.length||!confirm('¿Liberar perchas '+perchas.map(t=>t.percha).join(', ')+'? Sus resguardos dejarán de ser válidos en este local.'))return;
+  const vigente=contextoRoperoMGK();if(!vigente())return;
+  liberandoRoperoMGK=true;liberar.disabled=true;
+  try{
+   await ropRPC('liberar',{perchas});if(!vigente())return;
+   for(const t of perchas)seleccionRopero.delete(t.percha+'|'+t.creada);
+   const liberada=t=>t&&perchas.some(p=>p.percha===t.percha&&p.creada===t.creada);
+   if(liberada(recogidaActual)){limpiarRecogida();if(vistaRoperoMGK==='recoger')ropEstado('Esta prenda ya figura entregada. Escanea el siguiente resguardo.');}
+   if(liberada(realRopero)){realRopero=null;mostrarResguardoCompacto(false);}
+   if(vistaRoperoMGK==='perchas')ropEstado('Perchas liberadas.');
+  }catch(e){if(vigente()&&vistaRoperoMGK==='perchas')ropEstado(e.message);}
+  finally{liberandoRoperoMGK=false;if(vigente())await listaRoperoReal();}
  };
  const leyenda=nodoV15('p',undefined,'mgk-perchas-leyenda');leyenda.append(nodoV15('span','● Libre','mgk-percha-libre'),nodoV15('span','● Ocupada','mgk-percha-ocupada'));
  d.append(grid,leyenda,paginacion,liberar);
 }
 async function listaRoperoReal(){
- const n=++ropSeq;
+ const n=++ropSeq,vigente=contextoRoperoMGK();
  try{
-  const a=await ropRPC('listar');if(n!==ropSeq)return;if(!Array.isArray(a))throw Error('Resumen no disponible');
+  const a=await ropRPC('listar');if(n!==ropSeq||!vigente())return;if(!Array.isArray(a))throw Error('Resumen no disponible');
   datosRoperoMGK=a;
   const activos=new Set(a.map(t=>t.percha+'|'+t.creada));
   for(const k of seleccionRopero.keys())if(!activos.has(k))seleccionRopero.delete(k);
   pintarListaRoperoMGK();
- }catch(e){if(n===ropSeq){el('ropOcupadas').textContent='No se pudo consultar el ropero. Actualiza con conexión.';if(el('ropResumenCompacto'))el('ropResumenCompacto').textContent='Sin conexión · Estado sin confirmar';}}
+ }catch(e){if(n===ropSeq&&vigente()){el('ropOcupadas').textContent='No se pudo consultar el ropero. Actualiza con conexión.';if(el('ropResumenCompacto'))el('ropResumenCompacto').textContent='Sin conexión · Estado sin confirmar';}}
 }
-function cerrarVistaRopero(){seleccionRopero.clear();limpiarRecogida();el('roperoReal').hidden=true;pararRopero();realRopero=null;mostrarResguardoCompacto(false);}
+function cerrarVistaRopero(){ropVistaVersionMGK++;ropSeq++;seleccionRopero.clear();limpiarRecogida();el('roperoReal').hidden=true;pararRopero();realRopero=null;mostrarResguardoCompacto(false);}
 const modoAntesRopero=modo;
 const esPersonalMGK=()=>modoPersonal||rolActual==='portero';
 const compartirEquipoMGK=el('compartirEquipoMGK');
@@ -170,15 +190,20 @@ el('modoRopero').onclick=()=>{
  listaRoperoReal();
 };
 el('ropGuardar').addEventListener('submit',async e=>{
- e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');if(b.disabled)return;b.disabled=true;
+ e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');if(b.disabled||guardandoRoperoMGK)return;
+ const vigente=contextoRoperoMGK();if(!vigente())return;
+ bloquearGuardadoRoperoMGK(true);ropEstado('Guardando prenda…');
  try{
-  const d=new FormData(f),percha=Number(f.elements.percha.value),tipo=d.get('tipo');if(!Number.isInteger(percha)||percha<1||percha>200)throw Error('Número de percha inválido');
+  const percha=Number(f.elements.percha.value),tipo=f.elements.tipo.value;if(!Number.isInteger(percha)||percha<1||percha>200)throw Error('Número de percha inválido');
   const k='mgk_rop_'+percha+'_'+tipo;
-  const t=await ropRPC('guardar',{percha,tipo,solicitud:claveV15(k)});borrarClaveV15(k);
+  const t=await ropRPC('guardar',{percha,tipo,solicitud:claveV15(k)});
+  // Si se salió del puesto, conserva la solicitud para recuperar el mismo
+  // resguardo al volver a escanear esa percha; no crea una segunda prenda.
+  if(!vigente())return;borrarClaveV15(k);
   if(t.entregada)throw Error('La prenda ya se entregó.');
   realRopero=t;pintarRopero(el('ropQR'),t.codigo);el('ropDetalle').textContent='PERCHA '+String(t.percha).padStart(3,'0')+' · '+fechaRopero(t.creada);el('ropEnlace').href=urlResguardo(t.codigo);mostrarResguardoCompacto(true);
   f.reset();ropEstado('Prenda registrada. Pide al cliente que escanee el QR con su cámara.');await listaRoperoReal();
- }catch(e){ropEstado(e.message||'No se registró. Comprueba conexión y vuelve a intentarlo.');}finally{b.disabled=false;}
+ }catch(e){if(vigente())ropEstado(e.message||'No se confirmó el guardado. Comprueba conexión y vuelve a intentarlo.');}finally{bloquearGuardadoRoperoMGK(false);}
 });
 const recogidaForm=el('ropRecoger'), recogidaBoton=recogidaForm.querySelector('button');
 const recogidaVista=nodoV15('p','Escanea el resguardo del cliente','mgk-recogida-resultado');
@@ -189,23 +214,29 @@ let recogidaActual=null, recogidaVersion=0;
 function limpiarRecogida(){recogidaVersion++;recogidaActual=null;recogidaForm.reset();recogidaVista.textContent='Escanea el resguardo del cliente';recogidaBoton.disabled=true;}
 limpiarRecogida();recogidaBoton.textContent='Entregar prenda';
 async function consultarRecogida(raw){
- limpiarRecogida();const v=recogidaVersion;
- const codigo=codigoRopero(raw);ropEstado('Consultando resguardo…');
- const t=await ropRPC('consultar',{codigo});if(v!==recogidaVersion)return;
- if(t.entregada)throw Error('Esta prenda ya fue entregada.');
- recogidaActual={codigo,percha:t.percha};recogidaVista.textContent='PERCHA '+String(t.percha).padStart(3,'0')+' · '+t.tipo;
- recogidaBoton.disabled=false;ropEstado('Resguardo válido. Pulsa Entregar prenda.');
+ limpiarRecogida();const v=recogidaVersion,vigente=contextoRoperoMGK();
+ try{
+  const codigo=codigoRopero(raw);ropEstado('Consultando resguardo…');
+  const t=await ropRPC('consultar',{codigo});if(v!==recogidaVersion||!vigente())return;
+  if(t.entregada)throw Error('Esta prenda ya fue entregada.');
+  recogidaActual={codigo,percha:t.percha,creada:t.creada};recogidaVista.textContent='PERCHA '+String(t.percha).padStart(3,'0')+' · '+t.tipo;
+  recogidaBoton.disabled=false;ropEstado('Resguardo válido. Pulsa Entregar prenda.');
+ }catch(e){if(v===recogidaVersion&&vigente())ropEstado(e.message||'No se pudo consultar el resguardo.');}
 }
 recogidaForm.addEventListener('submit',async e=>{
  e.preventDefault();if(!recogidaActual||recogidaBoton.disabled)return;
- const t=recogidaActual;recogidaBoton.disabled=true;
- try{await ropRPC('entregar',{codigo:t.codigo});limpiarRecogida();ropEstado('ENTREGADA · Percha '+t.percha+' libre.');if(realRopero?.codigo===t.codigo){realRopero=null;mostrarResguardoCompacto(false);}await listaRoperoReal();}
- catch(e){limpiarRecogida();ropEstado(e.message||'No se confirmó la entrega. Escanea de nuevo.');}
+ const t=recogidaActual,v=recogidaVersion,vigente=contextoRoperoMGK();if(!vigente())return;recogidaBoton.disabled=true;
+ try{
+  await ropRPC('entregar',{codigo:t.codigo});if(!vigente())return;
+  if(v===recogidaVersion){limpiarRecogida();ropEstado('ENTREGADA · Percha '+t.percha+' libre.');}
+  if(realRopero?.codigo===t.codigo){realRopero=null;mostrarResguardoCompacto(false);}
+  await listaRoperoReal();
+ }catch(e){if(v===recogidaVersion&&vigente()){limpiarRecogida();ropEstado(e.message||'No se confirmó la entrega. Escanea de nuevo.');}}
 });
-el('ropScanPercha').onclick=()=>camaraRopero('ropCamPercha',c=>{
+el('ropScanPercha').onclick=()=>{if(guardandoRoperoMGK)return;return camaraRopero('ropCamPercha',c=>{
  const m=/^MAGGYK-PERCHA-(\d{3})$/.exec(c);if(!m||Number(m[1])<1||Number(m[1])>200)throw Error('Etiqueta de percha inválida');
  el('ropGuardar').elements.percha.value=Number(m[1]);ropEstado('Percha '+m[1]+' seleccionada.');
-});
+});};
 el('ropScan').onclick=()=>{limpiarRecogida();return camaraRopero('ropCam',consultarRecogida);};
 el('ropVaciarBoton').onclick=async()=>{
  if(rolActual!=='admin'||esPersonalMGK()||menu.hidden||el('roperoReal').hidden)return;
@@ -246,6 +277,7 @@ function mostrarResguardoCompacto(mostrar){
 }
 function mostrarVistaRoperoMGK(vista,detenerCamara=true){
  if(!['guardar','recoger','perchas'].includes(vista)||!el('ropTabsCompacto'))return;
+ if(guardandoRoperoMGK&&vista!==vistaRoperoMGK)return;
  if(detenerCamara)pararRopero();
  if(vista!==vistaRoperoMGK){
   limpiarRecogida();ropEstado('');

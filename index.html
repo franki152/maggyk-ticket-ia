@@ -502,6 +502,11 @@ function valesV16(items){
 }
 function pdfValesV16(tiras){
  const esc=v=>Array.from(String(v??'')).map(c=>{const n=c.charCodeAt(0);if(c==='\\'||c==='('||c===')')return '\\'+c;if(n>=32&&n<=126)return c;if(n>=160&&n<=255)return '\\'+n.toString(8).padStart(3,'0');return '?';}).join('');
+ // Helvetica-Bold widths keep long labels legible without crossing the cut line.
+ const anchos=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+ const ancho=(s,size)=>Array.from(String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'')).reduce((a,c)=>a+(anchos[c.charCodeAt(0)-32]||1000),0)*size/1000;
+ const recortar=(s,size,max)=>{s=String(s);if(ancho(s,size)<=max)return s;while(s&&ancho(s+'...',size)>max)s=s.slice(0,-1);return s.trimEnd()+'...';};
+ const dosLineas=(s,size,max)=>{if(ancho(s,size)<=max)return [s];let corte=s.length;while(corte>0&&ancho(s.slice(0,corte),size)>max)corte--;const espacio=s.lastIndexOf(' ',corte);if(espacio>corte/2)corte=espacio;return [s.slice(0,corte).trim(),recortar(s.slice(corte).trim(),size,max)];};
  const objs=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'],kids=[];
  for(let j=0;j<tiras.length;j+=6){
   let stream='1 1 1 rg 0 0 595 842 re f\n';
@@ -511,11 +516,13 @@ function pdfValesV16(tiras){
    stream+='1 1 1 rg '+x+' '+y+' '+w+' '+h+' re f\n';
    stream+=(v.copa?'0.99 0.97 0.92':'0.93 0.98 0.96')+' rg '+(x+cab)+' '+y+' '+(w-cab)+' '+h+' re f\n';
    stream+='0.35 G 0.7 w '+x+' '+y+' '+w+' '+h+' re S\n';
-   txt(x+11,y+83,Math.max(7,Math.min(19,155/(Math.max(1,v.local.length)*0.68))),v.local.slice(0,38));txt(x+11,y+70,8,'TICKETS DE CONSUMICIÓN',false);
-   const nombre='EVENTO: '+v.evento.toUpperCase();txt(x+11,y+53,Math.min(11,Math.floor(155/(Math.max(1,nombre.length)*0.68))),nombre.slice(0,52));
-   txt(x+11,y+37,10,'ENTRADA '+String(v.persona).padStart(3,'0')+'/'+String(v.total).padStart(3,'0'));
-   txt(x+11,y+22,12,v.n+' '+(v.copa?(v.n===1?'COPA':'COPAS'):(v.n===1?'CONSUMICIÓN':'CONSUMICIONES')));
-   txt(x+11,y+8,8,v.fecha+'  '+v.ref,false);
+   const marcaSize=Math.max(9,Math.min(19,155/Math.max(1,ancho(v.local,1))));
+   txt(x+11,y+83,marcaSize,recortar(v.local,marcaSize,155));txt(x+11,y+70,8,'TICKETS DE CONSUMICIÓN',false);
+   const nombre='EVENTO: '+v.evento.toUpperCase(),cabe=ancho(nombre,11)<=155,lineas=cabe?[nombre]:dosLineas(nombre,9.5,155),doble=lineas.length>1;
+   lineas.forEach((s,i)=>txt(x+11,y+(doble?58-i*12:53),cabe?11:9.5,s));
+   txt(x+11,y+(doble?33:37),10,'ENTRADA '+String(v.persona).padStart(3,'0')+'/'+String(v.total).padStart(3,'0'));
+   txt(x+11,y+(doble?19:22),doble?11:12,v.n+' '+(v.copa?(v.n===1?'COPA':'COPAS'):(v.n===1?'CONSUMICIÓN':'CONSUMICIONES')));
+   txt(x+11,y+(doble?6:8),8,v.fecha+'  '+v.ref,false);
    for(let i=0;i<v.n;i++){
     const cx=x+cab+i*cupon;stream+='0.45 G 0.6 w [3 3] 0 d '+cx+' '+y+' m '+cx+' '+(y+h)+' l S [] 0 d\n';
     txt(cx+9,y+86,10,(i+1)+'/'+v.n);txt(cx+9,y+64,v.copa?16:12,v.copa?'1 COPA':'1 CONSUMICIÓN');
@@ -570,11 +577,11 @@ let demoPagado=false;const pagoPanel=document.createElement("section");pagoPanel
 <script src="locales.js?v=200"></script>
 <script src="negocios.js?v=200"></script>
 <script src="recepcion.js?v=242"></script>
-<script src="v15.js?v=242"></script>
-<script src="mobile.js?v=210"></script>
+<script src="v15.js?v=243"></script>
+<script src="mobile.js?v=243"></script>
 <script src="compact.js?v=242"></script>
-<script src="reservas-editar.js?v=242"></script>
-<script src="envios.js?v=242"></script>
+<script src="reservas-editar.js?v=243"></script>
+<script src="envios.js?v=243"></script>
 <div id="impresion" hidden></div></body>
 </html>
 

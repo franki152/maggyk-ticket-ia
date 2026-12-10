@@ -221,24 +221,104 @@ function tarjetaAdminV15(g){
  }
  const {enviar,cobrar,imprimir,mas}=paneles;
  cobrar.append(nodoV15('p','Total '+eurosV15(g.total)+' · Recibido '+eurosV15(g.abonado),'mgk-compact-total'));
- if(Number(g.pendiente)>0){
+ // One durable attempt per account/local/reservation. A lost response keeps
+ // that exact request, including its amount and financial snapshot, locked.
+ const usuarioCobro=typeof usuarioVistaMGK==='undefined'?'':usuarioVistaMGK,localCobro=window.localActualMGK?.id;
+ const revisionCobro=typeof revisionSesionMGK==='undefined'?0:revisionSesionMGK;
+ const claveCobro=claveAlmacenV19('mgk_cobro_v243_'+usuarioCobro+'_'+g.id);
+ const cobrosPendientes=window.mgkCobrosPendientesV243||(window.mgkCobrosPendientesV243=new Map());
+ if(!cobrosPendientes.has(claveCobro))cobrosPendientes.set(claveCobro,{intento:null,enCurso:false,ultimo:''});
+ const cobro=cobrosPendientes.get(claveCobro);
+ const contextoCobro=()=>rolActual==='admin'&&!window.mgkTransicionSesion&&!window.mgkCambiandoLocal&&window.localActualMGK?.id===localCobro&&
+  (typeof usuarioVistaMGK==='undefined'?'':usuarioVistaMGK)===usuarioCobro&&(typeof revisionSesionMGK==='undefined'?0:revisionSesionMGK)===revisionCobro;
+ if(!cobro.intento){
+  try{
+   const guardado=JSON.parse(localStorage.getItem(claveCobro)||'null');
+   if(guardado?.datos?.grupo===g.id&&uuidV15(guardado.datos.solicitud))cobro.intento=guardado;
+   // Preserve interrupted payments from the previous app as well. A server
+   // acknowledgment is required before removing any of these legacy UUIDs.
+   if(!cobro.intento){
+    const prefijo=claveAlmacenV19('mgk_v15_pago_'+g.id+'_');
+    for(let i=0;i<localStorage.length;i++){
+     const key=localStorage.key(i);if(!key?.startsWith(prefijo))continue;
+     const partes=/^([0-9]+(?:\.[0-9]+)?)_(efectivo|tarjeta|transferencia|otro)$/.exec(key.slice(prefijo.length)),solicitud=localStorage.getItem(key);
+     if(partes&&uuidV15(solicitud)){cobro.intento={datos:{grupo:g.id,solicitud,importe:Number(partes[1]),metodo:partes[2],total_esperado:Number(g.total),abonado_esperado:Number(g.abonado)},claveAnterior:key};break;}
+    }
+   }
+  }catch{}
+ }
+ const estadoCobro=nodoV15('p',cobro.ultimo);estadoCobro.dataset.cobroEstado='';estadoCobro.setAttribute('role','status');estadoCobro.setAttribute('aria-live','polite');
+ a._mgkCobroClave=claveCobro;
+ const cobroVisible=()=>[...document.querySelectorAll('.mgk-reserva-detalle')].some(t=>t._mgkCobroClave===claveCobro&&t.querySelector('[data-panel="cobrar"]')&&!t.querySelector('[data-panel="cobrar"]').closest('[hidden]'));
+ if(Number(g.pendiente)>0||cobro.intento){
   const label=nodoV15('label','Importe recibido (€)'),importe=document.createElement('input');
   importe.type='number';importe.min='0.01';importe.max=String(g.pendiente);importe.step='0.01';importe.value=String(g.pendiente);label.append(importe);
   const metodo=document.createElement('select');for(const x of ['efectivo','tarjeta','transferencia','otro'])metodo.append(new Option(x,x));
   const metodoLabel=nodoV15('label','Método de pago');metodoLabel.append(metodo);
-  cobrar.append(label,metodoLabel,botonV15('Confirmar pago recibido',async()=>{
-   const n=Number(importe.value);if(!Number.isFinite(n)||n<=0||n>Number(g.pendiente)||Math.abs(n*100-Math.round(n*100))>1e-6)throw Error('Importe inválido');
-   if(!confirm('¿Confirmas que '+nombreNegocioMGK(g.evento)+' ha recibido '+eurosV15(n)+' de '+g.nombre+'? No realiza ningún cargo bancario.'))return;
-   const k='mgk_v15_pago_'+g.id+'_'+n+'_'+metodo.value;
-   const confirmado=await adminV15('pagar',{grupo:g.id,solicitud:claveV15(k),importe:n,metodo:metodo.value});borrarClaveV15(k);
-   const actualizado=await cargarGruposV15(),actualizadoG=actualizado?.find(x=>x.id===g.id)||(confirmado?.id===g.id&&Array.isArray(confirmado.entradas)?confirmado:null),resultado=el('reservaResultado');
-   if(actualizadoG){
-    if(!actualizado){const i=gruposGuardadosV15.findIndex(x=>x.id===g.id);if(i>=0)gruposGuardadosV15[i]=actualizadoG;pintarGruposV15();}
-    if(!resultado.hidden&&resultado.querySelector('[data-reserva="'+g.id+'"]'))mostrarResultadoReservaV15(actualizadoG,'Reserva actualizada');
-   }
-   await cargarAforoV15();aviso('Pago recibido registrado en la reserva.');
-  }));
- }else cobrar.append(nodoV15('p','Pago completo: puedes entregar los vales.'));
+  const resumenIntento=nodoV15('p');resumenIntento.dataset.cobroIntento='';
+  const confirmar=nodoV15('button','Confirmar pago recibido','secondary'),comprobar=nodoV15('button','Comprobar este cobro','secondary');confirmar.type=comprobar.type='button';
+  confirmar.dataset.action='confirmar-cobro';comprobar.dataset.action='comprobar-cobro';
+  const informarCobro=(texto,error=false)=>{estadoCobro.textContent=texto;estadoCobro.setAttribute('role',error?'alert':'status');};
+  function controlesCobro(){
+   if(cobro.intento){importe.value=String(cobro.intento.datos.importe);metodo.value=cobro.intento.datos.metodo;}
+   label.hidden=metodoLabel.hidden=!!cobro.intento;resumenIntento.hidden=!cobro.intento;
+   resumenIntento.textContent=cobro.intento?eurosV15(cobro.intento.datos.importe)+' · '+cobro.intento.datos.metodo:'';
+   importe.disabled=metodo.disabled=!!cobro.intento||cobro.enCurso;
+   confirmar.disabled=cobro.enCurso||(!cobro.intento&&Number(g.pendiente)<=0);comprobar.disabled=cobro.enCurso;comprobar.hidden=!cobro.intento;
+   confirmar.textContent=cobro.enCurso?'Comprobando cobro…':cobro.intento?'Reintentar este mismo cobro':'Confirmar pago recibido';
+   if(cobro.intento&&cobro.ultimo)informarCobro(cobro.ultimo);
+   else if(cobro.intento&&!estadoCobro.textContent)informarCobro('Cobro sin confirmar. Comprueba su estado.');
+  }
+  a._mgkCobroActualizar=controlesCobro;
+  function avisarControlesCobro(){for(const tarjeta of document.querySelectorAll('.mgk-reserva-detalle'))if(tarjeta._mgkCobroClave===claveCobro)tarjeta._mgkCobroActualizar?.();}
+  async function resolverCobro(accion){
+   if(cobro.enCurso||!a.isConnected)return;
+   try{
+    if(!contextoCobro())throw Error('La sesión cambió. Abre de nuevo la reserva.');
+    if(!cobro.intento){
+     if(accion!=='registrar')return;
+     const n=Number(importe.value);if(!Number.isFinite(n)||n<=0||n>Number(g.pendiente)||Math.abs(n*100-Math.round(n*100))>1e-6)throw Error('Importe inválido');
+     if(!confirm('¿Confirmas que '+nombreNegocioMGK(g.evento)+' ha recibido '+eurosV15(n)+' de '+g.nombre+'? No realiza ningún cargo bancario.'))return;
+     const intento={datos:{grupo:g.id,solicitud:crypto.randomUUID(),importe:n,metodo:metodo.value,total_esperado:Number(g.total),abonado_esperado:Number(g.abonado)}};
+     try{localStorage.setItem(claveCobro,JSON.stringify(intento));}catch{throw Error('No se pudo guardar el intento en este móvil. Habilita el almacenamiento y vuelve a intentarlo.');}
+     cobro.intento=intento;cobro.ultimo='';
+    }
+    const intento=cobro.intento,d=intento.datos;
+    // Imported legacy attempts also need their exact financial snapshot saved
+    // before contacting the server; reconstructing it after a lost response
+    // would change the payload of the same request UUID on app restart.
+    try{localStorage.setItem(claveCobro,JSON.stringify(intento));}catch{throw Error('No se pudo conservar el intento. Habilita el almacenamiento y vuelve a comprobarlo.');}
+    cobro.enCurso=true;cobro.ultimo='';aviso('');avisarControlesCobro();informarCobro(accion==='consultar'?'Comprobando cobro…':'Registrando pago…');
+    let espera,respuesta;
+    try{respuesta=await Promise.race([rpc('mgk_reserva_cobrar',{p_accion:accion,p_datos:{...d}}),new Promise((_,rechazar)=>{espera=setTimeout(()=>rechazar(Error('La comprobación está tardando demasiado.')),20000);})]);}
+    finally{clearTimeout(espera);}
+    if(!contextoCobro())return;
+    if(!respuesta||respuesta.solicitud!==d.solicitud||respuesta.grupo!==g.id||Number(respuesta.importe)!==Number(d.importe)||respuesta.metodo!==d.metodo||!['registrado','revisar','sin_confirmar'].includes(respuesta.estado))throw Error('No se recibió una confirmación válida del cobro.');
+    if(respuesta.estado==='sin_confirmar'){cobro.ultimo='Aún no consta. Reintenta este mismo cobro.';informarCobro(cobro.ultimo);return;}
+    const actual=respuesta.reserva;
+    if(!actual||!uuidV15(actual.id)||(respuesta.disponible!==false&&actual.id!==g.id)||!Array.isArray(actual.entradas)||!Number.isFinite(Number(actual.total))||!Number.isFinite(Number(actual.abonado)))throw Error('No se pudo comprobar el saldo actualizado.');
+    cobro.intento=null;cobro.ultimo=respuesta.estado==='registrado'?'Registrado: '+eurosV15(d.importe)+' · '+d.metodo+'.':respuesta.disponible===false?'Reserva no disponible. Este intento no ha añadido ningún pago.':'Saldo cambiado: no se añadió ningún pago. Revisa lo recibido.';
+    try{localStorage.removeItem(claveCobro);if(intento.claveAnterior)localStorage.removeItem(intento.claveAnterior);}catch{}
+    if(respuesta.disponible===false)gruposGuardadosV15=gruposGuardadosV15.filter(x=>x.id!==g.id);
+    else {const i=gruposGuardadosV15.findIndex(x=>x.id===g.id);if(i>=0)gruposGuardadosV15[i]=actual;}
+    // Replace the stale payment form immediately, before any auxiliary list or
+    // door refresh. A failed refresh must never turn a confirmed receipt into
+    // an apparent failure that invites a second payment.
+    for(const tarjeta of [...document.querySelectorAll('.mgk-reserva-detalle')]){
+     if(tarjeta._mgkCobroClave!==claveCobro||tarjeta.matches('.mgk-editor-reserva,.mgk-envios'))continue;
+     if(respuesta.disponible===false){tarjeta.querySelector('[data-panel="cobrar"]').replaceChildren(nodoV15('p',cobro.ultimo),nodoV15('p','Vuelve a la lista para consultar la reserva actual.'));}
+     else tarjeta.replaceWith(tarjetaAdminV15(actual));
+    }
+    aviso(cobroVisible()?'':cobro.ultimo);
+    // These reads report their own connection state; the receipt above is final.
+    if(respuesta.disponible!==false)Promise.resolve(cargarGruposV15()).catch(()=>{});
+    if(typeof cargarAforoV15==='function')Promise.resolve(cargarAforoV15()).catch(()=>{});
+   }catch(e){if(contextoCobro()){const mensaje=cobro.intento?(/incompatible|permiso|autorizada|Solo el jefe|inválidos|almacenamiento/.test(e.message||'')?e.message:'Sin confirmación. Comprueba el cobro o reintenta el mismo importe.'):(e.message||'Conexión interrumpida');cobro.ultimo=mensaje;informarCobro(mensaje,true);if(!cobroVisible())aviso(mensaje);}}
+   finally{cobro.enCurso=false;if(contextoCobro())avisarControlesCobro();}
+  }
+  confirmar.onclick=()=>resolverCobro('registrar');comprobar.onclick=()=>resolverCobro('consultar');
+  cobrar.append(label,metodoLabel,resumenIntento,confirmar,comprobar,estadoCobro);controlesCobro();
+ }else cobrar.append(nodoV15('p','Pago completo: puedes entregar los vales.'),estadoCobro);
  const u=linkV15('grupo',g.token);
  const responsable=g.entradas.find(t=>t.responsable&&!t.anulada);
  if(responsable){enviar.append(nodoV15('p',(Number(g.seguimiento_version)>=240?'Entrada 001 · Responsable incluido · ':'Responsable incluido · ')+tipoV15(responsable),'mgk-pago-completo'));}
@@ -319,6 +399,48 @@ const rosaAnteriorV15=el('recuperarRosa').onclick;
 el('recuperarRosa').onclick=async()=>{await rosaAnteriorV15();fg.hidden=true;el('v15Reservas').hidden=true;};
 // Puerta: detección automática y resumen por reserva.
 let ultimoAccesoMGK=null,seqPuertaMGK=0,paginaPuertaV15=0,resumenPuertaV15=[];
+let turnoCamaraPuertaMGK=0,abriendoCamaraPuertaMGK=false,parandoCamaraPuertaMGK=null;
+function contextoPuertaMGK(){
+ const revision=revisionSesionMGK,usuario=usuarioVistaMGK,local=window.localActualMGK?.id,rol=rolActual;
+ return ()=>!window.mgkTransicionSesion&&!window.mgkCambiandoLocal&&!menu.hidden&&revision===revisionSesionMGK&&usuario===usuarioVistaMGK&&local===window.localActualMGK?.id&&rol===rolActual&&['admin','portero'].includes(rolActual);
+}
+function controlesPuertaMGK(){
+ const bloqueado=ocupado||!!lector||abriendoCamaraPuertaMGK||!!parandoCamaraPuertaMGK||!!window.mgkTransicionSesion||!!window.mgkCambiandoLocal;
+ el('camara').disabled=bloqueado;
+ for(const control of el('validar').querySelectorAll('input,button'))control.disabled=bloqueado;
+}
+const detenerPuertaAnteriorMGK=detener;
+detener=async function(){
+ ++turnoCamaraPuertaMGK;
+ if(parandoCamaraPuertaMGK)return parandoCamaraPuertaMGK;
+ const parada=detenerPuertaAnteriorMGK();parandoCamaraPuertaMGK=parada;controlesPuertaMGK();
+ try{await parada;}finally{if(parandoCamaraPuertaMGK===parada)parandoCamaraPuertaMGK=null;controlesPuertaMGK();}
+};
+el('parar').onclick=detener;
+el('camara').onclick=async()=>{
+ if(ocupado||lector||abriendoCamaraPuertaMGK||parandoCamaraPuertaMGK||el('puerta').hidden)return;
+ const vigente=contextoPuertaMGK();if(!vigente())return;
+ const turno=++turnoCamaraPuertaMGK;let camara=null,lecturaTomada=false;
+ abriendoCamaraPuertaMGK=true;controlesPuertaMGK();
+ el('v15Puerta').replaceChildren();el('v15Puerta').dataset.state='esperando';aviso('');
+ try{
+  camara=new Html5Qrcode('lector');lector=camara;
+  await camara.start({facingMode:'environment'},{fps:8,qrbox:220},async codigo=>{
+   // Reclama la primera lectura antes de esperar a la cámara o a la red.
+   if(lecturaTomada||turno!==turnoCamaraPuertaMGK||!vigente()||el('puerta').hidden||ocupado)return;
+   lecturaTomada=true;el('codigo').value=codigo;
+   const validacion=validar(codigo);
+   await detener();await validacion;
+  },()=>{});
+  if(turno!==turnoCamaraPuertaMGK||!vigente()||el('puerta').hidden){
+   try{await camara.stop();camara.clear();}catch{}
+   if(lector===camara)lector=null;
+  }else el('parar').hidden=false;
+ }catch(e){
+  if(lector===camara)lector=null;
+  if(vigente()&&turno===turnoCamaraPuertaMGK){el('parar').hidden=true;aviso('No se pudo abrir la cámara. Introduce el código manualmente.');}
+ }finally{abriendoCamaraPuertaMGK=false;controlesPuertaMGK();}
+};
 const claveOcultasMGK='mgk_puerta_completadas_v1';
 let ocultasMGK={};try{ocultasMGK=JSON.parse(localStorage.getItem(claveOcultasMGK)||'{}')||{};}catch{}
 function guardarOcultasMGK(){try{localStorage.setItem(claveOcultasMGK,JSON.stringify(ocultasMGK));}catch{}}
@@ -349,22 +471,25 @@ function pintarAforoV15(){
 }
 async function cargarAforoV15(){
  const v=el('v15Aforo'),lista=el('puertaReservasMGK');if(!v||!lista||!['admin','portero'].includes(rolActual)||el('puerta').hidden)return;
- const seq=++seqPuertaMGK;
+ const seq=++seqPuertaMGK,vigente=contextoPuertaMGK();
  try{
-  const datos=await rpc('mgk_puerta_reservas');if(seq!==seqPuertaMGK)return;
+  const datos=await rpc('mgk_puerta_reservas');if(seq!==seqPuertaMGK||!vigente()||el('puerta').hidden)return;
   if(!Array.isArray(datos))throw Error('Resumen no disponible');
   v.textContent='Cada QR cuenta una entrada. El pago se revisa aparte.';
   resumenPuertaV15=datos;pintarAforoV15();
- }catch(e){if(seq===seqPuertaMGK)v.textContent='No se pudo actualizar el resumen. Escanea con conexión.';}
+ }catch(e){if(seq===seqPuertaMGK&&vigente()&&!el('puerta').hidden)v.textContent='No se pudo actualizar el resumen. Escanea con conexión.';}
 }
 validar=async function(c){
  if(ocupado)return;const box=el('v15Puerta');box.classList.add('mgk-compact-puerta-resultado');box.replaceChildren();box.dataset.state='error';
  c=String(c||'').trim();if(!uuidV15(c)){box.append(nodoV15('h2','QR NO VÁLIDO'));return;}
- if(!['admin','portero'].includes(rolActual))throw Error('Sesión no autorizada');
- ocupado=true;
+ const vigente=contextoPuertaMGK();if(!vigente())throw Error('Sesión no autorizada');
+ ocupado=true;++seqPuertaMGK;controlesPuertaMGK();box.dataset.state='validando';box.setAttribute('aria-busy','true');box.append(nodoV15('h2','VALIDANDO QR…','mgk-compact-acceso-estado'));aviso('');
+ let actualizar=false;
  try{
   const r=await rpc('mgk_validar_auto',{p_codigo:c,p_accion:'entrada'});
+  if(!vigente())return;
   if(!r||!r.estado)throw Error('No se pudo confirmar el acceso.');
+  box.replaceChildren();
   box.dataset.state=r.estado==='VALIDA'?'VALIDA':r.estado==='PENDIENTE_PAGO'?'PENDIENTE_PAGO':'error';
   const mensajes={VALIDA:'ACCESO AUTORIZADO · DEJAR PASAR',PENDIENTE_PAGO:'NO DEJAR PASAR · PAGO PENDIENTE',DUPLICADA:'NO DEJAR PASAR · QR YA UTILIZADO',EVENTO_INACTIVO:'NO DEJAR PASAR · EVENTO DESACTIVADO',FUERA_HORARIO:'NO DEJAR PASAR · FUERA DE HORARIO',NO_EXISTE:'QR NO VÁLIDO',ANULADA:'ENTRADA ANULADA'};
   if(r.evento){
@@ -381,9 +506,11 @@ validar=async function(c){
   }
   if(r.estado==='PENDIENTE_PAGO')box.append(nodoV15('h3','Faltan '+eurosV15(r.pendiente)));
   if(r.estado==='VALIDA'){box.append(nodoV15('p',numeroEntradaMGK(r)?tituloEntradaMGK(r,{nombre:r.reserva}):r.responsable?'RESPONSABLE DEL EVENTO · '+(r.reserva||r.cliente):r.cliente||'','mgk-compact-acceso-cliente'));const pago=nodoV15('h3',r.pendiente==null?'Pago sin confirmar · NO ENTREGAR VALES':Number(r.pendiente)>0?'Pendiente '+eurosV15(r.pendiente)+' · NO ENTREGAR VALES':'PAGO COMPLETO · ENTREGAR VALES');pago.className=Number(r.pendiente)>0||r.pendiente==null?'mgk-pago-pendiente':'mgk-pago-completo';box.append(pago);}
-  el('codigo').value='';aviso('');await cargarAforoV15();
- }catch(e){box.append(nodoV15('h2','NO SE HA VALIDADO'),nodoV15('p','No autorices el acceso. Comprueba la conexión.'));aviso(e.message||'Error de conexión');}
- finally{ocupado=false;}
+  el('codigo').value='';aviso('');actualizar=true;
+ }catch(e){if(vigente()){box.dataset.state='error';box.replaceChildren(nodoV15('h2','ACCESO SIN CONFIRMAR'),nodoV15('p','Comprueba la conexión y revisa la entrada antes de dejar pasar.'));aviso(e.message||'Error de conexión');}}
+ finally{ocupado=false;box.removeAttribute('aria-busy');controlesPuertaMGK();}
+ // El resumen no bloquea la siguiente entrada: el resultado anterior ya está confirmado.
+ if(actualizar&&vigente())void cargarAforoV15();
 };
 function publicPanelV15(titulo){
  login.hidden=true;menu.hidden=true;const panel=nodoV15('main',undefined,'panel');panel.append(nodoV15('h2',titulo));document.body.insertBefore(panel,document.querySelector('footer'));return panel;
