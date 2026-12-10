@@ -24,7 +24,7 @@ function borrarClaveV15(k){try{localStorage.removeItem(k);}catch{}}
 // Los QR de acceso se comparten digitalmente. Solo se imprimen vales de bebida.
 function imprimirConsumosV15(g,modo){
  if(rolActual!=='admin')throw Error('Solo administración');
- const items=g.entradas.filter(t=>!t.anulada && [2,3].includes(Number(t.consumiciones))).map(t=>({t,tipo:tipoV15(t),evento:g.evento}));
+ const items=g.entradas.filter(t=>!t.anulada && [2,3].includes(Number(t.consumiciones))).map((t,i)=>({t,tipo:tipoV15(t),evento:g.evento,reserva:g.nombre,persona:i+1,total:g.entradas.filter(x=>!x.anulada).length}));
  if(!items.length)throw Error('No hay consumiciones para imprimir.');
  const anterior=lote;lote=items;
  try{el('imprimirGrupo').onclick(modo);}finally{lote=anterior;}
@@ -44,7 +44,7 @@ async function cargarGruposV15(){
 }
 function tarjetaAdminV15(g){
  const a=nodoV15('article',undefined,'v15-card');a.dataset.reserva=g.id;
- a.append(nodoV15('h3',g.nombre),nodoV15('p',g.evento?.fecha?new Date(g.evento.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'full'}):''),nodoV15('p',g.entradas.length+' entradas · '+g.entradas.filter(t=>t.envio==='confirmado').length+' marcadas como repartidas · '+g.entradas.filter(t=>t.utilizada).length+' accesos registrados'),nodoV15('p','Total '+eurosV15(g.total)+' · Recibido '+eurosV15(g.abonado)),nodoV15('h3',Number(g.pendiente)>0?'PENDIENTE '+eurosV15(g.pendiente)+' · acceso bloqueado':'PAGO COMPLETO · acceso habilitado'));
+ a.append(nodoV15('h3',g.nombre),nodoV15('p',g.evento?.fecha?new Date(g.evento.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'full'}):''),nodoV15('p',g.entradas.length+' entradas · '+g.entradas.filter(t=>t.envio==='confirmado').length+' marcadas como repartidas · '+g.entradas.filter(t=>t.utilizada).length+' accesos registrados'),nodoV15('p','Total '+eurosV15(g.total)+' · Recibido '+eurosV15(g.abonado)),nodoV15('h3',Number(g.pendiente)>0?'PENDIENTE '+eurosV15(g.pendiente)+' · acceso permitido · NO ENTREGAR VALES':'PAGO COMPLETO · ENTREGAR VALES'));
  if(Number(g.pendiente)>0){
   const label=nodoV15('label','Importe recibido (€)'),importe=document.createElement('input');
   importe.type='number';importe.min='0.01';importe.max=String(g.pendiente);importe.step='0.01';importe.value=String(g.pendiente);label.append(importe);
@@ -55,7 +55,7 @@ function tarjetaAdminV15(g){
    if(!confirm('¿Confirmas que MAGGYK ha recibido '+eurosV15(n)+' de '+g.nombre+'? No realiza ningún cargo bancario.'))return;
    const k='mgk_v15_pago_'+g.id+'_'+n+'_'+metodo.value;
    await adminV15('pagar',{grupo:g.id,solicitud:claveV15(k),importe:n,metodo:metodo.value});borrarClaveV15(k);
-   await cargarGruposV15();await cargarAforoV15();aviso('Pago recibido registrado en la reserva.');
+   const actualizado=await adminV15('listar_todas',{});const actualizadoG=actualizado.find(x=>x.id===g.id);const resultado=el('reservaResultado');if(actualizadoG&&resultado?.querySelector('[data-reserva="'+g.id+'"]'))resultado.replaceChildren(nodoV15('h3','Reserva actualizada'),tarjetaAdminV15(actualizadoG));await cargarGruposV15();await cargarAforoV15();aviso('Pago recibido registrado en la reserva.');
   }));
  }
  const u=linkV15('grupo',g.token);
@@ -71,7 +71,7 @@ function tarjetaAdminV15(g){
  }
  const validas=g.entradas.filter(t=>!t.anulada);
  const copas=validas.filter(t=>Number(t.consumiciones)===3).length*3,bebidas=validas.filter(t=>Number(t.consumiciones)===2).length*2;
- a.append(nodoV15('p',copas+' vales de copa · '+bebidas+' vales de cerveza, tinto de verano o refresco · Total '+(copas+bebidas)+' vales'));
+ a.append(nodoV15('p',Number(g.pendiente)>0?'Puedes imprimir y preparar los vales, pero NO entregarlos hasta cobrar todo.':'Pago completo: puedes entregar los vales.'),nodoV15('p',copas+' vales de copa · '+bebidas+' vales de cerveza, tinto de verano o refresco · Total '+(copas+bebidas)+' vales'));
  a.append(botonV15('Imprimir consumiciones (sin QR)',async()=>imprimirConsumosV15(g,'imprimir')),
  botonV15('Guardar consumiciones en PDF',async()=>imprimirConsumosV15(g,'pdf')));
  const eliminar=botonV15('Eliminar reserva',async()=>{
@@ -139,7 +139,7 @@ async function cargarAforoV15(){
    const completo=Number(r.accesos)>=Number(r.total)&&Number(r.total)>0;
    if(ocultasMGK[r.id]&&completo){ocultas++;continue;}
    const a=nodoV15('article',undefined,'mgk-reserva-puerta');a.dataset.completa=String(completo);
-   a.append(nodoV15('h3',r.reserva),nodoV15('strong',r.accesos+' / '+r.total+' personas'),nodoV15('p',completo?'COMPLETA · Todos han entrado':'PENDIENTES: '+Math.max(0,r.total-r.accesos)));
+   a.append(nodoV15('h3',r.reserva),nodoV15('strong',r.accesos+' / '+r.total+' personas'),nodoV15('p',completo?'COMPLETA · Todos han entrado':'PENDIENTES: '+Math.max(0,r.total-r.accesos)));const pago=nodoV15('p',r.pendiente==null?'Pago sin confirmar · NO ENTREGAR VALES':Number(r.pendiente)>0?'Pendiente '+eurosV15(r.pendiente)+' · NO ENTREGAR VALES':'PAGO COMPLETO · ENTREGAR VALES');pago.className=Number(r.pendiente)>0||r.pendiente==null?'mgk-pago-pendiente':'mgk-pago-completo';a.append(pago);
    if(completo){const btn=botonV15('Retirar de puerta',async()=>{if(!confirm('¿Retirar esta reserva completa de la lista de este móvil? No se borrarán los accesos ni los pagos.'))return;ocultasMGK[r.id]=true;guardarOcultasMGK();await cargarAforoV15();});a.append(btn);}
    lista.append(a);
   }
@@ -165,7 +165,7 @@ validar=async function(c){
    contador.append(nodoV15('strong',r.accesos_reserva+' / '+r.total_reserva),nodoV15('p',completo?'RESERVA COMPLETA · Todos han entrado':'Faltan '+r.faltan_reserva+' personas'));box.append(contador);
   }
   if(r.estado==='PENDIENTE_PAGO')box.append(nodoV15('h3','Faltan '+eurosV15(r.pendiente)));
-  if(r.estado==='VALIDA')box.append(nodoV15('p',r.cliente||''),nodoV15('p','Consumiciones: '+(r.restantes??'—')));
+  if(r.estado==='VALIDA'){box.append(nodoV15('p',r.cliente||''));const pago=nodoV15('h3',r.pendiente==null?'Pago sin confirmar · NO ENTREGAR VALES':Number(r.pendiente)>0?'Pendiente '+eurosV15(r.pendiente)+' · NO ENTREGAR VALES':'PAGO COMPLETO · ENTREGAR VALES');pago.className=Number(r.pendiente)>0||r.pendiente==null?'mgk-pago-pendiente':'mgk-pago-completo';box.append(pago);}
   el('codigo').value='';aviso('');await cargarAforoV15();
  }catch(e){box.append(nodoV15('h2','NO SE HA VALIDADO'),nodoV15('p','No autorices el acceso. Comprueba la conexión.'));aviso(e.message||'Error de conexión');}
  finally{ocupado=false;}
@@ -198,7 +198,7 @@ async function abrirPublicoV15(tipo,token){
    if(!datos)throw Error('Entrada no disponible');
    status.textContent='';contenido.replaceChildren();
    if(tipo==='entrada'){
-    contenido.append(nodoV15('h3',datos.cliente),nodoV15('p',tipoV15(datos)),nodoV15('h3',datos.utilizada?'QR YA UTILIZADO':datos.pagada?'PAGO COMPLETO':'PAGO PENDIENTE · acceso bloqueado'));
+    contenido.append(nodoV15('h3',datos.cliente),nodoV15('p',tipoV15(datos)),nodoV15('h3',datos.utilizada?'QR YA UTILIZADO':datos.pagada?'PAGO COMPLETO':'ACCESO PERMITIDO · Consumiciones pendientes de pago'));
     if(datos.utilizada){contenido.append(nodoV15('p','Esta entrada ya se ha utilizado y no permite otro acceso.'));return;}
     dibujarEntrada(datos,datos.evento,tipoV15(datos));
     const img=document.createElement('img');img.src=el('qr').toDataURL();img.style.width='100%';img.alt='Entrada digital MAGGYK con código QR';contenido.append(img);
