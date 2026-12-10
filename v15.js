@@ -311,11 +311,12 @@ async function abrirPublicoV15(tipo,token){
    if(!datos)throw Error('Entrada no disponible');
    status.textContent='';contenido.replaceChildren();
    if(tipo==='entrada'){
-    contenido.append(nodoV15('h3',datos.responsable?'RESPONSABLE DEL EVENTO · '+datos.evento.nombre:datos.cliente),nodoV15('p',tipoV15(datos)),nodoV15('h3',datos.utilizada?'QR YA UTILIZADO':datos.pagada?'PAGO COMPLETO':'ACCESO PERMITIDO · Consumiciones pendientes de pago'));
+    panel.classList.add('mgk-entrada-individual');
+    contenido.append(nodoV15('h3',datos.responsable?'RESPONSABLE DEL EVENTO · '+datos.evento.nombre:datos.cliente),nodoV15('p',tipoV15(datos)),nodoV15('h3',datos.utilizada?'QR YA UTILIZADO':'ACCESO PERMITIDO'));
     if(datos.utilizada){contenido.append(nodoV15('p','Esta entrada ya se ha utilizado y no permite otro acceso.'));return;}
     dibujarEntrada(datos,datos.evento,tipoV15(datos));
     const img=document.createElement('img');img.src=el('qr').toDataURL();img.style.width='100%';img.alt='Entrada digital MAGGYK con código QR';contenido.append(img);
-    const descargar=nodoV15('a','Guardar entrada QR');descargar.href=img.src;descargar.download='MAGGYK-'+datos.codigo+'.png';contenido.append(descargar,nodoV15('p','Presenta este QR en puerta. Solo permite un acceso válido.'));
+    const descargar=nodoV15('a','↓ Guardar entrada QR','mgk-guardar-entrada');descargar.href=img.src;descargar.download='MAGGYK-'+datos.codigo+'.png';contenido.append(descargar,nodoV15('p','Presenta este QR en puerta. Solo permite un acceso válido.'));
     return;
    }
    panel.classList.add('mgk-compact-publico-grupo');
