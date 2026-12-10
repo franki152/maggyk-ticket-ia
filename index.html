@@ -380,8 +380,8 @@ function pdfValesV16(tiras){
    txt(x+11,y+8,8,v.fecha+'  '+v.ref,false);
    for(let i=0;i<v.n;i++){
     const cx=x+cab+i*cupon;stream+='0.45 G 0.6 w [3 3] 0 d '+cx+' '+y+' m '+cx+' '+(y+h)+' l S [] 0 d\n';
-    txt(cx+9,y+86,10,(i+1)+'/'+v.n);txt(cx+9,y+64,15,v.copa?'1 COPA':'1 CONSUMICIÓN');
-    if(!v.copa){txt(cx+9,y+47,9,'CERVEZA / TINTO');txt(cx+9,y+35,9,'O REFRESCO');}
+    txt(cx+9,y+86,10,(i+1)+'/'+v.n);txt(cx+9,y+64,v.copa?16:12,v.copa?'1 COPA':'1 CONSUMICIÓN');
+    if(!v.copa){txt(cx+9,y+47,9,'CERVEZA / TINTO');txt(cx+9,y+35,8.5,'DE VERANO / REFRESCO');}
     txt(cx+9,y+20,8,v.ref,false);txt(cx+9,y+8,8,'Entregar en barra',false);
    }
   }
