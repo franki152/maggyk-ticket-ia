@@ -32,7 +32,8 @@ function setup(hash='',role='admin',perfil,fixture={}){
   }else if(n==='mgk_v15_reparto'){
    if(p.p_accion==='asignar'){entrada.envio='preparado';entrada.invitado=p.p_datos.nombre;entrada.telefono=p.p_datos.telefono;}
    if(p.p_accion==='confirmar')entrada.envio='confirmado';
-   if(p.p_accion==='repartir_una_vez'){
+   if(p.p_accion==='mi_entrada'){const t=fixture.publicGroup?.entradas.find(x=>x.responsable);data={invitacion:t?.invitacion,utilizada:t?.utilizada};}
+   else if(p.p_accion==='repartir_una_vez'){
     const target=fixture.publicGroup?.entradas.find(t=>t.id===p.p_datos.entrada)||entrada;
     if(target.envio==='confirmado')return {data:null,error:{message:'Esta entrada ya está repartida y bloqueada'}};
     target.envio='confirmado';data={invitacion:target.invitacion,cliente:target.cliente,bloqueada:true};
@@ -426,6 +427,14 @@ function setup(hash='',role='admin',perfil,fixture={}){
  shares.window.close();
  console.log('OK: rango de impresión conserva cantidades y el reparto único sigue bloqueado al paginar');
 
+ const responsableFixture={publicGroup:{...grupo,entradas:Array.from({length:30},(_,i)=>({...entrada,id:uid(3000+i),invitacion:uid(4000+i),cliente:'Eva '+i,responsable:i===0,envio:'pendiente',utilizada:false}))}};
+ const responsablePage=setup('#grupo='+G,'admin',null,responsableFixture);await delay();const rp=responsablePage.window.document.querySelector('main.panel');
+ assert.match(rp.textContent,/Tu entrada · RESPONSABLE/);assert.match(rp.textContent,/29 entradas para repartir/);assert.equal(rp.querySelectorAll('.mgk-compact-compartir').length,2);
+ assert.ok([...rp.querySelectorAll('button')].some(b=>b.textContent==='Ver mi QR'));
+ assert.equal(rp.querySelector('[data-entrada="'+uid(3000)+'"]'),null);
+ responsablePage.window.close();
+ assert.equal(ultimaReserva.responsable_tipo,'copas');
+ console.log('OK: entrada propia separada y 29 invitados repartibles');
  console.log('OK: formulario simple de reserva y QR individuales desde el enlace compartido');
  console.log('OK: instalación, modo personal y flujo ropero (interfaz con API simulada)');
  console.log('OK: interfaz DOM de administración, puerta, reparto y tarjeta QR (API y canvas de prueba)');
