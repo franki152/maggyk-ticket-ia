@@ -33,7 +33,7 @@ function setup(hash='',role='admin',perfil){
     if(entrada.envio==='confirmado')return {data:null,error:{message:'Esta entrada ya está repartida y bloqueada'}};
     entrada.envio='confirmado';data={invitacion:T,cliente:entrada.cliente,bloqueada:true};
    }else data={...grupo,entradas:grupo.entradas.map(({invitacion,...t})=>({...t}))};
-  }else data=n==='mgk_rol'?role:n==='mgk_eventos_puerta'?[{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'}]:n==='mgk_v15_aforo'?{aforo:50,emitidas:2,accesos:0}:n==='mgk_puerta_reservas'?[{id:G,evento_id:E,reserva:'Prueba',evento:'Evento aislado',total:30,accesos:puertaCompleta?30:0}]:n==='mgk_validar_auto'?{estado:grupo.pendiente?'PENDIENTE_PAGO':'VALIDA',cliente:'Prueba',evento:'Evento aislado',reserva:'Prueba',pendiente:grupo.pendiente,total_reserva:30,accesos_reserva:puertaCompleta?30:0,faltan_reserva:puertaCompleta?0:30}:n==='mgk_v15_ticket'?{...entrada,codigo:I,evento:grupo.evento}:null;
+  }else data=n==='mgk_rol'?role:n==='mgk_eventos_puerta'?[{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'}]:n==='mgk_v15_aforo'?{aforo:50,emitidas:2,accesos:0}:n==='mgk_puerta_reservas'?[{id:G,evento_id:E,reserva:'Prueba',evento:'Evento aislado',total:30,accesos:puertaCompleta?30:0,pendiente:grupo.pendiente}]:n==='mgk_validar_auto'?{estado:'VALIDA',cliente:'Prueba',evento:'Evento aislado',reserva:'Prueba',pendiente:grupo.pendiente,total_reserva:30,accesos_reserva:puertaCompleta?30:0,faltan_reserva:puertaCompleta?0:30}:n==='mgk_v15_ticket'?{...entrada,codigo:I,evento:grupo.evento}:null;
   return {data,error:null};
  }} )};
  w.eval(inline+'\n'+js+'\n'+mobile);
@@ -77,7 +77,7 @@ function setup(hash='',role='admin',perfil){
  doc.querySelector('#modoPuerta').click();
  doc.querySelector('#codigo').value=I;
  doc.querySelector('#validar').dispatchEvent(new w.Event('submit',{cancelable:true}));await delay();
- assert.match(doc.querySelector('#v15Puerta').textContent,/NO DEJAR PASAR/);
+ assert.match(doc.querySelector('#v15Puerta').textContent,/ACCESO AUTORIZADO/);assert.match(doc.querySelector('#v15Puerta').textContent,/NO ENTREGAR VALES/);
  assert.match(doc.querySelector('#v15Puerta').textContent,/Prueba/);
  assert.match(doc.querySelector('#v15Puerta').textContent,/0 \/ 30/);
  puertaCompleta=true;await w.cargarAforoV15();
@@ -117,7 +117,7 @@ function setup(hash='',role='admin',perfil){
  otroMovil.window.close();
  d2.window.close();
  const d3=setup('#entrada='+T);await delay();
- assert.match(d3.window.document.querySelector('main.panel').textContent,/PAGO PENDIENTE/);
+ assert.match(d3.window.document.querySelector('main.panel').textContent,/ACCESO PERMITIDO/);
  assert.ok(d3.window.document.querySelector('main.panel img'));
  d3.window.close();
  const adminStaff=setup('?configurar=personal','admin');await delay();assert.equal(adminStaff.window.document.querySelector('#menu').hidden,true);adminStaff.window.close();
@@ -243,7 +243,7 @@ function setup(hash='',role='admin',perfil){
  const ejemplo=adminVales.window.valesV16([{t:{id:I,cliente:'Eva 001',consumiciones:3},evento:grupo.evento},{t:{id:T,cliente:'Eva 002',consumiciones:2},evento:grupo.evento}]);
  assert.equal(ejemplo.length,5);assert.equal(ejemplo.filter(x=>x.copa).length,3);
  const pdfClaro=adminVales.window.pdfValesV16(Array.from({length:70},(_,i)=>ejemplo[i%5]));
- assert.match(pdfClaro,/\/Type \/Pages \/Count 9 /);assert.ok(pdfClaro.includes('1 COPA'));assert.ok(pdfClaro.includes('1 CONSUMICION'));assert.ok(pdfClaro.includes('1 1 1 rg'));assert.ok(!pdfClaro.includes('/Subtype /Image'));
+ assert.match(pdfClaro,/\/Type \/Pages \/Count 9 /);assert.ok(pdfClaro.includes('1 COPA'));assert.ok(pdfClaro.includes('1 CONSUMICI'));assert.ok(pdfClaro.includes('EVENTO:'));assert.ok(pdfClaro.includes('PERSONA 01/02'));assert.ok(pdfClaro.includes('1 1 1 rg'));assert.ok(!pdfClaro.includes('/Subtype /Image'));
  assert.equal(pdfClaro.slice(Number(pdfClaro.match(/startxref\n(\d+)/)[1]),Number(pdfClaro.match(/startxref\n(\d+)/)[1])+4),'xref');
  assert.match(vd.querySelector('#impresion').textContent,/TINTO DE VERANO/);
  assert.ok([...vd.querySelectorAll('#v15Reservas button')].some(b=>b.textContent==='Guardar consumiciones en PDF'));
