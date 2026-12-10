@@ -103,7 +103,12 @@ function tarjetaAdminV15(g){
  const cabecera=nodoV15('div',undefined,'mgk-compact-detalle-cabecera');
  cabecera.append(nodoV15('h3',g.nombre),nodoV15('p',g.evento?.fecha?new Date(g.evento.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'medium'}):''),nodoV15('p',g.entradas.length+' entradas · '+g.entradas.filter(t=>t.envio==='confirmado').length+' repartidas · '+g.entradas.filter(t=>t.utilizada).length+' accesos registrados'));
  const saldo=nodoV15('p',Number(g.pendiente)>0?'PENDIENTE '+eurosV15(g.pendiente)+' · acceso permitido · NO ENTREGAR VALES':'PAGO COMPLETO · ENTREGAR VALES',Number(g.pendiente)>0?'mgk-pago-pendiente':'mgk-pago-completo');
- a.append(volver,cabecera,saldo);
+ const accionesCabecera=nodoV15('div',undefined,'mgk-reserva-acciones-cabecera');
+ const modificar=botonV15('Modificar',async()=>{
+  if(typeof window.abrirEditorReservaMGK!=='function')throw Error('Actualiza la aplicación para modificar reservas.');
+  await window.abrirEditorReservaMGK(g,a);
+ },'secondary mgk-modificar-reserva');modificar.dataset.action='modificar-reserva';modificar.setAttribute('aria-label','Modificar reserva '+g.nombre);
+ accionesCabecera.append(volver,modificar);a.append(accionesCabecera,cabecera,saldo);
  const tabs=nodoV15('div',undefined,'mgk-compact-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Opciones de la reserva');a.append(tabs);
  const paneles={},botones={},identificador='mgk-reserva-tab-'+(++detalleNumeroV15);
  function seleccionar(clave,enfocar=false){
@@ -126,7 +131,7 @@ function tarjetaAdminV15(g){
   const metodoLabel=nodoV15('label','Método de pago');metodoLabel.append(metodo);
   cobrar.append(label,metodoLabel,botonV15('Confirmar pago recibido',async()=>{
    const n=Number(importe.value);if(!Number.isFinite(n)||n<=0||n>Number(g.pendiente)||Math.abs(n*100-Math.round(n*100))>1e-6)throw Error('Importe inválido');
-   if(!confirm('¿Confirmas que MAGGYK ha recibido '+eurosV15(n)+' de '+g.nombre+'? No realiza ningún cargo bancario.'))return;
+   if(!confirm('¿Confirmas que '+nombreNegocioMGK(g.evento)+' ha recibido '+eurosV15(n)+' de '+g.nombre+'? No realiza ningún cargo bancario.'))return;
    const k='mgk_v15_pago_'+g.id+'_'+n+'_'+metodo.value;
    const confirmado=await adminV15('pagar',{grupo:g.id,solicitud:claveV15(k),importe:n,metodo:metodo.value});borrarClaveV15(k);
    const actualizado=await cargarGruposV15(),actualizadoG=actualizado?.find(x=>x.id===g.id)||(confirmado?.id===g.id&&Array.isArray(confirmado.entradas)?confirmado:null),resultado=el('reservaResultado');
@@ -143,9 +148,9 @@ function tarjetaAdminV15(g){
  else {const posibles=g.entradas.filter(t=>!t.anulada&&!t.utilizada&&t.envio==='pendiente');if(posibles.length){const l=nodoV15('label','Identificar responsable (reserva existente)'),sel=document.createElement('select');for(const t of posibles)sel.append(new Option(t.cliente+' · '+tipoV15(t),t.id));l.append(sel);mas.append(l,botonV15('Asignar entrada al responsable',async()=>{if(!confirm('¿Reservar esta entrada para '+g.nombre+'? No cambia el total ni el precio.'))return;const x=await adminV15('asignar_responsable',{grupo:g.id,entrada:sel.value});mostrarResultadoReservaV15(x,'Responsable identificado');await cargarGruposV15();}));}}
 
  enviar.append(nodoV15('p','Envía este enlace únicamente al responsable de la reserva. Contiene todas las entradas individuales.'));
- const aWA=whatsappV15('MAGGYK · '+g.nombre+'\nReparte las entradas individualmente desde tu enlace privado:\n'+u);aWA.textContent='Enviar las '+g.entradas.length+' entradas por WhatsApp';enviar.append(aWA);
+ const aWA=whatsappV15(nombreNegocioMGK(g.evento)+' · '+g.nombre+'\nReparte las entradas individualmente desde tu enlace privado:\n'+u);aWA.textContent='Enviar las '+g.entradas.length+' entradas por WhatsApp';enviar.append(aWA);
  const igEstado=nodoV15('div');igEstado.setAttribute('role','status');
- enviar.append(botonV15('Enviar las '+g.entradas.length+' entradas por Instagram',async()=>{try{await copiarInstagramV16('MAGGYK · '+g.nombre+'\nTus '+g.entradas.length+' entradas. Reparte una entrada distinta a cada amigo:\n'+u);enlaceInstagramV16(igEstado);}catch(e){igEstado.textContent=e.message;}},'instagram-mgk'),igEstado);
+ enviar.append(botonV15('Enviar las '+g.entradas.length+' entradas por Instagram',async()=>{try{await copiarInstagramV16(nombreNegocioMGK(g.evento)+' · '+g.nombre+'\nTus '+g.entradas.length+' entradas. Reparte una entrada distinta a cada amigo:\n'+u);enlaceInstagramV16(igEstado);}catch(e){igEstado.textContent=e.message;}},'instagram-mgk'),igEstado);
  const ver=nodoV15('a','Ver las '+g.entradas.length+' entradas QR','mgk-compact-enlace');ver.href=u;ver.target='_blank';ver.rel='noopener noreferrer';enviar.append(ver);
  const recuperables=g.entradas.filter(t=>!t.responsable&&t.envio==='confirmado'&&!t.anulada&&!t.utilizada&&uuidV15(t.invitacion));
  if(recuperables.length){
@@ -285,11 +290,11 @@ function publicPanelV15(titulo){
 }
 // Reparto sin registro ni datos del invitado: cada enlace abre una sola entrada.
 function compartirEntradaV15(url,nombre,estado){
- const texto='MAGGYK · '+nombre+'\nTu entrada individual. Presenta el QR en puerta.';
+ const texto=nombreNegocioMGK()+' · '+nombre+'\nTu entrada individual. Presenta el QR en puerta.';
  const wa=whatsappV15(texto+'\n'+url);wa.textContent='Enviar por WhatsApp';
  const compartir=botonV15('Compartir',async()=>{
   try{
-   if(navigator.share){await navigator.share({title:'MAGGYK · Entrada digital',text:texto,url});estado.textContent='Entrada compartida. No envíes este mismo QR a otra persona.';}
+   if(navigator.share){await navigator.share({title:nombreNegocioMGK()+' · Entrada digital',text:texto,url});estado.textContent='Entrada compartida. No envíes este mismo QR a otra persona.';}
    else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);estado.textContent='Enlace copiado. Pégalo en el chat de tu amigo.';}
    else{estado.textContent='Copia este enlace: '+url;}
   }catch(e){if(e.name!=='AbortError')estado.textContent='Utiliza Enviar por WhatsApp o copia el enlace.';}
@@ -298,7 +303,7 @@ function compartirEntradaV15(url,nombre,estado){
  return [wa,instagram,compartir];
 }
 async function abrirPublicoV15(tipo,token){
- const panel=publicPanelV15(tipo==='grupo'?'Tus entradas MAGGYK':'Tu entrada MAGGYK');
+ const panel=publicPanelV15(tipo==='grupo'?'Tus entradas':'Tu entrada');
  const status=nodoV15('p','Comprobando enlace…');status.setAttribute('role','status');panel.append(status);
  if(!uuidV15(token)){status.textContent='Enlace inválido';return;}
  cliente=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
@@ -310,22 +315,23 @@ async function abrirPublicoV15(tipo,token){
    const datos=tipo==='grupo'?await repartoV15(token,'ver'):await rpc('mgk_v15_ticket',{p_token:token});
    if(consulta!==consultaPublicaV15)return;
    if(!datos)throw Error('Entrada no disponible');
+   marcaPublicaNegocioMGK(datos.evento);
    status.textContent='';contenido.replaceChildren();
    if(tipo==='entrada'){
     panel.classList.add('mgk-entrada-individual');
     contenido.append(nodoV15('h3',datos.responsable?'RESPONSABLE DEL EVENTO · '+datos.evento.nombre:datos.cliente),nodoV15('p',(datos.evento.local_nombre?datos.evento.local_nombre+' · ':'')+tipoV15(datos)),nodoV15('h3',datos.utilizada?'QR YA UTILIZADO':'ACCESO PERMITIDO'));
     if(datos.utilizada){contenido.append(nodoV15('p','Esta entrada ya se ha utilizado y no permite otro acceso.'));return;}
     dibujarEntrada(datos,datos.evento,tipoV15(datos));
-    const img=document.createElement('img');img.src=el('qr').toDataURL();img.style.width='100%';img.alt='Entrada digital MAGGYK con código QR';contenido.append(img);
-    const descargar=nodoV15('a','↓ Guardar entrada QR','mgk-guardar-entrada');descargar.href=img.src;descargar.download='MAGGYK-'+datos.codigo+'.png';contenido.append(descargar,nodoV15('p','Presenta este QR en puerta. Solo permite un acceso válido.'));
+    const img=document.createElement('img');img.src=el('qr').toDataURL();img.style.width='100%';img.alt='Entrada digital de '+nombreNegocioMGK(datos.evento)+' con código QR';contenido.append(img);
+    const descargar=nodoV15('a','↓ Guardar entrada QR','mgk-guardar-entrada');descargar.href=img.src;descargar.download=archivoNegocioMGK(datos.evento)+'-'+datos.codigo+'.png';contenido.append(descargar,nodoV15('p','Presenta este QR en puerta. Solo permite un acceso válido.'));
     return;
    }
    panel.classList.add('mgk-compact-publico-grupo');
    const resumen=nodoV15('p','','mgk-compact-reparto-resumen');
-   const responsable=datos.entradas.find(t=>t.responsable&&!t.anulada),invitados=datos.entradas.filter(t=>!t.responsable),tamPublico=responsable?2:tamPaginaV15;
+   const responsable=uuidV15(datos.entrada_propia)?datos.entradas.find(t=>t.id===datos.entrada_propia&&!t.anulada):datos.entradas.find(t=>t.responsable&&!t.anulada),invitados=datos.entradas.filter(t=>t.id!==responsable?.id),tamPublico=responsable?2:tamPaginaV15;
    const contar=()=>{resumen.textContent=datos.entradas.length+' entradas · '+invitados.filter(t=>t.envio==='confirmado').length+' repartidas y bloqueadas · '+datos.entradas.filter(t=>t.utilizada).length+' utilizadas';};
    contenido.append(nodoV15('h3',datos.nombre),resumen,nodoV15('p','Elige una entrada distinta para cada amigo. No hace falta escribir nombres ni teléfonos. Al prepararla queda reservada para un único envío.'));contar();
-   if(responsable){const propia=nodoV15('article',undefined,'v15-card mgk-compact-entrada');propia.append(nodoV15('h3','Tu entrada · RESPONSABLE'),nodoV15('p',tipoV15(responsable)+' · Incluida en la reserva'));if(responsable.utilizada)propia.append(nodoV15('p','QR YA UTILIZADO'));else propia.append(botonV15('Ver mi QR',async()=>{const r=await repartoV15(token,'mi_entrada');if(!uuidV15(r?.invitacion))throw Error('Entrada no disponible');location.href=linkV15('entrada',r.invitacion);location.reload();}));contenido.append(propia,nodoV15('p',invitados.length+' entradas para repartir'));}
+   if(responsable){const propia=nodoV15('article',undefined,'v15-card mgk-compact-entrada');propia.append(nodoV15('h3','Tu entrada'+(responsable.responsable?' · RESPONSABLE':'')),nodoV15('p',tipoV15(responsable)+' · Incluida en la reserva'));if(responsable.utilizada)propia.append(nodoV15('p','QR YA UTILIZADO'));else propia.append(botonV15('Ver mi QR',async()=>{const r=await repartoV15(token,'mi_entrada');if(!uuidV15(r?.invitacion))throw Error('Entrada no disponible');location.href=linkV15('entrada',r.invitacion);location.reload();}));contenido.append(propia,nodoV15('p',invitados.length+' entradas de invitados'));}
    const tarjetas=[],listaEntradas=nodoV15('div',undefined,'mgk-compact-entradas'),paginas=nodoV15('div',undefined,'mgk-compact-entradas-paginas');contenido.append(listaEntradas,paginas);
    function pintarEntradas(){
     paginaPublicaV15=Math.max(0,Math.min(paginaPublicaV15,Math.ceil(tarjetas.length/tamPublico)-1));
@@ -336,6 +342,7 @@ async function abrirPublicoV15(tipo,token){
     const a=nodoV15('article',undefined,'v15-card mgk-compact-entrada');a.dataset.entrada=t.id;tarjetas.push(a);
     a.append(nodoV15('h3','Entrada '+String(i+1).padStart(3,'0')+' / '+String(invitados.length).padStart(3,'0')),nodoV15('p',tipoV15(t)));
     if(t.anulada||t.utilizada){a.append(nodoV15('p',t.anulada?'Entrada anulada':'QR YA UTILIZADO'));continue;}
+    if(t.personal){a.append(nodoV15('p','Entrada personal ya vinculada'));continue;}
     const acciones=nodoV15('div',undefined,'mgk-compact-compartir'),estado=nodoV15('div','','mgk-compact-entrada-estado');estado.setAttribute('role','status');a.append(acciones,estado);
     const bloqueada=()=>{acciones.replaceChildren();estado.textContent='REPARTIDA · No se puede volver a compartir desde esta reserva.';};
     if(t.envio==='confirmado'){bloqueada();continue;}
@@ -345,12 +352,12 @@ async function abrirPublicoV15(tipo,token){
       const r=await repartoV15(token,'repartir_una_vez',{entrada:t.id});
       if(!r?.bloqueada||!uuidV15(r.invitacion))throw Error('No se pudo preparar la entrada.');
       t.envio='confirmado';contar();
-      const url=linkV15('entrada',r.invitacion),texto='MAGGYK · '+r.cliente+'\nTu entrada individual. Presenta el QR en puerta.';
+      const url=linkV15('entrada',r.invitacion),texto=nombreNegocioMGK(datos.evento)+' · '+r.cliente+'\nTu entrada individual. Presenta el QR en puerta.';
       acciones.replaceChildren();estado.textContent='Elige cómo enviarla ahora. Después no se podrá volver a compartir desde la reserva.';
       let terminado=false,enCurso=false;
       const terminar=()=>{terminado=true;bloqueada();};
       const wa=botonV15('Enviar por WhatsApp',async()=>{if(terminado||enCurso)return;const u='https://wa.me/?text='+encodeURIComponent(texto+'\n'+url);terminar();location.href=u;},'whatsapp');
-      const compartir=botonV15('Compartir',async()=>{if(terminado||enCurso)return;enCurso=true;wa.disabled=usar.disabled=ig.disabled=true;try{if(navigator.share){await navigator.share({title:'MAGGYK · Entrada digital',text:texto,url});terminar();}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);terminar();estado.textContent='Enlace copiado. Pégalo en el chat de tu amigo. Entrada bloqueada.';}else{estado.textContent='Utiliza Enviar por WhatsApp.';}}catch(e){if(e.name!=='AbortError')estado.textContent='No se pudo compartir. Puedes utilizar WhatsApp.';}finally{enCurso=false;if(!terminado)wa.disabled=usar.disabled=ig.disabled=false;}});
+      const compartir=botonV15('Compartir',async()=>{if(terminado||enCurso)return;enCurso=true;wa.disabled=usar.disabled=ig.disabled=true;try{if(navigator.share){await navigator.share({title:nombreNegocioMGK(datos.evento)+' · Entrada digital',text:texto,url});terminar();}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);terminar();estado.textContent='Enlace copiado. Pégalo en el chat de tu amigo. Entrada bloqueada.';}else{estado.textContent='Utiliza Enviar por WhatsApp.';}}catch(e){if(e.name!=='AbortError')estado.textContent='No se pudo compartir. Puedes utilizar WhatsApp.';}finally{enCurso=false;if(!terminado)wa.disabled=usar.disabled=ig.disabled=false;}});
       const usar=botonV15('Usar mi entrada · Ver QR',async()=>{if(terminado||enCurso)return;terminar();location.href=url;location.reload();});
       const ig=botonV15('Enviar por Instagram',async()=>{if(terminado||enCurso)return;enCurso=true;wa.disabled=compartir.disabled=usar.disabled=true;
        try{await copiarInstagramV16(texto+'\n'+url);terminar();enlaceInstagramV16(estado);}

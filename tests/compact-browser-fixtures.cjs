@@ -1,18 +1,25 @@
 // Isolated browser fixtures. No request in this harness reaches the real database.
-function installFixtures({role='admin'}={}) {
+function installFixtures({role='admin',signedIn=true,venueName='MAGGYK',venueTheme='noche'}={}) {
  const uid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
- const venues=JSON.parse(sessionStorage.getItem('fixture_venues')||'null')||[{id:uid(70000),nombre:'MAGGYK'},{id:uid(70001),nombre:'Local de prueba B'}];
+ const venues=JSON.parse(sessionStorage.getItem('fixture_venues')||'null')||[{id:uid(70000),nombre:venueName,tema:venueTheme},{id:uid(70001),nombre:'Local de prueba B',tema:'noche'}];
+ const authSaved=JSON.parse(sessionStorage.getItem('fixture_auth')||'null');
  const names=['Frank','Eva','Rosa','Lucía','Emma','Juan','Andrea'];
  const sizes=[25,30,40,12,16,10,20];
  const groups=names.map((nombre,i)=>{
   const total=sizes[i]*15,abonado=i===2?total:0;
   return {id:uid(100+i),token:uid(200+i),local_id:venues[0].id,nombre,total,abonado,pendiente:total-abonado,
-   evento:{id:uid(300+i),nombre:'Evento '+nombre,fecha:'2099-12-12T18:00:00Z',activo:true,local_nombre:venues[0].nombre},
+   evento:{id:uid(300+i),nombre:'Evento '+nombre,fecha:'2099-12-12T18:00:00Z',activo:true,local_nombre:venues[0].nombre,local_tema:venues[0].tema},
    entradas:Array.from({length:sizes[i]},(_,j)=>({id:uid(1000+i*100+j),codigo:uid(3000+i*100+j),invitacion:uid(5000+i*100+j),cliente:nombre+' · '+String(j+1).padStart(3,'0'),responsable:i===0&&j===0,precio:15,pagada:abonado===total,consumiciones:2,tipo_consumo:'bebidas',ropero:false,envio:'pendiente',utilizada:i===1?j<8:i===2,anulada:false}))};
  });
- const state=window.__fixture={role,groups,venues,activeLocal:sessionStorage.getItem('fixture_local')||venues[0].id,clipboard:'',payments:[],created:[],releases:[],apiCalls:[],cameraStops:0,
-  ropa:[1,2,17,21,24,52,101,200].map(percha=>({percha,local_id:venues[0].id,local_nombre:venues[0].nombre,codigo:uid(9000+percha),tipo:'Abrigo',creada:'2099-12-12T18:30:00Z',entregada:false}))};
+ const state=window.__fixture={role:authSaved?.role||role,signedIn:authSaved?.signedIn??signedIn,confirmed:authSaved?.confirmed??true,userId:authSaved?.userId||uid(74000),email:authSaved?.email||'fixture@example.test',owned:authSaved?.owned||venues.map(v=>v.id),businessCode:'MGK-6A2F-91C0-84DB-A173',groups,venues,activeLocal:sessionStorage.getItem('fixture_local')||venues[0].id,clipboard:'',payments:[],created:[],releases:[],apiCalls:[],cameraStops:0,failReservations:sessionStorage.getItem('fixture_fail_reservations')==='1',
+  ropa:[1,2,17,21,24,52,101,200].map(percha=>({percha,local_id:venues[0].id,local_nombre:venues[0].nombre,local_tema:venues[0].tema,codigo:uid(9000+percha),tipo:'Abrigo',creada:'2099-12-12T18:30:00Z',entregada:false}))};
  const clone=x=>JSON.parse(JSON.stringify(x));
+ const persist=()=>{sessionStorage.setItem('fixture_local',state.activeLocal);sessionStorage.setItem('fixture_venues',JSON.stringify(venues));sessionStorage.setItem('fixture_auth',JSON.stringify({role:state.role,signedIn:state.signedIn,confirmed:state.confirmed,userId:state.userId,email:state.email,owned:state.owned}));sessionStorage.setItem('fixture_fail_reservations',state.failReservations?'1':'0');};
+ const user=()=>({id:state.userId,email:state.email,email_confirmed_at:state.confirmed?'2099-12-01T00:00:00Z':null});
+ const session=()=>state.signedIn?{user:user(),access_token:'fixture-access',refresh_token:'fixture-refresh'}:null;
+ const authListeners=[];
+ state.persist=persist;state.emitAuth=event=>{for(const listener of authListeners)listener(event,session());};
+ const negocio=()=>({registrado:state.role==='admin',puede_registrar:state.role==='ninguno'&&state.confirmed,requiere_confirmacion:!state.confirmed,actual:state.role==='admin'?venues.find(v=>v.id===state.activeLocal):null,codigo_acceso:state.role==='admin'?state.businessCode:null});
  const ticket=code=>groups.flatMap(g=>g.entradas.map(t=>({g,t}))).find(x=>x.t.codigo===code||x.t.invitacion===code);
  const localGroups=()=>groups.filter(g=>g.local_id===state.activeLocal);
  const doorList=()=>localGroups().filter(g=>!g.cancelada).map(g=>({id:g.id,evento_id:g.evento.id,reserva:g.nombre,evento:g.evento.nombre,fecha:g.evento.fecha,total:g.entradas.filter(t=>!t.anulada).length,accesos:g.entradas.filter(t=>t.utilizada&&!t.anulada).length,pendiente:g.pendiente}));
@@ -29,21 +36,38 @@ function installFixtures({role='admin'}={}) {
  const originalURL=URL.createObjectURL.bind(URL);
  URL.createObjectURL=blob=>{state.lastBlob=blob;return originalURL(blob);};
  window.supabase={createClient:()=>({
-  auth:{getSession:async()=>({data:{session:{user:{id:uid(74000),email:'fixture@example.test'}}}}),onAuthStateChange(){},getUser:async()=>({data:{user:{id:uid(74000),email:'fixture@example.test'}}}),signInWithPassword:async()=>({data:{},error:null}),signOut:async()=>({}),resetPasswordForEmail:async()=>({}),updateUser:async()=>({})},
+  auth:{getSession:async()=>({data:{session:session()}}),onAuthStateChange(fn){authListeners.push(fn);return {data:{subscription:{unsubscribe(){const index=authListeners.indexOf(fn);if(index>=0)authListeners.splice(index,1);}}}};},getUser:async()=>({data:{user:state.signedIn?user():null}}),
+   signUp:async({email,password,options})=>{state.signup={email,options};state.email=email;state.confirmed=false;state.signedIn=false;persist();return {data:{user:user(),session:null},error:null};},
+   signInWithPassword:async({email,password})=>{if(!state.confirmed)return {data:{session:null},error:{message:'Email not confirmed'}};state.signedIn=true;state.email=email;persist();return {data:{session:session()},error:null};},
+   setSession:async()=>{state.signedIn=true;persist();return {data:{session:session()},error:null};},
+   verifyOtp:async({email,token,type})=>{state.verifiedOtp={email,token,type};if(token!=='123456')return {data:{session:null},error:{message:'expired'}};state.confirmed=true;state.signedIn=true;persist();return {data:{session:session()},error:null};},
+   resend:async data=>{state.resend=data;return {data:{},error:null};},
+   signOut:async()=>{state.signedIn=false;persist();state.emitAuth('SIGNED_OUT');return {};},resetPasswordForEmail:async()=>({}),updateUser:async()=>({})},
+  functions:{invoke:async(name,{body})=>name==='mgk-acceso-negocio'&&body.codigo===state.businessCode?{data:{session:{access_token:'fixture-access',refresh_token:'fixture-refresh'}},error:null}:{data:null,error:{message:'No autorizado'}}},
   rpc:async(name,p={})=>{
    state.apiCalls.push({name,params:clone(p)});
    let data=null,error=null;
-   if(name==='mgk_rol')data=role;
+   if(name==='mgk_rol')data=state.role;
+   else if(name==='mgk_negocio'){
+    const action=p.p_accion||'ver',d=p.p_datos||{};
+    if(!state.signedIn||state.role==='portero')error={message:'Sin permiso'};
+    else if(action==='ver')data=negocio();
+    else if(action==='crear'){
+     if(!state.confirmed)error={message:'Confirma tu correo'};
+     else {if(state.role!=='admin'){const v={id:uid(70000+venues.length),nombre:d.nombre,tema:d.tema};venues.push(v);state.activeLocal=v.id;state.owned=[v.id];state.role='admin';persist();}data=negocio();}
+    }else if(action==='actualizar'&&state.role==='admin'){
+     const v=venues.find(v=>v.id===state.activeLocal);Object.assign(v,{nombre:d.nombre,tema:d.tema});persist();data=negocio();
+    }else error={message:'Sin permiso'};
+   }
    else if(name==='mgk_clave_puesto')data={configurada:true,valida:p.p_clave==='clave-privada'};
    else if(name==='mgk_locales'){
     const action=p.p_accion||'listar',d=p.p_datos||{};
-    if(role!=='admin'&&action!=='listar')error={message:'Solo el jefe puede cambiar de local'};
+    if(state.role!=='admin'&&action!=='listar')error={message:'Solo el jefe puede cambiar de local'};
     else {
-     if(action==='seleccionar'){if(!venues.some(v=>v.id===d.local))error={message:'Local no autorizado'};else state.activeLocal=d.local;}
-     if(action==='crear'){const v={id:uid(70000+venues.length),nombre:d.nombre};venues.push(v);state.activeLocal=v.id;}
-     sessionStorage.setItem('fixture_local',state.activeLocal);
-     sessionStorage.setItem('fixture_venues',JSON.stringify(venues));
-     data={actual:venues.find(v=>v.id===state.activeLocal),locales:role==='admin'?venues:venues.filter(v=>v.id===state.activeLocal),puede_crear:role==='admin'};
+     if(action==='seleccionar'){if(!venues.some(v=>v.id===d.local)||!state.owned.includes(d.local))error={message:'Local no autorizado'};else state.activeLocal=d.local;}
+     if(action==='crear'){const v={id:uid(70000+venues.length),nombre:d.nombre,tema:'noche'};venues.push(v);state.activeLocal=v.id;state.owned.push(v.id);}
+     persist();
+     data={actual:venues.find(v=>v.id===state.activeLocal),locales:state.role==='admin'?venues.filter(v=>state.owned.includes(v.id)):venues.filter(v=>v.id===state.activeLocal),puede_crear:state.role==='admin'};
     }
    }
    else if(name==='mgk_eventos_puerta')data=localGroups().map(g=>g.evento);
@@ -61,7 +85,7 @@ function installFixtures({role='admin'}={}) {
     }
    }else if(name==='mgk_v15_admin'){
     const d=p.p_datos||{};
-    if(p.p_accion==='listar_todas'||p.p_accion==='listar')data=localGroups().filter(g=>!g.cancelada);
+    if(p.p_accion==='listar_todas'||p.p_accion==='listar'){if(state.failReservations)error={message:'Conexión de prueba interrumpida'};else data=localGroups().filter(g=>!g.cancelada);}
     else if(p.p_accion==='pagar'){
      const g=groups.find(g=>g.id===d.grupo);
      state.payments.push(d);g.abonado+=d.importe;g.pendiente=g.total-g.abonado;g.entradas.forEach(t=>{t.pagada=g.pendiente===0;});data=g;

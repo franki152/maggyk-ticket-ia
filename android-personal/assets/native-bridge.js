@@ -42,6 +42,14 @@
     return (data.files && data.files.length ? fileData(data.files[0], data.files[0].name) : Promise.resolve({}))
       .then(function (file) { return request('share',Object.assign(base,file)); });
   }
+  function shareApp(options) {
+    options = options === undefined ? {} : options;
+    if (!options || typeof options !== 'object' || Array.isArray(options) || Object.keys(options).some(function (key) { return key !== 'puesto'; }))
+      return Promise.reject(fail('Solo se puede elegir el puesto del empleado.'));
+    if (options.puesto !== undefined && !['puerta','ropero'].includes(options.puesto))
+      return Promise.reject(fail('Elige puerta o ropero.'));
+    return request('shareApp', options.puesto === undefined ? {} : {puesto:options.puesto});
+  }
   function saveFile(source, name) { return fileData(source,name).then(function (file) { return request('save',file); }); }
   function showError(e) {
     if (e.name === 'AbortError') return;
@@ -64,7 +72,7 @@
       } catch (_) {}
     };
     channel.start();
-    window.MaggykAndroid = Object.freeze({version:'19.0',saveFile:saveFile,share:share,canShare:canShare,print:function () { return request('print'); }});
+    window.MaggykAndroid = Object.freeze({version:'20.0',saveFile:saveFile,share:share,shareApp:shareApp,canShare:canShare,print:function () { return request('print'); }});
     if (!window.__maggykDownloadHook) {
       var click = HTMLAnchorElement.prototype.click;
       HTMLAnchorElement.prototype.click = function () { if (!download(this)) return click.call(this); };

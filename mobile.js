@@ -24,7 +24,7 @@ const puestoMGK=modoPersonal&&!location.hash&&['puerta','ropero'].includes(puest
 if(puestoMGK){
  const nombre=puestoMGK==='ropero'?'ROPERO':'PUERTA';
  document.getElementById('tituloAcceso').textContent='Configuración privada · '+nombre;
- document.getElementById('versionMGK').textContent=nombre+' · V19.0';
+ document.getElementById('versionMGK').textContent=nombre+' · V20.0';
  document.getElementById('salir').textContent='Configuración del responsable';
 }
 const instaladaMGK=(typeof window.matchMedia==='function'&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
@@ -122,14 +122,32 @@ const compartirEquipoMGK=el('compartirEquipoMGK');
 const enlaceEquipoMGK=el('enlaceEquipoMGK');
 const prepararEquipoMGK=el('prepararEquipoMGK');
 const urlEquipoMGK=new URL('?configurar=personal',location.origin+location.pathname).href;
+const estadoCompartirEquipoMGK=nodoV15('p','','mgk-ayuda');estadoCompartirEquipoMGK.id='estadoCompartirEquipoMGK';estadoCompartirEquipoMGK.setAttribute('role','status');
+enlaceEquipoMGK.after(estadoCompartirEquipoMGK);
 enlaceEquipoMGK.value=urlEquipoMGK;
 compartirEquipoMGK.onclick=async()=>{
- if(rolActual!=='admin'||esPersonalMGK()||menu.hidden)return;
- if(typeof navigator.share==='function'){
-  try{await navigator.share({title:'MAGGYK · Instalar para empleados',url:urlEquipoMGK});return;}
-  catch(e){if(e.name==='AbortError')return;}
- }
- enlaceEquipoMGK.hidden=false;enlaceEquipoMGK.focus();enlaceEquipoMGK.select();
+ if(rolActual!=='admin'||esPersonalMGK()||menu.hidden||window.mgkTransicionSesion||compartirEquipoMGK.disabled)return;
+ const nativo=typeof window.MaggykAndroid?.shareApp==='function';
+ compartirEquipoMGK.disabled=true;enlaceEquipoMGK.hidden=true;
+ estadoCompartirEquipoMGK.textContent=nativo?'Preparando APK…':'Preparando enlace…';
+ try{
+  if(nativo){
+   await window.MaggykAndroid.shareApp({puesto:el('activarPuesto').value});
+   estadoCompartirEquipoMGK.textContent='APK preparada para compartir. Después de instalarla, activa el otro móvil con un código de 6 números.';
+  }else if(typeof navigator.share==='function'){
+   await navigator.share({title:nombreNegocioMGK()+' · Instalar para empleados',url:urlEquipoMGK});
+   estadoCompartirEquipoMGK.textContent='Enlace de instalación preparado para compartir.';
+  }else{
+   enlaceEquipoMGK.hidden=false;enlaceEquipoMGK.focus();enlaceEquipoMGK.select();
+   estadoCompartirEquipoMGK.textContent='Copia este enlace y envíalo al móvil del empleado.';
+  }
+ }catch(e){
+  if(e.name==='AbortError')estadoCompartirEquipoMGK.textContent='Envío cancelado.';
+  else{
+   enlaceEquipoMGK.hidden=false;
+   estadoCompartirEquipoMGK.textContent=nativo?'No se pudo compartir la APK. Vuelve a intentarlo o copia el enlace de instalación.':'No se pudo abrir Compartir. Copia el enlace de instalación.';
+  }
+ }finally{compartirEquipoMGK.disabled=false;}
 };
 modo=function(p){
  cerrarVistaRopero();const personal=esPersonalMGK();
@@ -138,7 +156,7 @@ modo=function(p){
  if(puestoMGK==='puerta')el('modoRopero').hidden=true;
  prepararEquipoMGK.hidden=rolActual!=='admin'||personal;
  if(puestoMGK==='ropero')el('modoPuerta').onclick=()=>{};
- if(personal){el('modoEmitir').hidden=true;el('demoAcceso').hidden=true;el('estado').textContent='Personal MAGGYK · '+(puestoMGK||'puerta y ropero')+' · 627 136 132';}
+ if(personal){el('modoEmitir').hidden=true;el('demoAcceso').hidden=true;el('estado').textContent=nombreNegocioMGK()+' · '+(puestoMGK||'puerta y ropero');}
 };
 const demoRoperoAntes=el('modoRopero').onclick;
 el('roperoIA').onclick=()=>{cerrarVistaRopero();demoRoperoAntes();};
@@ -278,11 +296,12 @@ function organizarRoperoCompactoMGK(){
 organizarRoperoCompactoMGK();
 
 async function verResguardoReal(){
- const panel=publicPanelV15('Resguardo digital MAGGYK'),s=nodoV15('p','Consultando resguardo…');panel.append(s);
+ const panel=publicPanelV15('Resguardo digital'),s=nodoV15('p','Consultando resguardo…');panel.append(s);
  try{
   const token=codigoRopero(location.href);
   cliente=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   const t=await rpc('mgk_ropero_resguardo',{p_codigo:token});if(!t)throw Error('Resguardo no disponible.');
+  marcaPublicaNegocioMGK(t);
   s.remove();
   const tarjeta=nodoV15('section','','ropTarjetaCliente'),marca=nodoV15('h3',t.local_nombre||'MAGGYK'),
    subtitulo=nodoV15('p','ROPERO DIGITAL','ropTarjetaSubtitulo'),
@@ -304,7 +323,7 @@ async function verResguardoReal(){
     g.font='bold 64px Arial';g.fillText(String(t.percha).padStart(3,'0'),360,220);
     g.imageSmoothingEnabled=false;g.drawImage(c,80,250,560,560);
     g.font='24px Arial';g.fillText(fechaRopero(t.creada),360,835);g.fillText('Presenta este QR al recoger',360,875);
-    const a=document.createElement('a');a.href=img.toDataURL('image/png');a.download='MAGGYK-ropero-'+String(t.percha).padStart(3,'0')+'.png';a.click();
+    const a=document.createElement('a');a.href=img.toDataURL('image/png');a.download=archivoNegocioMGK(t)+'-ropero-'+String(t.percha).padStart(3,'0')+'.png';a.click();
    };
    tarjeta.append(guardar,nodoV15('p','También puedes hacer una captura de pantalla. No compartas tu ticket con otras personas.'));
   }else tarjeta.append(nodoV15('p',t.tipo));
@@ -381,12 +400,21 @@ el('formAltaPuesto').addEventListener('submit',async e=>{
 
 if(modoPersonal&&!puestoMGK&&!location.hash){
  const selector=document.createElement('section');
+ selector.id='selectorPuestoMGK';
  selector.append(nodoV15('h3','Activar móvil de empleado'));
  for(const p of ['puerta','ropero']){
  const b=nodoV15('button',p==='puerta'?'Activar PUERTA con código':'Activar ROPERO con código');
  b.type='button';b.onclick=()=>location.assign(urlApp+'?configurar=personal&puesto='+p);selector.append(b);
  }
  el('formLogin').before(selector);
+ el('formLogin').hidden=true;
+ el('recuperarClave').hidden=true;
+ el('tituloAcceso').textContent='Elige el puesto de este móvil';
+}
+if(!modoPersonal&&!location.hash&&parametrosMGK.get('recuperar')!=='1'){
+ const elegir=nodoV15('button','Activar móvil de empleado','secondary');elegir.type='button';elegir.id='elegirEmpleadoMGK';
+ elegir.onclick=()=>location.assign(urlApp+'?configurar=personal');
+ el('recuperarClave').after(elegir);
 }
 if(puestoMGK){
  el('activarEquipo').hidden=false;
@@ -430,4 +458,5 @@ async function completarInicioMovilMGK(){
  modo(rolActual!=='admin');
 }
 completarInicioMovilMGK();
+if(typeof actualizarAccesoNegocioMGK==='function')actualizarAccesoNegocioMGK();
 

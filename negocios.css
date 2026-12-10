@@ -1,0 +1,33 @@
+@media screen {
+ html[data-mgk-tema]{background:var(--mgk-bg)}
+ body[data-mgk-tema]{color:var(--mgk-texto)}
+ .mgk-brand h1{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.3px}
+ .mgk-temas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;border:0;padding:0;margin:8px 0 10px;min-width:0}
+ .mgk-temas legend{font-size:13px;margin:0 0 5px;color:inherit}
+ button.mgk-tema{min-width:0;padding:7px 4px;margin:0;min-height:68px;background:var(--mgk-card);color:inherit;border:1px solid var(--mgk-line);font-size:12px}
+ button.mgk-tema:hover{background:var(--mgk-card)}
+ button.mgk-tema[aria-pressed=true]{border:2px solid var(--mgk-acento,#ad86ff);padding:6px 3px}
+ .mgk-tema-muestra{display:grid;place-items:center;margin:0 auto 4px;width:42px;height:26px;border:1px solid;border-radius:4px;font-size:15px;font-weight:bold}
+ .mgk-codigo-negocio{margin:8px 0;padding:9px;border:1px solid var(--mgk-line);border-radius:8px;background:var(--mgk-card)}
+ .mgk-codigo-negocio>label{margin:0 0 4px;font-size:12px}
+ .mgk-codigo-fila{display:grid;grid-template-columns:minmax(0,1fr) 68px;gap:6px;align-items:center}
+ .mgk-codigo-fila input{font:700 13px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:0;margin:0;text-align:center;padding:7px 4px}
+ .mgk-codigo-fila button{font-size:12px;margin:0;padding:8px 4px}
+ .mgk-codigo-negocio .mgk-ayuda{font-size:11px;line-height:1.3;margin:6px 0 0}
+ .mgk-codigo-negocio [role=status]:empty{display:none}
+ #negocioAjustesMGK label{margin:5px 0;font-size:12px}
+ #negocioAjustesMGK .mgk-temas{margin-bottom:7px}
+ #negocioEditarFormMGK>button{margin:2px 0}
+ #negocioEstadoMGK:empty,#registroEstadoMGK:empty,#confirmarCorreoEstadoMGK:empty{display:none}
+ #registroNegocioMGK label{margin:8px 0;font-size:13px}
+ #confirmarCorreoMGK>p{font-size:13px;line-height:1.4}
+ #confirmarCorreoMGK details{margin:8px 0;border-top:1px solid var(--mgk-line);padding:9px 0}
+ #confirmarCorreoMGK summary{font-size:12px;cursor:pointer}
+ .mgk-alta-negocio{padding:10px;border:1px solid var(--mgk-line);border-radius:11px;background:var(--mgk-card)}
+ .mgk-alta-negocio h2{margin-bottom:7px}.mgk-alta-negocio>button{font-size:12px;min-height:36px;margin-top:8px}
+ #altaNegocioBienvenidaMGK{font-weight:bold;font-size:18px;margin:12px 0}
+ html[data-mgk-tema=elegante] .mgk-tabs>button[aria-selected=true],html[data-mgk-tema=neon] .mgk-tabs>button[aria-selected=true],html[data-mgk-tema=elegante] #menu>nav button[aria-pressed=true],html[data-mgk-tema=neon] #menu>nav button[aria-pressed=true]{border-color:var(--mgk-acento);background:var(--mgk-purple)}
+ html[data-mgk-tema=elegante] button.secondary,html[data-mgk-tema=elegante] input,html[data-mgk-tema=elegante] select{background:#29271e;border-color:#625b44;color:#faf7ed}
+ html[data-mgk-tema=neon] button.secondary,html[data-mgk-tema=neon] input,html[data-mgk-tema=neon] select{background:#12333c;border-color:#33636d;color:#edfffb}
+ @media(max-width:380px){.mgk-brand h1{max-width:210px;font-size:21px}.mgk-header-actions+.mgk-brand h1{max-width:190px}}
+}

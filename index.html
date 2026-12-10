@@ -140,16 +140,23 @@ body{background:radial-gradient(ellipse at top,#231533 0,#0a0910 55%);color:#f8f
 @media print{html,body,#impresion,#impresion *{color-scheme:only light!important;background:#fff!important;color:#000!important;filter:none!important;opacity:1!important;box-shadow:none!important;text-shadow:none!important}#impresion .vale-claro{border:1px solid #444!important;border-top:3px solid #946b28!important}#impresion .vale-bebida{border-top-color:#16695b!important}}
  .mgk-pago-pendiente{color:#ffd08a!important;font-weight:800;border:1px solid #d6a64c;padding:9px;border-radius:8px} .mgk-pago-completo{color:#a7f3b9!important;font-weight:800} @media print{#impresion .vale-nombre{font-size:12pt;font-weight:900}#impresion .vale-tipo{font-size:20pt}}button.instagram-mgk,a.instagram-mgk{background:#9e286f!important;color:#fff!important;border:1px solid #d65e9f!important;border-radius:10px;padding:13px 10px;font-weight:700;text-decoration:none;text-align:center;display:block;width:100%;box-sizing:border-box;margin:8px 0}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><style>#v15Puerta:not(:empty),#v15Aforo:not(:empty),.v15-card{border:1px solid #b89a5c;border-radius:12px;padding:14px;margin:12px 0}#v15Puerta[data-state="VALIDA"]{border:2px solid #6ee7a0;background:#103a23;color:#e5ffed}#v15Puerta[data-state="PENDIENTE_PAGO"]{border:2px solid #ffca62;background:#4a310a;color:#fff2c8}#v15Puerta[data-state="error"]{border:2px solid #ff7171;background:#481924;color:#ffe8e8}.v15-card p{overflow-wrap:anywhere}.v15-card h3{margin-top:0}.v15-card a.whatsapp{display:block;padding:14px;text-align:center;border-radius:10px;background:#168447;color:white;font-weight:bold;text-decoration:none;margin:10px 0}</style><link rel="stylesheet" href="compact.css?v=190">
-<link rel="stylesheet" href="locales.css?v=190">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><style>#v15Puerta:not(:empty),#v15Aforo:not(:empty),.v15-card{border:1px solid #b89a5c;border-radius:12px;padding:14px;margin:12px 0}#v15Puerta[data-state="VALIDA"]{border:2px solid #6ee7a0;background:#103a23;color:#e5ffed}#v15Puerta[data-state="PENDIENTE_PAGO"]{border:2px solid #ffca62;background:#4a310a;color:#fff2c8}#v15Puerta[data-state="error"]{border:2px solid #ff7171;background:#481924;color:#ffe8e8}.v15-card p{overflow-wrap:anywhere}.v15-card h3{margin-top:0}.v15-card a.whatsapp{display:block;padding:14px;text-align:center;border-radius:10px;background:#168447;color:white;font-weight:bold;text-decoration:none;margin:10px 0}</style><link rel="stylesheet" href="compact.css?v=200">
+<link rel="stylesheet" href="locales.css?v=200">
+<link rel="stylesheet" href="negocios.css?v=200">
+<link rel="stylesheet" href="reservas-editar.css?v=210">
+<style>
+html.mgk-cambio-sesion body>header,html.mgk-cambio-sesion #menu,html.mgk-cambio-sesion #altaNegocioMGK,html.mgk-cambio-sesion #impresion{display:none!important}
+html.mgk-cambio-sesion #login{display:block!important}
+html.mgk-cambio-sesion #login>:not(#mensaje):not(#reintentarCierreSesionMGK){display:none!important}
+</style>
 </head>
 
 <body>
 
 <header>
     <h1>MAGGYK</h1>
-    <h2 id="versionMGK">TICKET IA · V16.6</h2>
-    <p>Sistema inteligente de entradas</p><p id="empresaMovil">Empresa · +34 627 136 132</p><section id="instalacionMovil" hidden><button id="instalarMovil">Instalar aplicación</button><p id="ayudaInstalar" role="status"></p></section>
+    <h2 id="versionMGK">TICKET IA · V20.0</h2>
+    <p>Sistema inteligente de entradas</p><p id="empresaMovil">Entradas · Puerta · Ropero</p><section id="instalacionMovil" hidden><button id="instalarMovil">Instalar aplicación</button><p id="ayudaInstalar" role="status"></p></section>
 </header>
 
 <div class="panel" id="login">
@@ -157,8 +164,8 @@ body{background:radial-gradient(ellipse at top,#231533 0,#0a0910 55%);color:#f8f
     <p id="tituloAcceso">Panel de administración</p>
 
     <form id="activarEquipo" hidden><label>Código privado de activación<input id="codigoEquipo" type="text" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="off" required placeholder="Código de 6 números"></label><button>Activar este móvil</button></form><form id="formLogin">
-        <input type="email" id="email"
-        placeholder="Correo electrónico"
+        <input type="text" id="email"
+        placeholder="Correo o código de acceso"
         autocomplete="username" required>
 
         <input type="password" id="password"
@@ -181,11 +188,11 @@ body{background:radial-gradient(ellipse at top,#231533 0,#0a0910 55%);color:#f8f
 
     <p id="estado">Panel conectado</p><h2>¿Qué quieres hacer?</h2><nav><button id="modoEmitir" aria-pressed="true">🎟 Crear entrada</button><button id="modoPuerta" aria-pressed="false">▣ Validar QR</button><button id="modoRopero" aria-pressed="false">Ropero</button></nav>
     <details id="prepararEquipoMGK" hidden><summary>Configuración de empleados</summary><h3>Activar móviles de empleados</h3><label>Puesto<select id="activarPuesto"><option value="ropero">Ropero</option><option value="puerta">Puerta</option></select></label><button id="generarEquipo">Generar código de un solo uso</button><input id="codigoGenerado" readonly hidden aria-label="Código de activación"><p id="estadoEquipo" role="status"></p><button id="revocarEquipo" class="secondary">Desactivar todos los móviles de este puesto</button><h3>Configurar contraseñas de empleados</h3><p>Guarda una contraseña privada distinta para cada puesto de este local.</p><form id="formAltaPuesto"><label>Puesto<select id="altaPuesto"><option value="ropero">Ropero</option><option value="puerta">Puerta</option></select></label><label>Nueva contraseña privada (mínimo 12 caracteres)<input id="altaClave" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></label><button>Guardar contraseña</button></form><p id="altaEstado" role="status"></p><button type="button" id="compartirEquipoMGK">Compartir instalación para empleados</button><input id="enlaceEquipoMGK" aria-label="Enlace de instalación para empleados" type="url" readonly hidden></details>
-<section id="roperoDemo" hidden><h3>Ropero digital · PRUEBA</h3><p>Simulación local en este móvil. No usar con clientes reales.</p><form id="guardarPrenda"><label>Número de percha<input name="percha" type="number" min="1" max="200" required></label><label>Tipo de prenda<select name="tipo"><option>Abrigo</option><option>Cazadora</option><option>Bolso</option><option>Otro</option></select></label><button>Guardar prenda y crear QR</button><button type="button" id="scanPercha">Escanear etiqueta de percha</button><div id="lectorPercha"></div></form><div id="resguardo" hidden><canvas id="qrRopero" style="width:100%;max-width:320px"></canvas><label>Teléfono del cliente (WhatsApp)<input id="telRopero" type="tel" placeholder="+34 600 000 000"></label><button id="enviarRopero" class="whatsapp">Enviar QR de ropero por WhatsApp</button></div><h3>Recoger prenda</h3><form id="recogerPrenda"><label>Código del resguardo<input name="codigo" required></label><button>Comprobar y entregar</button></form><button id="scanRopero">Escanear QR de ropero</button><div id="lectorRopero"></div><p id="estadoRopero" role="status"></p><h3>Control de las 200 perchas</h3><p>Verde: libre · Rojo: ocupada. Selecciona las ocupadas para liberarlas.</p><div id="ocupadasRopero"></div></section><section id="roperoReal" hidden><h3>Ropero MAGGYK · Registro compartido</h3><p>Conexión a internet necesaria. Las perchas se sincronizan con los otros móviles.</p><button id="ropScanPercha" class="secondary">Escanear QR de percha</button><div id="ropCamPercha"></div><button type="button" id="ropStopPercha" class="secondary" hidden>Detener cámara QR</button><form id="ropGuardar"><label>Número de percha<input name="percha" type="number" min="1" max="200" required></label><label>Tipo de prenda<select name="tipo"><option>Abrigo</option><option>Cazadora</option><option>Bolso</option><option>Otro</option></select></label><button>Guardar prenda</button></form><section id="ropResguardo" hidden><h3>Resguardo listo</h3><canvas id="ropQR" style="width:100%;max-width:300px"></canvas><p id="ropDetalle"></p><p>Pide al cliente que abra la cámara de su móvil, escanee este QR y pulse Guardar ticket como imagen. No hace falta WhatsApp ni número de teléfono.</p><button type="button" id="ropOcultar" class="secondary">Ocultar resguardo</button><a id="ropEnlace" target="_blank" rel="noopener noreferrer">Abrir resguardo digital</a><label>WhatsApp del cliente (opcional)<input id="ropTel" type="tel" placeholder="+34 600 000 000"></label><button id="ropWA" class="whatsapp">Enviar resguardo por WhatsApp</button></section><h3>Recoger prenda</h3><form id="ropRecoger"><label>QR o código del resguardo<input name="codigo" required autocomplete="off"></label><button>Consultar y entregar</button></form><button id="ropScan" class="secondary">Escanear resguardo</button><div id="ropCam"></div><button type="button" id="ropStopRecogida" class="secondary" hidden>Detener cámara QR</button><button id="ropStop" class="secondary" hidden>Detener cámara</button><p id="ropEstado" role="status" aria-live="polite"></p><h3>Perchas ocupadas</h3><button id="ropActualizar" class="secondary">Actualizar perchas</button><div id="ropOcupadas"></div><details id="ropVaciarAdmin" hidden><summary>Vaciar ropero</summary><p>Solo para pruebas. Invalida los resguardos activos en todos los móviles. No borra los QR de las perchas ni las entradas.</p><button type="button" class="secondary" id="ropVaciarBoton">Revisar antes de vaciar</button><p id="ropVaciarEstado" role="status"></p></details></section><section id="admin" hidden><details id="nuevoEvento"><summary>+ Nuevo evento</summary><form id="evento"><input name="nombre" placeholder="Nombre del evento" required maxlength="160"><label>Inicio (hora local)<input name="fecha" type="datetime-local" required></label><label>Fin<input name="fin" type="datetime-local" required></label><label>Aforo máximo (personas)<input name="aforo" type="number" min="1" value="50" required></label><label>Precio por persona (€)<input name="precio" type="number" min="0" step=".01" value="0" required></label><button>Guardar evento</button><button type="button" class="secondary" id="limpiarEvento">Limpiar nombre y fechas</button></form></details><details><summary>Gestionar eventos</summary><p>Retirar eventos de la lista invalida sus QR. Se conserva el historial.</p><button id="retirarEvento" class="secondary">Retirar evento seleccionado</button><button id="retirarTodos" style="background:#8c293d">Retirar todos los eventos</button></details></section><div class="step"><h3>1 · Selecciona el evento</h3><select id="eventos" style="width:100%;padding:14px"></select><button class="secondary" id="recargar">Actualizar lista</button></div><section id="emision" hidden><h2>Crear entradas</h2><p>Una reserva · Un QR distinto por persona.</p><div hidden><section style="border:1px solid #b89a5c;padding:16px;border-radius:16px;margin-bottom:18px"><h2>Reservas preparadas por IA</h2><h3>ROSA — PRUEBA</h3><p>12 diciembre · 19:00–23:00 · 30 personas<br>2 cervezas + catering<br>Total: 750 € · Anticipo simulado: 375 €<br>Pendiente simulado: 375 €</p><p>30 entradas ya creadas · Evento inactivo de prueba</p><button id="recuperarRosa">Abrir reserva y ver entradas</button><label>Teléfono de WhatsApp (con prefijo internacional)<input id="telefonoIA" type="tel" placeholder="+34 600 000 000"></label><button class="whatsapp" id="enviarIA">Enviar las 30 entradas por WhatsApp</button><button class="secondary" id="imprimirIA">Imprimir 60 consumiciones</button><button class="secondary" id="roperoIA">Abrir ropero digital de prueba</button></section></div><button id="abrirGrupo" class="secondary" hidden>Crear entradas para un grupo</button><div id="grupo"><form id="formGrupo" novalidate><label>Nombre de la reserva<input name="nombre" required maxlength="120" placeholder="Ej. Eva"></label><label>Fecha de la reserva<input name="fecha" type="date" required></label><label>Número de personas<input name="personas" type="number" min="1" max="100" value="1" required></label><input name="paquete" type="hidden" value="mixto"><fieldset id="mezclaReserva" style="border:1px solid #ffffff25;border-radius:12px;padding:12px;margin:12px 0"><legend>Reparto de entradas</legend><label>Personas con oferta de copas<input name="mixto" type="number" min="0" max="1" step="1" value="0" required></label><label>Personas con oferta de cerveza, tinto de verano o refresco<input name="bebidasVisibles" type="number" min="0" max="1" step="1" value="1" required></label><label>Copas por persona<select name="num_copas"><option>1</option><option>2</option><option selected>3</option></select></label><label>Consumiciones de cerveza, tinto o refresco por persona<select name="num_bebidas"><option>1</option><option selected>2</option><option>3</option></select></label><p style="font-size:13px">Las dos cantidades deben sumar el número de personas. Al modificar una, se ajusta la otra.</p></fieldset><input name="copas" type="hidden" value="0"><input name="refrescos" type="hidden" value="1"><details><summary>Precio, pago y horario</summary><label>Precio por persona · oferta de copas (€)<input name="pc" type="number" min="0" step=".01" value="30" required></label><label>Precio por persona · oferta de cerveza, tinto o refresco (€)<input name="pr" type="number" min="0" step=".01" value="15" required></label><label>Importe ya recibido (€)<input name="anticipo" type="number" min="0" step=".01" value="0" required></label><label>Hora de inicio<input name="inicio" type="time" value="19:00" required></label><label>Hora de fin (día siguiente si es anterior al inicio)<input name="fin" type="time" value="06:00" required></label><p>El importe pendiente se conserva y se comprueba en puerta.</p></details><p id="totalGrupo" role="status"></p><button type="submit" id="generarReserva">GENERAR ENTRADAS QR</button><p id="estadoGeneracion" role="status" aria-live="polite" tabindex="-1" style="white-space:pre-wrap"></p></form><section id="reservaResultado" hidden aria-live="polite"></section><section id="v15Reservas" aria-live="polite"></section><div hidden id="enlacesGrupo"></div><div hidden id="listaGrupo"></div><button id="imprimirGrupo" class="secondary" hidden>Imprimir tickets</button></div><div hidden><form id="emitir"><input name="cliente" placeholder="Nombre del cliente" required maxlength="160"><input name="telefono" type="tel" placeholder="Móvil con prefijo internacional"><label>Precio por persona (€)<input name="precio" type="number" min="0" step=".01" value="0" required></label><label>Número de consumiciones<input name="consumiciones" type="number" min="0" max="99" value="2" required></label><label><input style="width:auto" name="ropero" type="checkbox"> Ropero</label><label><input style="width:auto" name="pagada" type="checkbox"> Pagada / cortesía</label><button>Crear entrada QR</button></form><div id="ticket" hidden><h3 id="titTicket"></h3><canvas id="qr"></canvas><p id="codigoTicket"></p><button class="whatsapp" id="compartir">3 · Compartir por WhatsApp</button><button class="secondary" id="descargar">Guardar entrada completa</button></div></div></section><section id="puerta" hidden><h3>Control de acceso automático</h3><section id="v15Aforo" role="status"></section><section id="v15Puerta" role="status" aria-live="assertive"></section><section id="puertaReservasMGK"></section><details id="demoAcceso" hidden style="border:1px solid #b89a5c;padding:12px;border-radius:12px"><summary>Simulador Rosa · PRUEBA LOCAL</summary><p>No registra accesos reales. Rosa · 30 invitados.</p><label>Invitado de prueba<select id="demoInvitado"></select></label><button id="demoEntrada" style="background:#168447">ENTRADA / REGRESO</button><button id="demoTemporal" style="background:#a65b00">SALIDA TEMPORAL · 15 MIN</button><button id="demoSalida" style="background:#a52d40">SALIDA DEFINITIVA</button><p id="demoEstado" role="status"></p><p id="demoContador"></p><button id="demoReset" class="secondary">Reiniciar simulación</button></details><select id="accion"><option value="entrada">Acceso</option><option value="consumicion">Consumición</option><option value="ropero">Ropero</option></select><form id="validar"><input id="codigo" placeholder="Código de entrada" required><button>Validar código</button></form><button id="camara">Abrir cámara QR</button><button id="parar" hidden>Detener cámara</button><div id="lector"></div></section><p id="resultado" role="status" style="font-weight:bold;white-space:pre-wrap"></p><button class="salir" id="salir">Cerrar sesión</button><section id="controlSalida" hidden><form id="formSalida"><label>Clave privada del responsable<input id="claveSalida" type="password" required autocomplete="off"></label><button type="submit">Autorizar cierre de sesión</button><button type="button" id="cancelarSalida" class="secondary">Cancelar</button></form><p id="estadoSalida" role="status"></p></section>
+<section id="roperoDemo" hidden><h3>Ropero digital · PRUEBA</h3><p>Simulación local en este móvil. No usar con clientes reales.</p><form id="guardarPrenda"><label>Número de percha<input name="percha" type="number" min="1" max="200" required></label><label>Tipo de prenda<select name="tipo"><option>Abrigo</option><option>Cazadora</option><option>Bolso</option><option>Otro</option></select></label><button>Guardar prenda y crear QR</button><button type="button" id="scanPercha">Escanear etiqueta de percha</button><div id="lectorPercha"></div></form><div id="resguardo" hidden><canvas id="qrRopero" style="width:100%;max-width:320px"></canvas><label>Teléfono del cliente (WhatsApp)<input id="telRopero" type="tel" placeholder="+34 600 000 000"></label><button id="enviarRopero" class="whatsapp">Enviar QR de ropero por WhatsApp</button></div><h3>Recoger prenda</h3><form id="recogerPrenda"><label>Código del resguardo<input name="codigo" required></label><button>Comprobar y entregar</button></form><button id="scanRopero">Escanear QR de ropero</button><div id="lectorRopero"></div><p id="estadoRopero" role="status"></p><h3>Control de las 200 perchas</h3><p>Verde: libre · Rojo: ocupada. Selecciona las ocupadas para liberarlas.</p><div id="ocupadasRopero"></div></section><section id="roperoReal" hidden><h3>Ropero · Registro compartido</h3><p>Conexión a internet necesaria. Las perchas se sincronizan con los otros móviles.</p><button id="ropScanPercha" class="secondary">Escanear QR de percha</button><div id="ropCamPercha"></div><button type="button" id="ropStopPercha" class="secondary" hidden>Detener cámara QR</button><form id="ropGuardar"><label>Número de percha<input name="percha" type="number" min="1" max="200" required></label><label>Tipo de prenda<select name="tipo"><option>Abrigo</option><option>Cazadora</option><option>Bolso</option><option>Otro</option></select></label><button>Guardar prenda</button></form><section id="ropResguardo" hidden><h3>Resguardo listo</h3><canvas id="ropQR" style="width:100%;max-width:300px"></canvas><p id="ropDetalle"></p><p>Pide al cliente que abra la cámara de su móvil, escanee este QR y pulse Guardar ticket como imagen. No hace falta WhatsApp ni número de teléfono.</p><button type="button" id="ropOcultar" class="secondary">Ocultar resguardo</button><a id="ropEnlace" target="_blank" rel="noopener noreferrer">Abrir resguardo digital</a><label>WhatsApp del cliente (opcional)<input id="ropTel" type="tel" placeholder="+34 600 000 000"></label><button id="ropWA" class="whatsapp">Enviar resguardo por WhatsApp</button></section><h3>Recoger prenda</h3><form id="ropRecoger"><label>QR o código del resguardo<input name="codigo" required autocomplete="off"></label><button>Consultar y entregar</button></form><button id="ropScan" class="secondary">Escanear resguardo</button><div id="ropCam"></div><button type="button" id="ropStopRecogida" class="secondary" hidden>Detener cámara QR</button><button id="ropStop" class="secondary" hidden>Detener cámara</button><p id="ropEstado" role="status" aria-live="polite"></p><h3>Perchas ocupadas</h3><button id="ropActualizar" class="secondary">Actualizar perchas</button><div id="ropOcupadas"></div><details id="ropVaciarAdmin" hidden><summary>Vaciar ropero</summary><p>Solo para pruebas. Invalida los resguardos activos en todos los móviles. No borra los QR de las perchas ni las entradas.</p><button type="button" class="secondary" id="ropVaciarBoton">Revisar antes de vaciar</button><p id="ropVaciarEstado" role="status"></p></details></section><section id="admin" hidden><details id="nuevoEvento"><summary>+ Nuevo evento</summary><form id="evento"><input name="nombre" placeholder="Nombre del evento" required maxlength="160"><label>Inicio (hora local)<input name="fecha" type="datetime-local" required></label><label>Fin<input name="fin" type="datetime-local" required></label><label>Aforo máximo (personas)<input name="aforo" type="number" min="1" value="50" required></label><label>Precio por persona (€)<input name="precio" type="number" min="0" step=".01" value="0" required></label><button>Guardar evento</button><button type="button" class="secondary" id="limpiarEvento">Limpiar nombre y fechas</button></form></details><details><summary>Gestionar eventos</summary><p>Retirar eventos de la lista invalida sus QR. Se conserva el historial.</p><button id="retirarEvento" class="secondary">Retirar evento seleccionado</button><button id="retirarTodos" style="background:#8c293d">Retirar todos los eventos</button></details></section><div class="step"><h3>1 · Selecciona el evento</h3><select id="eventos" style="width:100%;padding:14px"></select><button class="secondary" id="recargar">Actualizar lista</button></div><section id="emision" hidden><h2>Crear entradas</h2><p>Una reserva · Un QR distinto por persona.</p><div hidden><section style="border:1px solid #b89a5c;padding:16px;border-radius:16px;margin-bottom:18px"><h2>Reservas preparadas por IA</h2><h3>ROSA — PRUEBA</h3><p>12 diciembre · 19:00–23:00 · 30 personas<br>2 cervezas + catering<br>Total: 750 € · Anticipo simulado: 375 €<br>Pendiente simulado: 375 €</p><p>30 entradas ya creadas · Evento inactivo de prueba</p><button id="recuperarRosa">Abrir reserva y ver entradas</button><label>Teléfono de WhatsApp (con prefijo internacional)<input id="telefonoIA" type="tel" placeholder="+34 600 000 000"></label><button class="whatsapp" id="enviarIA">Enviar las 30 entradas por WhatsApp</button><button class="secondary" id="imprimirIA">Imprimir 60 consumiciones</button><button class="secondary" id="roperoIA">Abrir ropero digital de prueba</button></section></div><button id="abrirGrupo" class="secondary" hidden>Crear entradas para un grupo</button><div id="grupo"><form id="formGrupo" novalidate><label>Nombre de la reserva<input name="nombre" required maxlength="120" placeholder="Ej. Eva"></label><label>Fecha de la reserva<input name="fecha" type="date" required></label><label>Número de personas<input name="personas" type="number" min="1" max="100" value="1" required></label><input name="paquete" type="hidden" value="mixto"><fieldset id="mezclaReserva" style="border:1px solid #ffffff25;border-radius:12px;padding:12px;margin:12px 0"><legend>Reparto de entradas</legend><label>Personas con oferta de copas<input name="mixto" type="number" min="0" max="1" step="1" value="0" required></label><label>Personas con oferta de cerveza, tinto de verano o refresco<input name="bebidasVisibles" type="number" min="0" max="1" step="1" value="1" required></label><label>Copas por persona<select name="num_copas"><option>1</option><option>2</option><option selected>3</option></select></label><label>Consumiciones de cerveza, tinto o refresco por persona<select name="num_bebidas"><option>1</option><option selected>2</option><option>3</option></select></label><p style="font-size:13px">Las dos cantidades deben sumar el número de personas. Al modificar una, se ajusta la otra.</p></fieldset><input name="copas" type="hidden" value="0"><input name="refrescos" type="hidden" value="1"><details><summary>Precio, pago y horario</summary><label>Precio por persona · oferta de copas (€)<input name="pc" type="number" min="0" step=".01" value="30" required></label><label>Precio por persona · oferta de cerveza, tinto o refresco (€)<input name="pr" type="number" min="0" step=".01" value="15" required></label><label>Importe ya recibido (€)<input name="anticipo" type="number" min="0" step=".01" value="0" required></label><label>Hora de inicio<input name="inicio" type="time" value="19:00" required></label><label>Hora de fin (día siguiente si es anterior al inicio)<input name="fin" type="time" value="06:00" required></label><p>El importe pendiente se conserva y se comprueba en puerta.</p></details><p id="totalGrupo" role="status"></p><button type="submit" id="generarReserva">GENERAR ENTRADAS QR</button><p id="estadoGeneracion" role="status" aria-live="polite" tabindex="-1" style="white-space:pre-wrap"></p></form><section id="reservaResultado" hidden aria-live="polite"></section><section id="v15Reservas" aria-live="polite"></section><div hidden id="enlacesGrupo"></div><div hidden id="listaGrupo"></div><button id="imprimirGrupo" class="secondary" hidden>Imprimir tickets</button></div><div hidden><form id="emitir"><input name="cliente" placeholder="Nombre del cliente" required maxlength="160"><input name="telefono" type="tel" placeholder="Móvil con prefijo internacional"><label>Precio por persona (€)<input name="precio" type="number" min="0" step=".01" value="0" required></label><label>Número de consumiciones<input name="consumiciones" type="number" min="0" max="99" value="2" required></label><label><input style="width:auto" name="ropero" type="checkbox"> Ropero</label><label><input style="width:auto" name="pagada" type="checkbox"> Pagada / cortesía</label><button>Crear entrada QR</button></form><div id="ticket" hidden><h3 id="titTicket"></h3><canvas id="qr"></canvas><p id="codigoTicket"></p><button class="whatsapp" id="compartir">3 · Compartir por WhatsApp</button><button class="secondary" id="descargar">Guardar entrada completa</button></div></div></section><section id="puerta" hidden><h3>Control de acceso automático</h3><section id="v15Aforo" role="status"></section><section id="v15Puerta" role="status" aria-live="assertive"></section><section id="puertaReservasMGK"></section><details id="demoAcceso" hidden style="border:1px solid #b89a5c;padding:12px;border-radius:12px"><summary>Simulador Rosa · PRUEBA LOCAL</summary><p>No registra accesos reales. Rosa · 30 invitados.</p><label>Invitado de prueba<select id="demoInvitado"></select></label><button id="demoEntrada" style="background:#168447">ENTRADA / REGRESO</button><button id="demoTemporal" style="background:#a65b00">SALIDA TEMPORAL · 15 MIN</button><button id="demoSalida" style="background:#a52d40">SALIDA DEFINITIVA</button><p id="demoEstado" role="status"></p><p id="demoContador"></p><button id="demoReset" class="secondary">Reiniciar simulación</button></details><select id="accion"><option value="entrada">Acceso</option><option value="consumicion">Consumición</option><option value="ropero">Ropero</option></select><form id="validar"><input id="codigo" placeholder="Código de entrada" required><button>Validar código</button></form><button id="camara">Abrir cámara QR</button><button id="parar" hidden>Detener cámara</button><div id="lector"></div></section><p id="resultado" role="status" style="font-weight:bold;white-space:pre-wrap"></p><button class="salir" id="salir">Cerrar sesión</button><section id="controlSalida" hidden><form id="formSalida"><label>Clave privada del responsable<input id="claveSalida" type="password" required autocomplete="off"></label><button type="submit">Autorizar cierre de sesión</button><button type="button" id="cancelarSalida" class="secondary">Cancelar</button></form><p id="estadoSalida" role="status"></p></section>
 </div>
 
 <footer>
-    MAGGYK TICKET IA · V19.0<br>
+    MAGGYK TICKET IA · V20.0<br>
     Sistema de gestión de entradas y ropero
 </footer>
 
@@ -202,17 +209,83 @@ const mensaje = document.getElementById("mensaje");
 const entrar = document.getElementById("entrar");
 
 let cliente;
+let usuarioVistaMGK=null,revisionSesionMGK=0,verificacionSesionMGK=0;
+let salidaExplicitaMGK=false,cierreFallidoMGK=false,recargaSesionMGK=false;
+window.mgkTransicionSesion=false;
+
+// A document that has displayed one account is never reused for another.
+// CSS keeps late responses invisible while navigation discards every cache.
+function bloquearVistaSesionMGK(texto){
+    if(!window.mgkTransicionSesion){
+        window.mgkTransicionSesion=true;revisionSesionMGK++;verificacionSesionMGK++;
+        document.documentElement.classList.add('mgk-cambio-sesion');
+    }
+    menu.hidden=true;menu.inert=true;entrar.disabled=true;
+    rolActual='';window.localActualMGK=null;window.marcaPublicaMGK=null;window.mgkCambiandoLocal=true;
+    if(typeof cerrarAltaNegocioMGK==='function')cerrarAltaNegocioMGK();
+    if(typeof reiniciarMarcaNegocioMGK==='function')reiniciarMarcaNegocioMGK();
+    login.hidden=false;mensaje.textContent=texto;
+    const clave=document.getElementById('password');if(clave)clave.value='';
+    for(const parar of [typeof detener==='function'?detener:null,typeof pararRopero==='function'?pararRopero:null]){
+        try{if(parar)Promise.resolve(parar()).catch(()=>{});}catch{}
+    }
+}
+
+function recargarPorSesionMGK(texto='Actualizando el acceso…',aviso=''){
+    bloquearVistaSesionMGK(texto);
+    if(recargaSesionMGK)return;
+    recargaSesionMGK=true;
+    if(aviso)try{sessionStorage.setItem('mgk_aviso_sesion_v20',aviso);}catch{}
+    // Let Auth finish persisting/removing its session before loading a fresh app.
+    setTimeout(()=>location.reload(),0);
+}
+
+function cambioAuthMGK(evento,sesion){
+    if(window.mgkTransicionSesion)return;
+    if(evento==='SIGNED_OUT'){
+        if(!salidaExplicitaMGK)recargarPorSesionMGK('Cerrando sesión…','Se ha cerrado la sesión.');
+        return;
+    }
+    const uid=sesion?.user?.id;
+    if(uid&&usuarioVistaMGK&&uid!==usuarioVistaMGK){
+        recargarPorSesionMGK('Abriendo la nueva cuenta…');return;
+    }
+    if(uid&&!usuarioVistaMGK)usuarioVistaMGK=uid;
+}
 
 function mostrarLogin(texto = "") {
+    if(window.mgkTransicionSesion)return;
     menu.hidden = true;
     rolActual = "";
     window.localActualMGK=null;
+    if(typeof cerrarAltaNegocioMGK==="function")cerrarAltaNegocioMGK();
+    if(typeof reiniciarMarcaNegocioMGK==="function")reiniciarMarcaNegocioMGK();
     login.hidden = false;
     mensaje.textContent = texto;
+    if(typeof actualizarAccesoNegocioMGK==="function")actualizarAccesoNegocioMGK();
 }
 
 async function verificarAdministrador() {
+    if(window.mgkTransicionSesion)return;
+    const revision=revisionSesionMGK,verificacion=++verificacionSesionMGK;
+    const vigente=()=>!window.mgkTransicionSesion&&revision===revisionSesionMGK&&verificacion===verificacionSesionMGK;
+    const {data:sesionActual,error:errorSesion}=await cliente.auth.getSession();
+    if(!vigente())return;
+    const uid=sesionActual?.session?.user?.id;
+    if(errorSesion||!uid){
+        if(usuarioVistaMGK)recargarPorSesionMGK('Comprobando la sesión…');
+        else mostrarLogin('Inicia sesión para continuar.');
+        return;
+    }
+    if(usuarioVistaMGK&&uid!==usuarioVistaMGK){recargarPorSesionMGK('Abriendo la nueva cuenta…');return;}
+    usuarioVistaMGK=uid;
     const { data, error } = await cliente.rpc("mgk_rol");
+    if(!vigente())return;
+
+    if(!error&&data==="ninguno"&&!(typeof modoPersonal!=="undefined"&&modoPersonal)){
+        await mostrarAltaNegocioMGK();
+        return;
+    }
 
     if (error || !["admin","portero"].includes(data) || (typeof modoPersonal !== "undefined" && modoPersonal && data === "admin")) {
         mostrarLogin(
@@ -223,6 +296,8 @@ async function verificarAdministrador() {
     }
 
     await prepararLocalMGK();
+    if(!vigente())return;
+    if(typeof cerrarAltaNegocioMGK==="function")cerrarAltaNegocioMGK();
     mensaje.textContent = "";
     login.hidden = true;
     menu.hidden = false; rolActual=data; modo(data!=="admin"); await cargarEventos();
@@ -231,6 +306,8 @@ async function verificarAdministrador() {
 document.getElementById("formLogin")
 .addEventListener("submit", async (event) => {
     event.preventDefault();
+    if(window.mgkTransicionSesion||entrar.disabled)return;
+    const revision=revisionSesionMGK;
     entrar.disabled = true;
     mensaje.textContent = "Comprobando acceso...";
 
@@ -241,15 +318,23 @@ document.getElementById("formLogin")
         const password =
             document.getElementById("password").value;
 
-        const alias=typeof emailPuestoMGK==="function"?emailPuestoMGK(email):email;
-        let {error}=await cliente.auth.signInWithPassword({email:alias,password});
-        if(error && alias!==email) ({error}=await cliente.auth.signInWithPassword({email,password}));
+        let error;
+        if(/^MGK-/i.test(email)){
+            const respuesta=await cliente.functions.invoke("mgk-acceso-negocio",{body:{codigo:email.toUpperCase(),password}});
+            if(respuesta.error||!respuesta.data?.session?.access_token||!respuesta.data?.session?.refresh_token)error=respuesta.error||Error("Acceso no disponible");
+            else({error}=await cliente.auth.setSession({access_token:respuesta.data.session.access_token,refresh_token:respuesta.data.session.refresh_token}));
+        }else{
+            const alias=typeof emailPuestoMGK==="function"?emailPuestoMGK(email):email;
+            ({error}=await cliente.auth.signInWithPassword({email:alias,password}));
+            if(error&&alias!==email)({error}=await cliente.auth.signInWithPassword({email,password}));
+        }
 
         document.getElementById("password").value = "";
+        if(window.mgkTransicionSesion||revision!==revisionSesionMGK)return;
 
         if (error) {
             mostrarLogin(
-                "No se pudo iniciar sesión. Revisa tus datos."
+                "No se pudo iniciar sesión. Revisa tus datos y confirma tu correo si acabas de registrarte."
             );
             return;
         }
@@ -259,7 +344,7 @@ document.getElementById("formLogin")
     } catch (error) {
         mostrarLogin("Error de conexión. Inténtalo de nuevo.");
     } finally {
-        entrar.disabled = false;
+        if(!window.mgkTransicionSesion)entrar.disabled = false;
     }
 });
 
@@ -270,14 +355,20 @@ document.getElementById("salir")
 });
 
 async function cerrarSesionMGK(){
-    menu.hidden = true; await detener();
-    if(typeof pararRopero==="function") await pararRopero();
-    const { error } = await cliente.auth.signOut({scope:"local"});
-
-    mostrarLogin(error
-        ? "No se pudo cerrar la sesión completamente."
-        : "Sesión cerrada correctamente."
-    );
+    if(window.mgkTransicionSesion&&!cierreFallidoMGK)return;
+    cierreFallidoMGK=false;salidaExplicitaMGK=true;
+    const retry=document.getElementById('reintentarCierreSesionMGK');if(retry)retry.hidden=true;
+    bloquearVistaSesionMGK('Cerrando sesión…');
+    try{
+        const {error}=await cliente.auth.signOut({scope:'local'});if(error)throw error;
+        recargarPorSesionMGK('Cerrando sesión…','Sesión cerrada correctamente.');
+    }catch(error){
+        cierreFallidoMGK=true;
+        mensaje.textContent='No se pudo cerrar la sesión. Comprueba la conexión y vuelve a intentarlo.';
+        let boton=document.getElementById('reintentarCierreSesionMGK');
+        if(!boton){boton=document.createElement('button');boton.id='reintentarCierreSesionMGK';boton.type='button';boton.textContent='Reintentar cierre de sesión';boton.onclick=cerrarSesionMGK;mensaje.after(boton);}
+        boton.hidden=false;
+    }finally{salidaExplicitaMGK=false;}
 }
 
 async function iniciar() {
@@ -298,6 +389,7 @@ async function iniciar() {
         }
         cliente=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:window.fetchLocalMGK}});
         const {data,error}=await cliente.auth.getSession();
+        if(window.mgkTransicionSesion)return;
         if(recuperando){
             mensaje.textContent="Abre MAGGYK desde la página de acceso para solicitar otro correo.";
             el("recuperarClave").disabled=false;entrar.disabled=false;return;
@@ -306,19 +398,17 @@ async function iniciar() {
 
         if (error) throw error;
 
-        cliente.auth.onAuthStateChange((evento) => {
-            if (evento === "SIGNED_OUT") {
-                mostrarLogin();
-            }
-        });
+        usuarioVistaMGK=data.session?.user?.id||null;
+        cliente.auth.onAuthStateChange(cambioAuthMGK);
 
-        mensaje.textContent = "";
+        let avisoSesion='';try{avisoSesion=sessionStorage.getItem('mgk_aviso_sesion_v20')||'';sessionStorage.removeItem('mgk_aviso_sesion_v20');}catch{}
+        mensaje.textContent = avisoSesion;
 
         if (data.session) {
             await verificarAdministrador();
         }
 
-        entrar.disabled = false;
+        if(!window.mgkTransicionSesion)entrar.disabled = false;
 
     } catch (error) {
         mostrarLogin("No se pudo conectar con Supabase.");
@@ -327,7 +417,7 @@ async function iniciar() {
 
 
 const el=id=>document.getElementById(id);
-el("recuperarClave").onclick=async()=>{const email=el("email");if(!email.reportValidity())return;const b=el("recuperarClave");b.disabled=true;try{const u=new URL(location.origin+location.pathname);u.searchParams.set("recuperar","1");const {error}=await cliente.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:u.href});if(error)throw error;el("codigoRecuperacion").hidden=false;mensaje.textContent="Revisa tu correo: abre el enlace de recuperación o introduce el código si lo recibes.";}catch(e){mensaje.textContent=e.status===429?"Espera antes de solicitar otro correo. Revisa si ya recibiste uno.":e.status===500?"El servidor de correo no ha podido enviar el mensaje.":"No se pudo enviar el correo. Comprueba la conexión.";}finally{b.disabled=false;}};
+el("recuperarClave").onclick=async()=>{const email=el("email");if(!email.reportValidity())return;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())){mensaje.textContent="Para recuperar la contraseña escribe el correo con el que te registraste.";email.focus();return;}const b=el("recuperarClave");b.disabled=true;try{const u=new URL(location.origin+location.pathname);u.searchParams.set("recuperar","1");const {error}=await cliente.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:u.href});if(error)throw error;el("codigoRecuperacion").hidden=false;mensaje.textContent="Revisa tu correo: abre el enlace de recuperación o introduce el código si lo recibes.";}catch(e){mensaje.textContent=e.status===429?"Espera antes de solicitar otro correo. Revisa si ya recibiste uno.":e.status===500?"El servidor de correo no ha podido enviar el mensaje.":"No se pudo enviar el correo. Comprueba la conexión.";}finally{b.disabled=false;}};
 el("codigoRecuperacion").onsubmit=async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;try{const {data,error}=await cliente.auth.verifyOtp({email:el("email").value.trim(),token:el("otpRecuperacion").value.trim(),type:"recovery"});if(error||!data?.session)throw Error("Código inválido o caducado");el("codigoRecuperacion").hidden=true;el("formLogin").hidden=true;el("recuperarClave").hidden=true;el("nuevaClave").hidden=false;mensaje.textContent="Introduce tu nueva contraseña.";}catch(err){mensaje.textContent="Código inválido o caducado. Comprueba el correo.";}finally{b.disabled=false;}};
 el("nuevaClave").onsubmit=async e=>{e.preventDefault();const a=el("claveNueva"),b=el("claveRepetida"),btn=e.currentTarget.querySelector("button");if(a.value!==b.value){mensaje.textContent="Las contraseñas no coinciden.";return;}btn.disabled=true;try{const {error}=await cliente.auth.updateUser({password:a.value});if(error)throw error;a.value=b.value="";await cliente.auth.signOut({scope:"global"});location.replace(location.origin+location.pathname);}catch(err){mensaje.textContent="No se pudo cambiar la contraseña. Solicita un nuevo enlace si ha caducado.";}finally{btn.disabled=false;}};
 let lector=null, ticket=null, solicitud=null, firma=null, ocupado=false, rolActual="";
@@ -342,10 +432,37 @@ async function retirarEventos(todos){if(rolActual!=="admin")return;const sel=el(
 el("retirarEvento").onclick=()=>retirarEventos(false);el("retirarTodos").onclick=()=>retirarEventos(true);
 function ejecutar(form,fn){form.addEventListener("submit",async e=>{e.preventDefault();const b=form.querySelector("button");if(b.disabled)return;b.disabled=true;try{await fn(new FormData(form));}catch(err){aviso(err.message||"Error de conexión");}finally{b.disabled=false;}});}
 ejecutar(el("evento"),async f=>{const inicio=new Date(f.get("fecha")),fin=new Date(f.get("fin"));if(fin<=inicio)throw Error("El fin debe ser posterior al inicio");const {error}=await cliente.from("eventos").insert({nombre:f.get("nombre").trim(),fecha:inicio.toISOString(),fecha_fin:fin.toISOString(),aforo:Number(f.get("aforo")),precio:Number(f.get("precio")),activo:true});if(error)throw error;await cargarEventos();el("evento").reset();el("nuevoEvento").open=false;aviso("Evento creado");});
-function dibujarEntrada(t,eventoInfo,tipo){const q=qrcode(0,"M");q.addData(t.codigo);q.make();const c=el("qr"),n=q.getModuleCount();c.width=900;c.height=1320;const g=c.getContext("2d");const copas=esCopaV16(t),acento=copas?"#eac879":"#a8e7d6",fondo=copas?"#24172d":"#102e36";g.fillStyle=fondo;g.fillRect(0,0,900,1320);g.strokeStyle=acento;g.lineWidth=3;g.strokeRect(25,25,850,1270);g.textAlign="center";function txt(v,y,size,color="#fff",weight="400",max=790){g.font=weight+" "+size+"px Arial";g.fillStyle=color;g.fillText(String(v),450,y,max);}txt("M A G G Y K",125,66,acento,"bold");txt(eventoInfo?.local_nombre||"DISCOTECA · KARAOKE",178,26,"#ffffff");g.fillStyle=acento;g.fillRect(65,218,770,105);txt(copas?"ENTRADA · "+t.consumiciones+" COPAS":"ENTRADA · "+t.consumiciones+" CONSUMICIONES",282,42,fondo,"bold");const opt=el("eventos").selectedOptions[0];txt(eventoInfo?.nombre||opt?.dataset.nombre||"MAGGYK",385,44,"#ffffff","bold");txt((eventoInfo?.fecha||opt?.dataset.fecha)?new Date(eventoInfo?.fecha||opt.dataset.fecha).toLocaleDateString("es-ES",{timeZone:"Europe/Madrid",dateStyle:"full"}):"",434,28,acento);txt(t.responsable?"RESPONSABLE · "+(eventoInfo?.nombre||t.cliente):t.cliente,486,38,"#ffffff","bold");const scale=Math.floor(460/(n+8)),w=(n+8)*scale,x=Math.floor((900-w)/2),y=520;g.fillStyle="#fff";g.fillRect(x,y,w,w);g.fillStyle="#09090f";for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(q.isDark(j,i))g.fillRect(x+(i+4)*scale,y+(j+4)*scale,scale,scale);txt(copas?t.consumiciones+" COPAS":"CERVEZA · TINTO DE VERANO · REFRESCO",1025,30,acento,"bold");txt(/PRUEBA/i.test(eventoInfo?.nombre||"")?"SIMULACIÓN · NO VÁLIDA PARA ACCESO REAL":"ENTRADA PERSONAL · UN SOLO USO",1076,27,"#ffffff","bold");g.strokeStyle=acento;g.beginPath();g.moveTo(70,1105);g.lineTo(830,1105);g.stroke();txt(eventoInfo?.local_nombre||"MAGGYK",1160,28);txt("Presenta este QR en puerta · Uso individual",1210,24,acento);txt("No compartas tu entrada con otras personas",1250,23,"#ffffff");}
+function nombreNegocioMGK(info){return String(info?.local_nombre||window.marcaPublicaMGK?.nombre||window.localActualMGK?.nombre||'MAGGYK');}
+function archivoNegocioMGK(info){return nombreNegocioMGK(info).replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]+/g,'-').slice(0,60)||'Entrada';}
+function marcaPublicaNegocioMGK(info){
+ window.marcaPublicaMGK={nombre:info?.local_nombre||'MAGGYK',tema:info?.local_tema||'noche'};
+ if(typeof aplicarMarcaNegocioMGK==='function')aplicarMarcaNegocioMGK(window.marcaPublicaMGK);
+}
+function dibujarEntrada(t,eventoInfo,tipo){
+ const q=qrcode(0,'M');q.addData(t.codigo);q.make();
+ const c=el('qr'),n=q.getModuleCount();c.width=900;c.height=1320;const g=c.getContext('2d');
+ const copas=esCopaV16(t),tema=eventoInfo?.local_tema||window.localActualMGK?.tema||'noche';
+ const colores=typeof paletaNegocioMGK==='function'?paletaNegocioMGK(tema):{acento:'#eac879',fondo:'#24172d'};
+ const acento=colores.acento,fondo=colores.fondo,marca=nombreNegocioMGK(eventoInfo);
+ g.fillStyle=fondo;g.fillRect(0,0,900,1320);g.strokeStyle=acento;g.lineWidth=3;g.strokeRect(25,25,850,1270);g.textAlign='center';
+ function txt(v,y,size,color='#fff',weight='400',max=790){g.font=weight+' '+size+'px Arial';g.fillStyle=color;g.fillText(String(v),450,y,max);}
+ txt(marca,125,66,acento,'bold');txt('ENTRADA DIGITAL',178,26);
+ g.fillStyle=acento;g.fillRect(65,218,770,105);
+ txt(copas?'ENTRADA · '+t.consumiciones+' COPAS':'ENTRADA · '+t.consumiciones+' CONSUMICIONES',282,42,fondo,'bold');
+ const opt=el('eventos').selectedOptions[0];txt(eventoInfo?.nombre||opt?.dataset.nombre||'Evento',385,44,'#ffffff','bold');
+ txt((eventoInfo?.fecha||opt?.dataset.fecha)?new Date(eventoInfo?.fecha||opt.dataset.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'full'}):'',434,28,acento);
+ txt(t.responsable?'RESPONSABLE · '+(eventoInfo?.nombre||t.cliente):t.cliente,486,38,'#ffffff','bold');
+ const scale=Math.floor(460/(n+8)),w=(n+8)*scale,x=Math.floor((900-w)/2),y=520;
+ g.fillStyle='#fff';g.fillRect(x,y,w,w);g.fillStyle='#09090f';
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(q.isDark(j,i))g.fillRect(x+(i+4)*scale,y+(j+4)*scale,scale,scale);
+ txt(copas?t.consumiciones+' COPAS':'CERVEZA · TINTO DE VERANO · REFRESCO',1025,30,acento,'bold');
+ txt(/PRUEBA/i.test(eventoInfo?.nombre||'')?'SIMULACIÓN · NO VÁLIDA PARA ACCESO REAL':'ENTRADA PERSONAL · UN SOLO USO',1076,27,'#ffffff','bold');
+ g.strokeStyle=acento;g.beginPath();g.moveTo(70,1105);g.lineTo(830,1105);g.stroke();
+ txt(marca,1160,28);txt('Presenta este QR en puerta · Uso individual',1210,24,acento);txt('No compartas tu entrada con otras personas',1250,23);
+}
 ejecutar(el("emitir"),async f=>{if(!el("eventos").value)throw Error("Selecciona un evento");const p={p_evento:el("eventos").value,p_cliente:f.get("cliente"),p_telefono:f.get("telefono"),p_precio:Number(f.get("precio")),p_consumiciones:Number(f.get("consumiciones")),p_ropero:f.has("ropero"),p_pagada:f.has("pagada")};const sig=JSON.stringify(p);if(sig!==firma||!solicitud){solicitud=crypto.randomUUID();firma=sig;}ticket=await rpc("mgk_emitir",{...p,p_solicitud:solicitud});if(Array.isArray(ticket))ticket=ticket[0];solicitud=null;firma=null;el("ticket").hidden=false;el("titTicket").textContent="Entrada · "+ticket.cliente;el("codigoTicket").textContent=ticket.codigo;dibujarEntrada(ticket);aviso("Entrada generada");});
-el("descargar").onclick=()=>{if(!ticket)return;const a=document.createElement("a");a.href=el("qr").toDataURL();a.download="MAGGYK-"+ticket.codigo+".png";a.click();};
-el("compartir").onclick=async()=>{if(!ticket)return;try{const blob=await new Promise(r=>el("qr").toBlob(r));const file=new File([blob],"MAGGYK.png",{type:"image/png"});const text="MAGGYK · "+ticket.cliente+" · Entrada personal de un solo uso. Calle de Coslada, 11, Madrid.";if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],text});}else{aviso("Guarda la entrada completa y adjúntala en WhatsApp.");}}catch(e){aviso("No se completó el envío.");}};
+el("descargar").onclick=()=>{if(!ticket)return;const a=document.createElement("a");a.href=el("qr").toDataURL();a.download=archivoNegocioMGK()+"-"+ticket.codigo+".png";a.click();};
+el("compartir").onclick=async()=>{if(!ticket)return;try{const blob=await new Promise(r=>el("qr").toBlob(r));const file=new File([blob],archivoNegocioMGK()+".png",{type:"image/png"});const text=nombreNegocioMGK()+" · "+ticket.cliente+" · Entrada personal de un solo uso.";if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],text});}else{aviso("Guarda la entrada completa y adjúntala en WhatsApp.");}}catch(e){aviso("No se completó el envío.");}};
 async function validar(c){if(ocupado)return;if(!el("eventos").value)throw Error("Selecciona un evento");if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c))throw Error("Código inválido");ocupado=true;try{const r=await rpc("mgk_validar",{p_evento:el("eventos").value,p_codigo:c,p_accion:el("accion").value});aviso(r.estado+" · "+(r.cliente||"")+" · Consumiciones restantes: "+(r.restantes??"—"));}finally{ocupado=false;}}
 ejecutar(el("validar"),()=>validar(el("codigo").value.trim()));
 async function detener(){if(lector){const l=lector;lector=null;try{await l.stop();l.clear();}catch(e){aviso("Cámara detenida o no disponible");}}el("parar").hidden=true;el("camara").disabled=false;}
@@ -357,7 +474,7 @@ const fg=el("formGrupo");let lote=[],planGrupo=null;
 el("abrirGrupo").onclick=()=>{el("grupo").hidden=false;el("emitir").hidden=true;};
 function resumenGrupo(){const f=fg.elements,n=Number(f.personas.value),valido=Number.isInteger(n)&&n>=1&&n<=100;const limite=valido?n:100;f.mixto.max=f.bebidasVisibles.max=String(limite);const bruto=Number(f.mixto.value),a=Math.max(0,Math.min(limite,Number.isInteger(bruto)?bruto:0)),b=valido?n-a:0;f.mixto.value=String(a);f.bebidasVisibles.value=String(b);f.copas.value=String(a);f.refrescos.value=String(b);el("totalGrupo").textContent=valido?n+" entradas · "+a+" de "+f.num_copas.value+" copas · "+b+" de "+f.num_bebidas.value+" consumiciones · Total "+(a*Number(f.pc.value)+b*Number(f.pr.value)).toFixed(2)+" € · Recibido "+Number(f.anticipo.value).toFixed(2)+" € · Horario "+f.inicio.value+"–"+f.fin.value:"Introduce entre 1 y 100 personas.";}
 fg.oninput=e=>{const f=fg.elements;if(e.target===f.bebidasVisibles){const n=Number(f.personas.value),b=Number(f.bebidasVisibles.value);if(Number.isInteger(n)&&n>=1&&n<=100)f.mixto.value=String(n-Math.max(0,Math.min(n,Number.isInteger(b)?b:0)));}resumenGrupo();};resumenGrupo();
-function mostrarLote(){mostrarEnlaces();const lista=el("listaGrupo");lista.replaceChildren();for(const item of lote){const a=document.createElement("article"),p=document.createElement("p");p.textContent=item.t.cliente+" · "+item.tipo+(item.t.ropero?" + ropero":"");a.append(p);const tel=document.createElement("input");tel.type="tel";tel.placeholder="WhatsApp del invitado (+34)";a.append(tel);const directo=document.createElement("button");directo.className="whatsapp";directo.textContent="Enviar QR a este número";directo.onclick=()=>{try{const n=telefonoWhatsApp(tel.value);location.href="https://wa.me/"+n+"?text="+encodeURIComponent("Tu entrada MAGGYK: "+enlaceEntradas([item]));}catch(e){aviso(e.message);}};a.append(directo);const b=document.createElement("button");b.textContent="Compartir imagen QR";b.className="whatsapp";b.onclick=async()=>{try{dibujarEntrada(item.t,item.evento,item.tipo);const blob=await new Promise(r=>el("qr").toBlob(r));const file=new File([blob],"MAGGYK-"+item.t.codigo+".png",{type:"image/png"});if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],text:"MAGGYK · "+item.t.cliente+" · "+item.tipo});else{const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}}catch(e){aviso("No se completó el envío");}};a.append(b);lista.append(a);}el("imprimirGrupo").hidden=!lote.length;}
+function mostrarLote(){mostrarEnlaces();const lista=el("listaGrupo");lista.replaceChildren();for(const item of lote){const a=document.createElement("article"),p=document.createElement("p");p.textContent=item.t.cliente+" · "+item.tipo+(item.t.ropero?" + ropero":"");a.append(p);const tel=document.createElement("input");tel.type="tel";tel.placeholder="WhatsApp del invitado (+34)";a.append(tel);const directo=document.createElement("button");directo.className="whatsapp";directo.textContent="Enviar QR a este número";directo.onclick=()=>{try{const n=telefonoWhatsApp(tel.value);location.href="https://wa.me/"+n+"?text="+encodeURIComponent("Tu entrada de "+nombreNegocioMGK(item.evento)+": "+enlaceEntradas([item]));}catch(e){aviso(e.message);}};a.append(directo);const b=document.createElement("button");b.textContent="Compartir imagen QR";b.className="whatsapp";b.onclick=async()=>{try{dibujarEntrada(item.t,item.evento,item.tipo);const blob=await new Promise(r=>el("qr").toBlob(r));const file=new File([blob],archivoNegocioMGK(item.evento)+"-"+item.t.codigo+".png",{type:"image/png"});if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],text:nombreNegocioMGK(item.evento)+" · "+item.t.cliente+" · "+item.tipo});else{const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}}catch(e){aviso("No se completó el envío");}};a.append(b);lista.append(a);}el("imprimirGrupo").hidden=!lote.length;}
 function valesV16(items){
  const tiras=[];
  for(const [idx,x] of items.entries()){const n=Number(x.t.consumiciones);if(![1,2,3].includes(n))continue;
@@ -377,7 +494,7 @@ function pdfValesV16(tiras){
    stream+='1 1 1 rg '+x+' '+y+' '+w+' '+h+' re f\n';
    stream+=(v.copa?'0.99 0.97 0.92':'0.93 0.98 0.96')+' rg '+(x+cab)+' '+y+' '+(w-cab)+' '+h+' re f\n';
    stream+='0.35 G 0.7 w '+x+' '+y+' '+w+' '+h+' re S\n';
-   txt(x+11,y+83,19,'MAGGYK');txt(x+11,y+70,8,v.local.slice(0,30),false);
+   txt(x+11,y+83,Math.max(7,Math.min(19,155/(Math.max(1,v.local.length)*0.68))),v.local.slice(0,38));txt(x+11,y+70,8,'TICKETS DE CONSUMICIÓN',false);
    const nombre='EVENTO: '+v.evento.toUpperCase();txt(x+11,y+53,Math.min(11,Math.floor(155/(Math.max(1,nombre.length)*0.68))),nombre.slice(0,52));
    txt(x+11,y+37,10,'PERSONA '+String(v.persona).padStart(2,'0')+'/'+String(v.total).padStart(2,'0'));
    txt(x+11,y+22,12,v.n+' '+(v.copa?(v.n===1?'COPA':'COPAS'):(v.n===1?'CONSUMICIÓN':'CONSUMICIONES')));
@@ -406,12 +523,12 @@ el("imprimirGrupo").onclick=(modo="pdf")=>{
   agregar(c,'marca',v.local);agregar(c,'nombre','EVENTO: '+v.evento);agregar(c,'nota','Persona '+v.persona+'/'+v.total);agregar(c,'tipo',v.n+' '+(v.copa?'COPAS':'CONSUMICIONES'));
   for(let i=1;i<=v.n;i++){const c=document.createElement('div');c.className='cupon';a.append(c);agregar(c,'numero',i+'/'+v.n);agregar(c,'tipo',v.copa?'1 COPA':'1 CONSUMICIÓN');if(!v.copa)agregar(c,'nota','CERVEZA · TINTO DE VERANO · REFRESCO');agregar(c,'nota','Entregar en barra');}
  }
- const url=URL.createObjectURL(new Blob([pdfValesV16(tiras)],{type:'application/pdf'}));const link=document.createElement('a');link.href=url;link.download='MAGGYK-Tickets-'+tiras[0].evento.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]+/g,'-')+'.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);if(modo==='imprimir')aviso('PDF blanco preparado. Ábrelo en Descargas y pulsa Imprimir.');
+ const url=URL.createObjectURL(new Blob([pdfValesV16(tiras)],{type:'application/pdf'}));const link=document.createElement('a');link.href=url;link.download=archivoNegocioMGK({local_nombre:tiras[0].local})+'-Tickets-'+tiras[0].evento.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]+/g,'-')+'.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);if(modo==='imprimir')aviso('PDF blanco preparado. Ábrelo en Descargas y pulsa Imprimir.');
 };
 
 let rosaPruebaToken=null;
 function enlaceEntradas(items){if(items.length===1&&items[0].t.demo_token)return location.origin+location.pathname+"#prueba="+items[0].t.demo_token;if(items.length===30&&rosaPruebaToken&&items.every(x=>x.t.demo_token))return location.origin+location.pathname+"#prueba="+rosaPruebaToken;const datos=items.map(x=>({codigo:x.t.codigo,cliente:x.t.cliente,consumiciones:x.t.consumiciones,ropero:x.t.ropero,evento:x.evento,tipo:x.tipo}));return location.origin+location.pathname+"#entradas="+encodeURIComponent(JSON.stringify(datos));}
-function mostrarEnlaces(){const box=el("enlacesGrupo");box.replaceChildren();for(const tipo of ["3 copas","2 refrescos / cervezas"]){const items=lote.filter(x=>x.tipo===tipo);if(!items.length)continue;const b=document.createElement("button");b.className="whatsapp";b.textContent="Enviar "+items.length+" entradas · "+tipo;b.onclick=()=>{const url=enlaceEntradas(items);window.open("https://wa.me/?text="+encodeURIComponent("MAGGYK · "+items.length+" entradas de "+tipo+"\nAbre el enlace y reparte cada entrada individualmente:\n"+url),"_blank","noopener");};box.append(b);}}
+function mostrarEnlaces(){const box=el("enlacesGrupo");box.replaceChildren();for(const tipo of ["3 copas","2 refrescos / cervezas"]){const items=lote.filter(x=>x.tipo===tipo);if(!items.length)continue;const b=document.createElement("button");b.className="whatsapp";b.textContent="Enviar "+items.length+" entradas · "+tipo;b.onclick=()=>{const url=enlaceEntradas(items);window.open("https://wa.me/?text="+encodeURIComponent(nombreNegocioMGK(items[0]?.evento)+" · "+items.length+" entradas de "+tipo+"\nAbre el enlace y reparte cada entrada individualmente:\n"+url),"_blank","noopener");};box.append(b);}}
 function abrirEntradasPublicas(datosPrueba=null){if(!datosPrueba&&location.hash.startsWith("#prueba=")){login.hidden=true;menu.hidden=true;const espera=document.createElement("main");espera.className="panel";espera.textContent="Cargando entradas de prueba…";document.body.insertBefore(espera,document.querySelector("footer"));(async()=>{try{const token=location.hash.slice(8);if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token))throw Error("Enlace de prueba no válido");const c=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});const {data,error}=await c.rpc("mgk_rosa_prueba_ver",{p_token:token});if(error||!Array.isArray(data)||!data.length)throw Error("Enlace de prueba no disponible");espera.remove();abrirEntradasPublicas(data);}catch(e){espera.textContent="No se pudieron abrir las entradas de prueba. Comprueba el enlace y la conexión.";}})();return true;}if(!datosPrueba&&!location.hash.startsWith("#entradas="))return false;login.hidden=true;menu.hidden=true;const panel=document.createElement("main");panel.className="panel";const h=document.createElement("h2");h.textContent=datosPrueba?"MAGGYK · Entradas de prueba":"Tus entradas MAGGYK";panel.append(h);if(datosPrueba){const aviso=document.createElement("p");aviso.textContent="SIMULACIÓN · No válidas para acceso real";panel.append(aviso);}document.body.insertBefore(panel,document.querySelector("footer"));try{const items=datosPrueba||JSON.parse(decodeURIComponent(location.hash.slice(10)));if(!Array.isArray(items)||items.length>100)throw Error();const grupo=items.length>1;panel.append(nodoV15("p",grupo?items.length+" entradas · Envía una distinta a cada amigo.":"Presenta tu QR en puerta"));for(const [i,t] of items.entries()){if(!uuidV15(t.codigo))continue;const a=nodoV15("section",undefined,"v15-card");panel.append(a);a.append(nodoV15("h3",grupo?"Entrada "+String(i+1).padStart(3,"0")+" / "+String(items.length).padStart(3,"0"):t.cliente),nodoV15("p",tipoV15(t)));if(grupo){const u=enlaceEntradas([{t,evento:t.evento,tipo:t.tipo}]);const ver=nodoV15("a","Ver QR");ver.href=u;ver.target="_blank";ver.rel="noopener noreferrer";const estado=nodoV15("p","");a.append(ver,...compartirEntradaV15(u,t.cliente,estado),estado);}else{dibujarEntrada(t,t.evento,t.tipo);const img=document.createElement("img");img.src=el("qr").toDataURL();img.style.width="100%";a.append(img);const dl=nodoV15("a","↓ Guardar entrada QR","mgk-guardar-entrada");dl.href=img.src;dl.download="MAGGYK-"+t.codigo+".png";a.append(dl);}}}catch(e){h.textContent="Enlace no valido";}return true;}
 
 
@@ -433,10 +550,12 @@ el("enviarRopero").onclick=()=>{try{if(!resguardoActual)throw Error("Genera prim
 function abrirRoperoPublico(){if(!location.hash.startsWith("#ropero="))return false;login.hidden=true;menu.hidden=true;const panel=document.createElement("main");panel.className="panel";const h=document.createElement("h2");h.textContent="Resguardo digital MAGGYK · PRUEBA";panel.append(h);document.body.insertBefore(panel,document.querySelector("footer"));try{const t=JSON.parse(decodeURIComponent(location.hash.slice(8)));if(!/^[0-9a-f-]{36}$/i.test(t.codigo)||!/^\d{3}$/.test(t.percha))throw Error();pintarRR(t);const img=document.createElement("img");img.src=el("qrRopero").toDataURL();img.style.width="100%";panel.append(img);}catch(e){h.textContent="Resguardo no válido";}return true;}
 let demoPagado=false;const pagoPanel=document.createElement("section");pagoPanel.style.cssText="padding:12px;border:1px solid #d5a746;border-radius:12px;margin:12px 0";const pagoTexto=document.createElement("p"),pagoBoton=document.createElement("button");pagoBoton.textContent="Confirmar cobro de prueba · 375 €";pagoPanel.append(pagoTexto,pagoBoton);el("demoEntrada").before(pagoPanel);function pintarPago(){pagoTexto.textContent=demoPagado?"ROSA · PAGO COMPLETO · acceso permitido":"ROSA · PAGO PENDIENTE: 375 € · esperar responsable";pagoTexto.style.color=demoPagado?"#86efac":"#fbbf24";pagoBoton.hidden=demoPagado;}pagoBoton.onclick=()=>{if(confirm("Confirmar únicamente el cobro SIMULADO de 375 €?")){demoPagado=true;pintarPago();}};pintarPago();const demoPersonas=Array.from({length:30},()=>({estado:"pendiente",hora:0}));for(let i=0;i<30;i++){const o=document.createElement("option");o.value=i;o.textContent="Rosa · "+String(i+1).padStart(2,"0");el("demoInvitado").append(o);}function demoPintar(){const c=x=>demoPersonas.filter(p=>p.estado===x).length;el("demoContador").textContent="Rosa · Dentro: "+c("dentro")+" | Por llegar: "+c("pendiente")+" | Fuera temporalmente: "+c("temporal")+" | Salidas definitivas: "+c("salida");}function demoAccion(a){if(a==="entrada"&&!demoPagado){el("demoEstado").textContent="ACCESO BLOQUEADO · faltan 375 € · esperar responsable";return;}const p=demoPersonas[Number(el("demoInvitado").value)],m=el("demoEstado");if(a==="entrada"){if(p.estado==="dentro"||p.estado==="salida"){m.textContent="Acceso rechazado · "+p.estado;return;}if(p.estado==="temporal"){const min=(Date.now()-p.hora)/60000;if(min>=15){m.textContent="15 minutos agotados · requiere responsable";return;}m.textContent="Regreso permitido";}else m.textContent="Primera entrada válida";p.estado="dentro";}else{if(p.estado!=="dentro"){m.textContent="No consta dentro";return;}p.estado=a;p.hora=Date.now();m.textContent=a==="temporal"?"Salida temporal registrada · 15 minutos":"Salida definitiva registrada";}demoPintar();}el("demoEntrada").onclick=()=>demoAccion("entrada");el("demoTemporal").onclick=()=>demoAccion("temporal");el("demoSalida").onclick=()=>demoAccion("salida");el("demoReset").onclick=()=>{demoPagado=false;pintarPago();for(const p of demoPersonas){p.estado="pendiente";p.hora=0;}el("demoEstado").textContent="Simulación reiniciada";demoPintar();};demoPintar();function abrirAvisoSalida(){if(!location.hash.startsWith("#salida-demo="))return false;login.hidden=true;menu.hidden=true;const p=document.createElement("main");p.className="panel";const h=document.createElement("h2");h.textContent="MAGGYK · Salida temporal de prueba";const reloj=document.createElement("h1"),msg=document.createElement("p");p.append(h,reloj,msg);document.body.insertBefore(p,document.querySelector("footer"));const fin=Number(location.hash.slice(13));if(!Number.isFinite(fin)||fin<=0){msg.textContent="Enlace inválido";return true;}let anterior=-1;function tick(){const n=Math.max(0,Math.ceil((fin-Date.now())/1000)),fase=n===0?0:n<=120?1:n<=300?2:3;reloj.textContent=String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");reloj.style.color=fase<=1?"#ff6868":fase===2?"#ffbf45":"#79e5a1";msg.textContent=["Plazo agotado · consulta con puerta","Regresa ahora · quedan menos de 2 minutos","Quedan 5 minutos o menos","Regresa antes de que termine el plazo"][fase];if(anterior!==fase&&fase<=2&&anterior!==-1)navigator.vibrate?.([200,100,200]);anterior=fase;}tick();setInterval(tick,1000);return true;}const avisoDemo=document.createElement("button");avisoDemo.textContent="Abrir aviso web de salida temporal";avisoDemo.onclick=()=>{const p=demoPersonas[Number(el("demoInvitado").value)];if(p.estado!=="temporal"){el("demoEstado").textContent="Registra primero una salida temporal";return;}window.open(location.origin+location.pathname+"#salida-demo="+(p.hora+900000),"_blank","noopener");};el("demoEstado").after(avisoDemo); const salidaMenu=document.createElement("button");salidaMenu.textContent="SALIDA";salidaMenu.style.background="#a52d40";el("demoTemporal").before(salidaMenu);const opcionesSalida=[el("demoTemporal"),el("demoSalida")];for(const b of opcionesSalida)b.style.display="none";avisoDemo.style.display="none";el("demoReset").style.display="none";salidaMenu.onclick=()=>{const p=demoPersonas[Number(el("demoInvitado").value)];if(p.estado!=="dentro"){el("demoEstado").textContent="El invitado no está dentro";return;}for(const b of opcionesSalida)b.style.display="block";salidaMenu.style.display="none";};for(const b of opcionesSalida){const anterior=b.onclick;b.onclick=()=>{anterior();for(const x of opcionesSalida)x.style.display="none";salidaMenu.style.display="block";avisoDemo.style.display=b.id==="demoTemporal"?"block":"none";};}const entradaAnterior=el("demoEntrada").onclick;el("demoEntrada").onclick=()=>{entradaAnterior();avisoDemo.style.display="none";for(const b of opcionesSalida)b.style.display="none";salidaMenu.style.display="block";};el("demoEntrada").textContent="ENTRADA";avisoDemo.textContent="Ver contador del cliente";const resetDetalle=document.createElement("details");const resetTitulo=document.createElement("summary");resetTitulo.textContent="Opciones de prueba";resetDetalle.append(resetTitulo);el("demoReset").before(resetDetalle);resetDetalle.append(el("demoReset"));el("demoReset").style.display="block";
 </script>
-<script src="locales.js?v=190"></script>
-<script src="v15.js?v=190"></script>
-<script src="mobile.js?v=190"></script>
-<script src="compact.js?v=190"></script>
+<script src="locales.js?v=200"></script>
+<script src="negocios.js?v=200"></script>
+<script src="v15.js?v=210"></script>
+<script src="mobile.js?v=210"></script>
+<script src="compact.js?v=210"></script>
+<script src="reservas-editar.js?v=210"></script>
 <div id="impresion" hidden></div></body>
 </html>
 

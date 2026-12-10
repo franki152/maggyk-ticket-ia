@@ -21,7 +21,7 @@ ns='http://schemas.android.com/apk/res/android'
 ET.register_namespace('android',ns)
 labels={'full':'MAGGYK Ticket','personal':'MAGGYK Personal','puerta':'MAGGYK Puerta','ropero':'MAGGYK Ropero'}
 package='com.maggyk.ticket'+('' if flavor=='full' else '.'+flavor)
-query='?v=190' if flavor=='full' else '?configurar=personal&v=190'+('' if flavor=='personal' else '&puesto='+flavor)
+query='?v=200' if flavor=='full' else '?configurar=personal&v=200'+('' if flavor=='personal' else '&puesto='+flavor)
 root=ET.parse('AndroidManifest.xml')
 root.getroot().set('package',package)
 root.getroot().find('application').set('{'+ns+'}label',labels[flavor])
@@ -31,10 +31,11 @@ root.write(out/'AndroidManifest.xml',encoding='unicode')
 final class AppConfig {
  static final String MODE = "%s";
  static final String QUERY = "%s";
- static final String VERSION = "19.0";
+ static final String VERSION = "20.0";
  static final String TITLE = "%s";
+ static final String APK_NAME = "%s";
 }
-'''%(flavor,query,labels[flavor]))
+'''%(flavor,query,labels[flavor],labels[flavor].replace(' ','_')+'_V20_0.apk'))
 PY
 "$bt/aapt2" compile --dir res -o "$work/res.zip"
 "$bt/aapt2" link -I "$ANDROID_PLATFORM" --manifest "$work/AndroidManifest.xml" -A assets -o "$work/base.apk" "$work/res.zip"
@@ -50,7 +51,7 @@ fi
 (cd "$work/dex" && zip -q "$work/base.apk" classes.dex)
 "$bt/zipalign" -f 4 "$work/base.apk" "$work/aligned.apk"
 case "$flavor" in full) label=Ticket;; personal) label=Personal;; puerta) label=Puerta;; ropero) label=Ropero;; esac
-apk="$out/MAGGYK_${label}_V19_0.apk"
+apk="$out/MAGGYK_${label}_V20_0.apk"
 "$bt/apksigner" sign --ks "$MGK_KEYSTORE" --ks-key-alias maggyk --ks-pass env:MGK_KEY_PASSWORD --key-pass env:MGK_KEY_PASSWORD --out "$apk" "$work/aligned.apk"
 "$bt/zipalign" -c 4 "$apk"
 "$bt/apksigner" verify --verbose --print-certs "$apk"

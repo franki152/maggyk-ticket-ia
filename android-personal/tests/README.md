@@ -6,7 +6,7 @@ Con las variables de compilación del README de Android, ejecutar:
 
 ```bash
 bash android-personal/tests/build-test.sh /ruta/privada/qa
-adb install -r /ruta/MAGGYK_Ticket_V19_0.apk
+adb install -r /ruta/MAGGYK_Ticket_V20_0.apk
 adb install -r -t /ruta/privada/qa/MAGGYK_QA_ONLY.apk
 adb shell am instrument -w -r com.maggyk.ticket.qa/com.maggyk.ticket.qa.NativeSmokeInstrumentation
 ```

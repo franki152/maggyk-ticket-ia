@@ -222,17 +222,46 @@ public final class MainActivity extends Activity {
                     send.setType(request.getString("mime")).putExtra(Intent.EXTRA_STREAM,file).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     send.setClipData(ClipData.newRawUri("MAGGYK",file));
                 }
-                shareId = id; sharePort = source; shareNonce = UUID.randomUUID().toString();
-                Intent chosen = new Intent(this,ShareResultReceiver.class).setAction(getPackageName()+".SHARED").setData(Uri.parse("maggyk-share:"+shareNonce));
-                int flags = PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_ONE_SHOT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-                PendingIntent callback = PendingIntent.getBroadcast(this,0,chosen,flags); ShareResultReceiver.listener = this;
-                try { startActivityForResult(Intent.createChooser(send,"Compartir entrada",callback.getIntentSender()),SHARE_FILE); }
-                catch (Exception e) { finishShare(false); throw e; }
+                startShare(source,id,send,"Compartir entrada");
+            } else if ("shareApp".equals(action)) {
+                // This action never accepts file bytes, filenames, URLs or paths from JavaScript.
+                java.util.Iterator<String> keys = request.keys();
+                while (keys.hasNext()) {
+                    String key = keys.next();
+                    if (!("id".equals(key) || "action".equals(key) || "puesto".equals(key)))
+                        throw new IOException("Solo se puede elegir el puesto del empleado.");
+                }
+                String puesto = request.optString("puesto","");
+                if (request.has("puesto") && !("puerta".equals(puesto) || "ropero".equals(puesto)))
+                    throw new IOException("Elige puerta o ropero.");
+                if (("puerta".equals(AppConfig.MODE) || "ropero".equals(AppConfig.MODE)) && !puesto.isEmpty() && !AppConfig.MODE.equals(puesto))
+                    throw new IOException("Este instalador abre " + AppConfig.MODE + ". Comparte el del puesto que necesitas.");
+                Uri apk = ShareFileProvider.installedApkUri(this);
+                String text = "Instala MAGGYK en este móvil. ";
+                if ("full".equals(AppConfig.MODE)) text += "Al abrir, elige Empleado y después " + (puesto.isEmpty() ? "tu puesto" : puesto) + ". ";
+                else if ("personal".equals(AppConfig.MODE)) text += "Al abrir, elige " + (puesto.isEmpty() ? "tu puesto" : puesto) + ". ";
+                text += "Introduce el código que te dé tu responsable.";
+                Intent send = new Intent(Intent.ACTION_SEND).setType(ShareFileProvider.APK_MIME)
+                    .putExtra(Intent.EXTRA_STREAM,apk).putExtra(Intent.EXTRA_TEXT,text)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                send.setClipData(ClipData.newRawUri("MAGGYK Android",apk));
+                startShare(source,id,send,"Compartir aplicación MAGGYK");
             } else if ("print".equals(action)) {
                 PrintManager manager = (PrintManager)getSystemService(PRINT_SERVICE); if (manager == null) throw new IOException("La impresión no está disponible en este móvil.");
                 manager.print("MAGGYK",web.createPrintDocumentAdapter("MAGGYK"),new PrintAttributes.Builder().build()); reply(source,id,null,null);
             } else throw new IOException("Acción no disponible.");
         } catch (Exception e) { reply(source,id,e instanceof IOException ? e.getMessage() : "No se pudo completar. Inténtalo de nuevo.",null); }
+    }
+    private void startShare(WebMessagePort source,String id,Intent send,String title) throws IOException {
+        if (shareId != null) throw new IOException("Termina de compartir el archivo anterior.");
+        shareId = id; sharePort = source; shareNonce = UUID.randomUUID().toString();
+        try {
+            Intent chosen = new Intent(this,ShareResultReceiver.class).setAction(getPackageName()+".SHARED").setData(Uri.parse("maggyk-share:"+shareNonce));
+            int flags = PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_ONE_SHOT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            PendingIntent callback = PendingIntent.getBroadcast(this,0,chosen,flags); ShareResultReceiver.listener = this;
+            startActivityForResult(Intent.createChooser(send,title,callback.getIntentSender()),SHARE_FILE);
+        }
+        catch (Exception error) { clearShare(); throw new IOException("No se pudo abrir Compartir. Inténtalo de nuevo."); }
     }
     void shareSelected(Intent result) {
         if (shareId == null || result.getData() == null || !result.getData().equals(Uri.parse("maggyk-share:"+shareNonce))) return;
@@ -240,6 +269,9 @@ public final class MainActivity extends Activity {
     }
     private void finishShare(boolean success) {
         reply(sharePort,shareId,success ? null : "Envío cancelado.",success ? null : "AbortError");
+        clearShare();
+    }
+    private void clearShare() {
         shareId = null; sharePort = null; shareNonce = null; if (ShareResultReceiver.listener == this) ShareResultReceiver.listener = null;
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent result) {

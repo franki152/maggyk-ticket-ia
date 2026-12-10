@@ -12,9 +12,9 @@ const origin='https://maggyk.test';
 const report=[],errors=[];
 const strict=process.argv.includes('--strict');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'};
-async function openPage(browser,viewport,url='?configurar=jefe',role='admin'){
+async function openPage(browser,viewport,url='?configurar=jefe',role='admin',options={}){
  const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile:true,hasTouch:true,acceptDownloads:true});
- await context.addInitScript(installFixtures,{role});
+ await context.addInitScript(installFixtures,{role,signedIn:options.signedIn,venueName:options.venueName,venueTheme:options.venueTheme});
  await context.route('**/*',async route=>{
   const u=new URL(route.request().url());
   if(u.origin!==origin)return route.fulfill({status:200,contentType:'text/javascript',body:''});
@@ -28,8 +28,117 @@ async function openPage(browser,viewport,url='?configurar=jefe',role='admin'){
  page.on('dialog',d=>d.accept());
  await page.goto(origin+'/'+url,{waitUntil:'domcontentloaded'});
  if(url.includes('#'))await page.locator('main.panel').waitFor({state:'visible'});
+ else if(options.signedIn===false)await page.locator('#login').waitFor({state:'visible'});
+ else if(role==='ninguno')await page.locator('#altaNegocioMGK').waitFor({state:'visible'});
  else await page.locator('#menu').waitFor({state:'visible'});
  return {context,page};
+}
+async function runOwnerViewport(browser,viewport){
+ const suffix=viewport.width+'x'+viewport.height;
+ const {context,page}=await openPage(browser,viewport,'','ninguno',{signedIn:false});
+ await page.locator('#entrar').waitFor({state:'visible'});
+ assert.equal(await page.locator('#elegirEmpleadoMGK').isVisible(),true);
+ await capture(page,'propietario-acceso-'+suffix);
+ await page.locator('#accesoCrearMGK').click();
+ await page.locator('#registroEmailMGK').fill('buyer@example.test');
+ await page.locator('#registroClaveMGK').fill('Isolated-buyer-2030');
+ await page.locator('#registroRepetirMGK').fill('Isolated-buyer-2030');
+ assert.equal(await page.locator('#elegirEmpleadoMGK').isVisible(),false);
+ await capture(page,'propietario-registro-'+suffix);
+ await page.locator('#registroNegocioMGK button[type=submit]').click();
+ await page.locator('#confirmarCorreoMGK').waitFor({state:'visible'});
+ assert.equal(await page.evaluate(()=>window.__fixture.apiCalls.some(call=>call.name==='mgk_negocio')),false);
+ await capture(page,'propietario-confirmar-correo-'+suffix);
+ await page.locator('#registroCodigoDetallesMGK>summary').click();
+ await capture(page,'propietario-codigo-correo-'+suffix);
+ await page.locator('#registroOtpMGK').fill('123456');
+ await page.getByRole('button',{name:'Confirmar código',exact:true}).click();
+ await page.locator('#altaNegocioFormMGK').waitFor({state:'visible'});
+ await page.locator('#altaNegocioNombreMGK').fill('Sala Aurora');
+ await page.locator('#altaNegocioTemasMGK [data-tema=elegante]').click();
+ await capture(page,'propietario-nuevo-negocio-'+suffix);
+ await page.getByRole('button',{name:'Crear mi negocio',exact:true}).click();
+ await page.locator('#altaNegocioListaMGK').waitFor({state:'visible'});
+ assert.match(await page.locator('#altaNegocioCodigoMGK').inputValue(),/^MGK-[0-9A-F]{4}(-[0-9A-F]{4}){3}$/);
+ await assertFullCodeVisible(page,'#altaNegocioCodigoMGK');
+ await page.locator('#altaNegocioListaMGK .mgk-codigo-fila button').click();
+ assert.equal(await page.evaluate(()=>window.__fixture.clipboard),await page.locator('#altaNegocioCodigoMGK').inputValue());
+ await capture(page,'propietario-codigo-acceso-'+suffix);
+ await page.locator('#altaNegocioContinuarMGK').click();await page.locator('#menu').waitFor({state:'visible'});
+ assert.equal(await page.locator('.mgk-compact-reserva-resumen').count(),0);
+ assert.equal(await page.locator('header h1').innerText(),'Sala Aurora');
+ await capture(page,'negocio-nuevo-vacio-'+suffix);
+ await page.locator('#abrirConfiguracionMGK').click();await page.locator('#configTab_locales').click();
+ await page.waitForFunction(()=>document.querySelector('#codigoNegocioMGK').value.startsWith('MGK-'));
+ await assertFullCodeVisible(page,'#codigoNegocioMGK');
+ await capture(page,'negocio-diseno-elegante-'+suffix);
+ await page.locator('#negocioNombreMGK').fill('Aurora Eventos');
+ for(const tema of ['neon','noche']){
+  await page.locator('#negocioTemasMGK [data-tema='+tema+']').click();
+  await page.getByRole('button',{name:'Guardar cambios',exact:true}).click();
+  await page.waitForFunction(tema=>document.documentElement.dataset.mgkTema===tema,tema);
+  assert.equal(await page.locator('header h1').innerText(),'Aurora Eventos');
+  await capture(page,'negocio-diseno-'+tema+'-'+suffix);
+ }
+ await context.close();
+ const {context:staffContext,page:staff}=await openPage(browser,viewport,'?configurar=personal','portero',{signedIn:false});
+ assert.equal(await staff.locator('#accesoNegocioTabsMGK').isVisible(),false);
+ await staff.locator('#selectorPuestoMGK').waitFor({state:'visible'});
+ await capture(staff,'empleado-elegir-puesto-'+suffix);
+ await staffContext.close();
+ for(const [name,hash] of [['entrada','#entrada=00000000-0000-4000-8000-000000005001'],['resguardo','#resguardo=00000000-0000-4000-8000-000000009001']]){
+  const {context:publicContext,page:publicPage}=await openPage(browser,viewport,hash,'admin',{venueName:'Sala Aurora',venueTheme:'neon'});
+  await publicPage.waitForFunction(()=>document.querySelector('header h1').textContent==='Sala Aurora');
+  assert.equal(await publicPage.locator('html').getAttribute('data-mgk-tema'),'neon');
+  assert.equal(await publicPage.evaluate(()=>window.__fixture.apiCalls.some(call=>call.name==='mgk_negocio')),false);
+  assert.equal(await publicPage.locator('#codigoNegocioMGK').inputValue(),'');
+  assert.doesNotMatch(await publicPage.locator('main.panel').innerText(),/pagado|pagada|pendiente|€|MGK-[0-9A-F]{4}/i);
+  if(name==='entrada')assert.match(await publicPage.locator('a[download]').getAttribute('download'),/^Sala-Aurora-/);
+  await capture(publicPage,'negocio-'+name+'-marca-publica-'+suffix);
+  await publicContext.close();
+ }
+}
+async function assertFullCodeVisible(page,selector){
+ const sizes=await page.locator(selector).evaluate(input=>{
+  const style=getComputedStyle(input),ctx=document.createElement('canvas').getContext('2d');ctx.font=style.font;
+  return {text:ctx.measureText(input.value).width+(parseFloat(style.letterSpacing)||0)*Math.max(0,input.value.length-1),available:input.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)};
+ });
+ assert.ok(sizes.text<=sizes.available,'The complete owner access code fits without horizontal scrolling');
+}
+async function runAccountIsolation(browser,viewport){
+ const suffix=viewport.width+'x'+viewport.height;
+ for(const change of ['logout','remote-account']){
+  const {context,page}=await openPage(browser,viewport);
+  await page.locator('.mgk-compact-reserva-resumen').first().waitFor();
+  assert.match(await page.locator('#v15Reservas').innerText(),/Frank/);
+  await page.locator('#modoPuerta').click();
+  await page.evaluate(()=>validar(window.__fixture.groups[0].entradas[0].codigo));
+  assert.match(await page.locator('#v15Puerta').innerText(),/Frank/);
+  await page.locator('#modoRopero').click();await page.locator('#ropTabPerchas').click();
+  assert.ok(await page.locator('[data-ocupada=true]').count()>0);
+  if(change==='logout'){
+   await page.locator('#abrirConfiguracionMGK').click();await page.locator('#salir').click();
+   await page.locator('#login').waitFor({state:'visible'});
+  }
+  await page.evaluate(change=>{
+   const state=window.__fixture;
+   state.role='admin';state.userId='00000000-0000-4000-8000-000000074001';state.email='another-buyer@example.test';
+   state.activeLocal='00000000-0000-4000-8000-000000070001';state.owned=[state.activeLocal];state.failReservations=true;state.persist();
+   if(change==='remote-account')state.emitAuth('SIGNED_IN');
+  },change);
+  if(change==='logout'){
+   await page.locator('#email').fill('another-buyer@example.test');await page.locator('#password').fill('Another-buyer-2030');
+   await page.locator('#formLogin button').click();
+  }
+  await page.waitForFunction(()=>window.localActualMGK?.id==='00000000-0000-4000-8000-000000070001'&&!document.querySelector('#menu').hidden);
+  await page.locator('#modoEmitir').click();
+  await page.locator('#v15Reservas .mgk-compact-error').waitFor({state:'visible'});
+  await capture(page,'cuenta-b-'+change+'-sin-datos-previos-'+suffix);
+  for(const selector of ['#v15Reservas','#puertaReservasMGK','#v15Puerta'])assert.doesNotMatch(await page.locator(selector).textContent(),/Frank|Eva|Rosa/,'Previous owner data cannot survive an account change, even if the new fetch fails');
+  await page.locator('#modoRopero').click();await page.locator('#ropTabPerchas').click();
+  assert.equal(await page.locator('[data-ocupada=true]').count(),0,'Previous owner occupied hangers cannot survive account changes');
+  await context.close();
+ }
 }
 async function capture(page,name){
  await page.evaluate(()=>window.scrollTo(0,0));
@@ -95,7 +204,23 @@ async function runViewport(browser,viewport){
  await capture(admin,'configuracion-'+suffix);
  await admin.locator('#equipoTab_clave').click();await capture(admin,'configuracion-clave-'+suffix);
  await admin.locator('#equipoTab_instalar').click();await capture(admin,'configuracion-instalar-'+suffix);
+ await admin.evaluate(()=>{window.MaggykAndroid={shareApp:async options=>{window.__fixture.sharedApk=options;}};});
+ await admin.locator('#compartirEquipoMGK').click();
+ assert.match(await admin.locator('#estadoCompartirEquipoMGK').innerText(),/APK preparada/);
+ assert.equal(await admin.locator('#estadoCompartirEquipoMGK').isVisible(),true);
+ await capture(admin,'configuracion-compartir-apk-'+suffix);
+ await admin.evaluate(()=>{window.MaggykAndroid.shareApp=async()=>{throw Error('Chooser unavailable');};});
+ await admin.locator('#compartirEquipoMGK').click();
+ assert.match(await admin.locator('#estadoCompartirEquipoMGK').innerText(),/No se pudo compartir la APK/);
+ assert.equal(await admin.locator('#enlaceEquipoMGK').isVisible(),true);
+ await capture(admin,'configuracion-compartir-error-'+suffix);
+ await admin.evaluate(()=>{window.MaggykAndroid={version:'19.0'};});
+ await admin.locator('#compartirEquipoMGK').click();
+ assert.match(await admin.locator('#estadoCompartirEquipoMGK').innerText(),/Enlace de instalación/);
+ assert.doesNotMatch(await admin.locator('#estadoCompartirEquipoMGK').innerText(),/APK/);
+ await capture(admin,'configuracion-compartir-enlace-'+suffix);
  await admin.locator('#configTab_locales').click();
+ await admin.locator('#tabLocalListaMGK').click();
  await capture(admin,'configuracion-locales-'+suffix);
  await admin.locator('#crearLocalDetallesMGK>summary').click();
  await capture(admin,'configuracion-nuevo-local-'+suffix);
@@ -123,7 +248,7 @@ async function runViewport(browser,viewport){
 
  const {context:venueContext,page:venue}=await openPage(browser,viewport);
  await venue.locator('.mgk-compact-reserva-resumen').first().waitFor();
- await venue.locator('#abrirConfiguracionMGK').click();await venue.locator('#configTab_locales').click();
+ await venue.locator('#abrirConfiguracionMGK').click();await venue.locator('#configTab_locales').click();await venue.locator('#tabLocalListaMGK').click();
  await venue.locator('#seleccionarLocalMGK').selectOption('00000000-0000-4000-8000-000000070001');
  await venue.locator('#cambiarLocalBotonMGK').click();
  await venue.waitForFunction(()=>document.querySelector('#versionMGK').textContent.includes('Local de prueba B'));
@@ -139,14 +264,14 @@ async function runViewport(browser,viewport){
  await venue.locator('[data-percha="1"]').waitFor();
  assert.equal(await venue.locator('[data-percha="1"]').getAttribute('data-ocupada'),'false');
  await capture(venue,'local-b-ropero-vacio-'+suffix);
- await venue.locator('#abrirConfiguracionMGK').click();await venue.locator('#configTab_locales').click();
+ await venue.locator('#abrirConfiguracionMGK').click();await venue.locator('#configTab_locales').click();await venue.locator('#tabLocalListaMGK').click();
  await venue.locator('#crearLocalDetallesMGK>summary').click();
  await venue.locator('#nombreLocalMGK').fill('Nuevo local de prueba');
  await venue.getByRole('button',{name:'Crear local',exact:true}).click();
  await venue.waitForFunction(()=>document.querySelector('#versionMGK').textContent.includes('Nuevo local de prueba'));
  assert.equal(await venue.locator('.mgk-compact-reserva-resumen').count(),0);
  await capture(venue,'local-nuevo-creado-'+suffix);
- await venue.locator('#abrirConfiguracionMGK').click();await venue.locator('#configTab_locales').click();
+ await venue.locator('#abrirConfiguracionMGK').click();await venue.locator('#configTab_locales').click();await venue.locator('#tabLocalListaMGK').click();
  await venue.locator('#seleccionarLocalMGK').selectOption('00000000-0000-4000-8000-000000070000');
  await venue.locator('#cambiarLocalBotonMGK').click();
  await venue.locator('.mgk-compact-reserva-resumen').first().waitFor();
@@ -207,7 +332,7 @@ async function runViewport(browser,viewport){
  await publicPage.locator('.mgk-compact-entrada').first().waitFor();
  assert.equal(await publicPage.locator('.mgk-compact-entrada').count(),3);
  assert.match(await publicPage.locator('main.panel').innerText(),/Tu entrada · RESPONSABLE/);
- assert.match(await publicPage.locator('main.panel').innerText(),/24 entradas para repartir/);
+ assert.match(await publicPage.locator('main.panel').innerText(),/24 entradas de invitados/);
  assert.doesNotMatch(await publicPage.locator('main.panel').innerText(),/pago|pagado|pagada|precio|€|pendiente/i);
  assert.equal(await publicPage.locator('.mgk-compact-entradas [data-entrada="00000000-0000-4000-8000-000000001000"]').count(),0);
  await capture(publicPage,'grupo-publico-'+suffix);
@@ -249,11 +374,11 @@ async function runViewport(browser,viewport){
  await capture(receiptPage,'resguardo-publico-'+suffix);
  await receiptContext.close();
 }
-module.exports={openPage,capture,runViewport};
+module.exports={openPage,capture,runViewport,runOwnerViewport,runAccountIsolation};
 if(require.main===module)(async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.MAGGYK_CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
-  for(const viewport of [{width:360,height:740},{width:390,height:780}])await runViewport(browser,viewport);
+  for(const viewport of [{width:360,height:740},{width:390,height:780}]){await runViewport(browser,viewport);await runOwnerViewport(browser,viewport);await runAccountIsolation(browser,viewport);}
   fs.writeFileSync(path.join(out,'layout-report.json'),JSON.stringify({report,errors},null,2));
   assert.deepEqual(errors,[],'Browser page errors');
   if(strict)assert.deepEqual(report.filter(r=>r.overflowY>2||r.overflowX>2||r.clipped.length||r.containers.length).map(r=>r.name),[],'Unexpected scrolling or clipped controls');

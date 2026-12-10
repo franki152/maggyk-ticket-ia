@@ -1,0 +1,29 @@
+/* Editor del jefe: una tarea visible y QR conservados. */
+@media screen {
+ .mgk-reserva-acciones-cabecera{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+ .mgk-reserva-acciones-cabecera>button{width:auto;min-height:36px;margin:0;padding:7px 10px;font-size:12px}
+ .mgk-reserva-acciones-cabecera>.mgk-modificar-reserva{background:#30234b;border-color:#a579e7;color:#fff}
+ .mgk-editor-reserva{padding:0!important;margin:0!important;border:0!important;background:none!important}
+ .mgk-edit-cabecera{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:0 0 8px}
+ .mgk-edit-cabecera>button{width:auto;min-height:36px;padding:7px 10px;font-size:12px;flex-shrink:0;margin:0}
+ .mgk-edit-cabecera>p{font-size:13px;font-weight:600;line-height:1.25;margin:0;text-align:right;max-width:70%}
+ #editarReservaTitulo{font-size:18px;margin:5px 0 9px}
+ .mgk-edit-contenido{padding:10px;background:var(--mgk-card,#171d30);border:1px solid var(--mgk-line,#394158);border-radius:10px}
+ .mgk-edit-contenido label{font-size:12px;margin:7px 0}
+ .mgk-edit-contenido input,.mgk-edit-contenido select{min-height:42px;width:100%;margin-top:4px}
+ .mgk-edit-contenido button{min-height:42px;margin:5px 0;padding:9px;font-size:13px}
+ .mgk-edit-contenido>.mgk-edit-opcion{display:block;text-align:left;padding:9px 10px;min-height:53px;margin:6px 0}
+ .mgk-edit-opcion strong,.mgk-edit-opcion span{display:block}.mgk-edit-opcion strong{font-size:14px}.mgk-edit-opcion span{font-size:11px;font-weight:400;color:var(--mgk-muted,#b8c0d5);margin-top:3px}
+ .mgk-edit-fila{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:end}
+ .mgk-edit-ayuda,.mgk-edit-estado{font-size:12px;line-height:1.35;margin:5px 0;color:var(--mgk-muted,#b8c0d5)}
+ .mgk-edit-estado:empty{display:none}.mgk-edit-estado[role=alert]{padding:8px;color:#ffbac0;background:#401e2c;border:1px solid #a35464;border-radius:8px}
+ .mgk-editor-reserva[data-edit-error=true] .mgk-edit-ayuda,.mgk-editor-reserva[data-edit-error=true] .mgk-edit-pago{display:none}
+ .mgk-editor-reserva[data-stale=true] .mgk-edit-contenido{display:none}
+ .mgk-edit-contenido label.mgk-edit-checkbox{display:flex;gap:8px;align-items:center;line-height:1.35;margin:9px 0}
+ .mgk-edit-checkbox input[type=checkbox]{order:-1;width:20px;height:20px;min-height:20px;margin:0;flex-shrink:0}
+ .mgk-edit-comparacion{width:100%;border-collapse:collapse;font-size:13px;margin:0 0 8px;table-layout:fixed}
+ .mgk-edit-comparacion caption{font-size:13px;text-align:left;font-weight:bold;margin:0 0 5px}
+ .mgk-edit-comparacion th,.mgk-edit-comparacion td{padding:7px 3px;border-bottom:1px solid var(--mgk-line,#394158);text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ .mgk-edit-comparacion th:first-child{text-align:left}.mgk-edit-comparacion thead th{color:var(--mgk-muted,#b8c0d5);font-size:11px}.mgk-edit-comparacion td:last-child{font-weight:bold}
+ .mgk-edit-pago{font-size:12px;line-height:1.35;padding:7px;background:#20283d;border-radius:7px;margin:8px 0}
+}

@@ -16,7 +16,7 @@ function setup(){
  assert.equal(w.MaggykAndroid,undefined,'Unrelated messages cannot connect native bridge');
  w.dispatchEvent(new w.MessageEvent('message',{data:nonce,ports:[port]}));
  assert.equal(port.started,true);
- assert.equal(w.MaggykAndroid.version,'19.0');
+ assert.equal(w.MaggykAndroid.version,'20.0');
  return {dom,w,packets,errors,port};
 }
 (async()=>{
@@ -38,11 +38,24 @@ function setup(){
  assert.equal(packets.at(-1).action,'share');assert.equal(packets.at(-1).text,'Tu QR');
  assert.equal(packets.at(-1).url,'https://example.test/#entrada=fixture');
  await w.navigator.share({files:[pdf]});assert.equal(packets.at(-1).name,'tickets.pdf');
+ for(const [options,puesto] of [[undefined,undefined],[{},undefined],[{puesto:'puerta'},'puerta'],[{puesto:'ropero'},'ropero']]){
+  await w.MaggykAndroid.shareApp(options);
+  const expected={id:undefined,action:'shareApp'};if(puesto)expected.puesto=puesto;
+  assert.deepEqual({...packets.at(-1),id:undefined},expected,'APK sharing sends only the selected staff role');
+ }
  const beforeInvalid=packets.length;
  await assert.rejects(()=>w.MaggykAndroid.saveFile('data:text/html;base64,PHNjcmlwdD4=','bad.html'),/no se puede guardar/);
  await assert.rejects(()=>w.MaggykAndroid.saveFile('https://outside.test/file.png','file.png'),/no se puede guardar/);
  await assert.rejects(()=>w.MaggykAndroid.saveFile('blob:https://outside.test/id','file.png'),/no se puede guardar/);
  await assert.rejects(()=>w.MaggykAndroid.saveFile(new w.Blob(['x'],{type:'text/plain'})),/PNG o PDF/);
+ const apk=new w.File(['PK\u0003\u0004'], 'untrusted.apk',{type:'application/vnd.android.package-archive'});
+ assert.equal(w.navigator.canShare({files:[apk]}),false,'Generic sharing never accepts arbitrary APK files');
+ await assert.rejects(()=>w.navigator.share({files:[apk]}),/no se puede compartir/);
+ await assert.rejects(()=>w.MaggykAndroid.saveFile(apk),/PNG o PDF/);
+ await assert.rejects(()=>w.MaggykAndroid.saveFile('data:application/vnd.android.package-archive;base64,UEsDBA==','untrusted.apk'),/no se puede guardar/);
+ for(const invalid of [null,[],true,42,'puerta',{puesto:'admin'},{puesto:'jefe'},{puesto:'Puerta'},{puesto:null},{url:'https://outside.test/app.apk'},{path:'/private/file.apk'},{puesto:'puerta',data:'UEsDBA=='}]){
+  await assert.rejects(()=>w.MaggykAndroid.shareApp(invalid),/Solo se puede elegir|Elige puerta o ropero/);
+ }
  assert.equal(packets.length,beforeInvalid,'Unsupported files never reach native bridge');
  w.fetch=async url=>({blob:async()=>new w.Blob(['PNG'],{type:'image/png'})});
  await w.MaggykAndroid.saveFile('blob:https://franki152.github.io/fixture','blob.png');
@@ -57,6 +70,7 @@ function setup(){
  const originalPost=port.postMessage;
  port.postMessage=function(raw){const p=JSON.parse(raw);queueMicrotask(()=>this.onmessage({data:JSON.stringify({id:p.id,ok:false,error:'Cancelado',name:'AbortError'})}));};
  await assert.rejects(()=>w.navigator.share({text:'QR'}),e=>e.name==='AbortError');
+ await assert.rejects(()=>w.MaggykAndroid.shareApp({puesto:'puerta'}),e=>e.name==='AbortError','APK chooser cancellation is preserved');
  detached.click();await tick();assert.deepEqual(errors,[],'User cancellation is not shown as failure');
  port.postMessage=function(raw){const p=JSON.parse(raw);queueMicrotask(()=>this.onmessage({data:JSON.stringify({id:p.id,ok:false,error:'No se pudo guardar',name:'Error'})}));};
  detached.click();await tick();
@@ -66,5 +80,5 @@ function setup(){
  port.postMessage=originalPost;
  assert.deepEqual(errors,[]);
  dom.window.close();
- console.log('OK: Android bridge handshake, PNG/PDF save, download links, sharing, print, file restrictions and cancellation');
+ console.log('OK: Android V20 bridge handshake, PNG/PDF save, download links, own-APK sharing, role restrictions, print and cancellation');
 })().catch(error=>{console.error(error);process.exit(1);});

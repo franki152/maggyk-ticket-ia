@@ -1,8 +1,9 @@
-const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
+const {JSDOM,VirtualConsole}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
 const root=require('node:path').resolve(__dirname,'..');
 const html=fs.readFileSync(root+'/index.html','utf8'),js=fs.readFileSync(root+'/v15.js','utf8'),mobile=fs.readFileSync(root+'/mobile.js','utf8');
 const compact=fs.existsSync(root+'/compact.js')?fs.readFileSync(root+'/compact.js','utf8'):'';
 const locales=fs.existsSync(root+'/locales.js')?fs.readFileSync(root+'/locales.js','utf8'):'';
+const negocios=fs.existsSync(root+'/negocios.js')?fs.readFileSync(root+'/negocios.js','utf8'):'';
 const inline=html.split('<script>')[1].split('</script>')[0];
 const E='00000000-0000-4000-8000-000000000010',G='00000000-0000-4000-8000-000000000011',T='00000000-0000-4000-8000-000000000012',I='00000000-0000-4000-8000-000000000013';
 const delay=()=>new Promise(r=>setTimeout(r,30));
@@ -12,7 +13,8 @@ let estadoPuerta='VALIDA',accesosPuerta=0,errorPuerta=false;
 const rosaPruebas=Array.from({length:30},(_,i)=>({codigo:'10000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),demo_token:'20000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),cliente:'ROSA PRUEBA '+String(i+1).padStart(2,'0'),precio:25,pagada:false,consumiciones:2,ropero:false,tipo:'2 refrescos / cervezas',evento:{nombre:'ROSA — PRUEBA V12',fecha:'2026-12-12T19:00:00Z'}}));
 let grupo={id:G,token:G,nombre:'Prueba',total:50,abonado:25,pendiente:25,evento:{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'},entradas:[entrada]};
 function setup(hash='',role='admin',perfil,fixture={}){
- const dom=new JSDOM(html,{url:'https://example.test/'+hash,runScripts:'outside-only',pretendToBeVisual:true});
+ const virtualConsole=new VirtualConsole();virtualConsole.on('jsdomError',error=>{if(!/Not implemented: navigation/.test(error.message))throw error;});
+ const dom=new JSDOM(html,{url:'https://example.test/'+hash,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
  const w=dom.window;
  w.fetch=async()=>({ok:true,json:async()=>({})});w.Headers=Headers;w.Request=Request;w.Response=Response;
  w.confirm=()=>true;
@@ -48,7 +50,7 @@ function setup(hash='',role='admin',perfil,fixture={}){
   }else data=n==='mgk_rol'?role:n==='mgk_eventos_puerta'?[{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'}]:n==='mgk_v15_aforo'?{aforo:50,emitidas:2,accesos:0}:n==='mgk_puerta_reservas'?(fixture.door||[{id:G,evento_id:E,reserva:'Prueba',evento:'Evento aislado',total:30,accesos:puertaCompleta?30:accesosPuerta,pendiente:grupo.pendiente}]):n==='mgk_v15_ticket'?{...entrada,codigo:I,evento:grupo.evento}:null;
   return {data,error:null};
  }} )};
- w.eval(inline+'\n'+locales+'\n'+js+'\n'+mobile+'\n'+compact);
+ w.eval(inline+'\n'+locales+'\n'+negocios+'\n'+js+'\n'+mobile+'\n'+compact);
  return dom;
 }
 (async()=>{
@@ -454,7 +456,7 @@ function setup(hash='',role='admin',perfil,fixture={}){
 
  const responsableFixture={publicGroup:{...grupo,entradas:Array.from({length:30},(_,i)=>({...entrada,id:uid(3000+i),invitacion:uid(4000+i),cliente:'Eva '+i,responsable:i===0,envio:'pendiente',utilizada:false}))}};
  const responsablePage=setup('#grupo='+G,'admin',null,responsableFixture);await delay();const rp=responsablePage.window.document.querySelector('main.panel');
- assert.match(rp.textContent,/Tu entrada · RESPONSABLE/);assert.match(rp.textContent,/29 entradas para repartir/);assert.equal(rp.querySelectorAll('.mgk-compact-compartir').length,2);
+ assert.match(rp.textContent,/Tu entrada · RESPONSABLE/);assert.match(rp.textContent,/29 entradas de invitados/);assert.equal(rp.querySelectorAll('.mgk-compact-compartir').length,2);
  assert.ok([...rp.querySelectorAll('button')].some(b=>b.textContent==='Ver mi QR'));
  assert.equal(rp.querySelector('[data-entrada="'+uid(3000)+'"]'),null);
  responsablePage.window.close();

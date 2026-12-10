@@ -30,7 +30,7 @@
   if(nombre==='eventos')hidden(admin,false);
  };
  const configSecciones=[];
- for(const [key,label,panel] of [['moviles','Móviles',equipo],['eventos','Eventos',eventosConfig],['locales','Locales',el('localesMGK')]]){
+ for(const [key,label,panel] of [['moviles','Móviles',equipo],['eventos','Eventos',eventosConfig],['locales','Negocio',el('localesMGK')]]){
   const b=boton('configTab_'+key,label,()=>configurarPanel(key));b.setAttribute('role','tab');b.setAttribute('aria-controls',panel.id);panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',b.id);configTabs.append(b);configSecciones.push([key,panel,b]);
  }
  config.append(configTabs,equipo,eventosConfig,el('localesMGK')); pintarLocalesMGK();
@@ -48,7 +48,7 @@
  const equipoClave=node('div');equipoClave.id='equipoClaveCompacto';
  equipoClave.append(node('h3','Contraseña del responsable'),node('p','Guarda una contraseña privada para cerrar o configurar los móviles de este puesto y local.','mgk-ayuda'),el('formAltaPuesto'),el('altaEstado'));
  const equipoCompartir=node('div');equipoCompartir.id='equipoCompartirCompacto';
- equipoCompartir.append(node('h3','Instalar en otro móvil'),node('p','Comparte el enlace de instalación y activa el puesto con su código.','mgk-ayuda'),el('compartirEquipoMGK'),el('enlaceEquipoMGK'));
+ equipoCompartir.append(node('h3','Instalar en otro móvil'),node('p','Comparte la aplicación y activa el otro móvil con un código de 6 números.','mgk-ayuda'),el('compartirEquipoMGK'),el('enlaceEquipoMGK'),el('estadoCompartirEquipoMGK'));
  for(const [key,label,panel] of [['activar','Activar',equipoActivar],['clave','Contraseña',equipoClave],['instalar','Instalar',equipoCompartir]]){
   const b=boton('equipoTab_'+key,label,()=>mostrarEquipo(key));b.setAttribute('role','tab');b.setAttribute('aria-controls',panel.id);panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',b.id);equipoTabs.append(b);panelesEquipo.push([key,panel,b]);
  }
@@ -152,7 +152,7 @@
   if(e.key==='Tab'){const f=[...controlSalida.querySelectorAll('input,button')].filter(n=>!n.disabled),first=f[0],last=f[f.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
  });
  function actualizarShell(){
-  const conectado=!menu.hidden,publico=!!document.querySelector('main.panel');
+  const conectado=!window.mgkTransicionSesion&&!menu.hidden,publico=!!document.querySelector('main.panel');
   if(!conectado||rolActual!=='admin')configuracionAbierta=false;
   const vista=publico?'publico':!conectado?'login':configuracionAbierta?'config':!el('roperoReal').hidden?'ropero':!puerta.hidden?'puerta':'reservas';
   if(document.body.dataset.mgkView!==vista)document.body.dataset.mgkView=vista;

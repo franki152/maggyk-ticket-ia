@@ -32,6 +32,21 @@ function pintarLocalesMGK(){
  document.dispatchEvent(new CustomEvent('mgk:local-ready',{detail:{local:datosLocalesMGK.actual}}));
 }
 
+function actualizarDetalleLocalMGK(local){
+ if(!datosLocalesMGK||!local?.id||local.id!==datosLocalesMGK.actual.id)return;
+ datosLocalesMGK.actual={...datosLocalesMGK.actual,...local};
+ datosLocalesMGK.locales=datosLocalesMGK.locales.map(x=>x.id===local.id?{...x,...local}:x);
+ window.localActualMGK=datosLocalesMGK.actual;pintarLocalesMGK();
+}
+
+function mostrarPestanaLocalesMGK(nombre){
+ for(const [key,panel,tab] of [['negocio','negocioAjustesMGK','tabLocalNegocioMGK'],['locales','listaLocalesPanelMGK','tabLocalListaMGK']]){
+  document.getElementById(panel).hidden=key!==nombre;
+  document.getElementById(tab).setAttribute('aria-selected',String(key===nombre));
+ }
+ if(nombre==='negocio'&&typeof cargarAjustesNegocioMGK==='function')cargarAjustesNegocioMGK();
+}
+
 async function prepararLocalMGK(){
  const {data,error}=await cliente.rpc('mgk_locales',{p_accion:'listar',p_datos:{}});
  if(error||!data?.actual?.id||!data.actual.nombre)throw Error('No se pudo comprobar el local. Vuelve a intentarlo con conexión.');
@@ -65,6 +80,12 @@ async function cambiarLocalMGK(accion,datos){
 {
  const node=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
  const panel=node('div');panel.id='localesMGK';panel.hidden=true;
+ const tabs=node('div');tabs.className='mgk-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Ajustes del negocio');
+ const negocio=node('div');negocio.id='negocioAjustesMGK';negocio.setAttribute('role','tabpanel');negocio.setAttribute('aria-labelledby','tabLocalNegocioMGK');
+ const lista=node('div');lista.id='listaLocalesPanelMGK';lista.hidden=true;lista.setAttribute('role','tabpanel');lista.setAttribute('aria-labelledby','tabLocalListaMGK');
+ for(const [key,text,id,panelId] of [['negocio','Mi negocio','tabLocalNegocioMGK','negocioAjustesMGK'],['locales','Locales','tabLocalListaMGK','listaLocalesPanelMGK']]){
+  const b=node('button',text);b.type='button';b.id=id;b.className='secondary';b.setAttribute('role','tab');b.setAttribute('aria-controls',panelId);b.setAttribute('aria-selected',String(key==='negocio'));b.onclick=()=>mostrarPestanaLocalesMGK(key);tabs.append(b);
+ }
  const titulo=node('h3','Tus locales'),actual=node('p');actual.id='localActualTextoMGK';
  const form=node('form'),label=node('label','Trabajar en'),select=node('select');select.id='seleccionarLocalMGK';label.append(select);
  const cambiar=node('button','Cambiar de local');cambiar.id='cambiarLocalBotonMGK';cambiar.type='submit';
@@ -75,5 +96,5 @@ async function cambiarLocalMGK(accion,datos){
  crear.onsubmit=e=>{e.preventDefault();const n=nombre.value.trim();if(n.length<2){nombre.focus();return;}cambiarLocalMGK('crear',{nombre:n,solicitud:claveV15('mgk_nuevo_local_'+n)});};
  const nota=node('p','Cada local tiene sus reservas, entradas, ropero y móviles propios. Genera sus códigos de activación desde el local correspondiente.');nota.className='mgk-ayuda';
  const estado=node('p');estado.id='estadoLocalesMGK';estado.setAttribute('role','status');
- panel.append(titulo,actual,form,nuevo,nota,estado);menu.append(panel);
+ lista.append(titulo,actual,form,nuevo,nota,estado);panel.append(tabs,negocio,lista);menu.append(panel);
 }
