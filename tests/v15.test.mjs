@@ -207,5 +207,17 @@ assert.equal((await call('mgk_validar_auto',[codParcial[0],'consumicion'])).esta
 assert.equal((await call('mgk_validar_auto',[codParcial[0],'entrada'])).estado,'DUPLICADA');
 assert.equal((await call('mgk_validar_auto',[codParcial[2],'entrada'])).accesos_reserva,3);
 console.log('OK: acceso con saldo pendiente, vales bloqueados hasta cobrar, contador y QR de un uso');
+await db.exec('reset role');
+await db.exec(readFileSync(new URL('../supabase/migrations/20261210111000_ofertas_configurables.sql',import.meta.url),'utf8'));
+await role('authenticated',admin);
+const flexible=await adm('crear_fecha',{...directa,nombre:'Ofertas configurables aisladas',solicitud:crypto.randomUUID(),copas:10,bebidas:20,num_copas:2,num_bebidas:3,anticipo:0});
+assert.equal(flexible.entradas.length,30);
+assert.equal(flexible.entradas.filter(t=>t.tipo_consumo==='copas'&&t.consumiciones===2).length,10);
+assert.equal(flexible.entradas.filter(t=>t.tipo_consumo==='bebidas'&&t.consumiciones===3).length,20);
+assert.equal(new Set(flexible.entradas.map(t=>t.invitacion)).size,30);
+await assert.rejects(adm('crear_fecha',{...directa,nombre:'Oferta inválida',solicitud:crypto.randomUUID(),num_copas:4}),/Elige entre 1 y 3/);
+await role('anon');
+const oferta=await call('mgk_v15_ticket',[flexible.entradas[0].invitacion]);assert.equal(oferta.tipo_consumo,'copas');assert.equal(oferta.consumiciones,2);
+console.log('OK: cantidades de ofertas independientes del tipo de bebida y QR únicos');
 await db.close();
 
