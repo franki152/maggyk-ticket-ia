@@ -28,16 +28,26 @@
    const rows=n('div',undefined,'mgk-envios-lista'),nav=n('div');contenido.append(rows,nav);
    function pintar(){
     const term=busqueda.trim().toLocaleLowerCase('es'),seleccion=todas.filter(t=>(!filtro||estadoEnvioV22(t)===filtro)&&(!term||[nombre(t),t.cliente].some(x=>String(x).toLocaleLowerCase('es').includes(term))));pagina=Math.max(0,Math.min(pagina,Math.ceil(seleccion.length/3)-1));rows.replaceChildren();
-    for(const t of seleccion.slice(pagina*3,pagina*3+3)){const row=n('article',undefined,'mgk-envio-fila');row.dataset.envioId=t.id;row.dataset.estado=estadoEnvioV22(t);const info=n('div');info.append(n('strong',nombre(t)),n('p',t.cliente),n('p',etiquetaEnvioV22(t),'mgk-envio-etiqueta'));row.append(info,boton('Revisar',()=>detalle(t),null));rows.append(row);}
+    for(const t of seleccion.slice(pagina*3,pagina*3+3)){const row=n('article',undefined,'mgk-envio-fila');row.dataset.envioId=t.id;row.dataset.estado=estadoEnvioV22(t);const info=n('div');info.append(n('strong',nombre(t)),n('p',t.cliente),n('p',etiquetaEnvioV22(t),'mgk-envio-etiqueta'));if(t.qr_guardado_en)info.append(n('p','Guardado solicitado','mgk-envio-etiqueta'));row.append(info,boton('Revisar',()=>detalle(t),null));rows.append(row);}
     if(!seleccion.length)rows.append(n('p','No hay entradas con ese filtro.'));nav.replaceChildren(paginacionV15(seleccion.length,pagina,p=>{pagina=p;pintar();},'envios',3));
    }
    sel.onchange=()=>{filtro=sel.value;pagina=0;pintar();};search.oninput=()=>{busqueda=search.value;pagina=0;pintar();};pintar();
-   contenido.append(n('p','«Enviada» es una confirmación manual. Los envíos anteriores no permiten saber si llegaron.','mgk-envios-ayuda'));
+   contenido.append(n('p','«Enviada» es una confirmación manual. «Guardado solicitado» indica que se pulsó guardar el QR; no verifica quién lo recibió.','mgk-envios-ayuda'));
   }
   function detalle(t){
    base(nombre(t),lista);contenido.append(n('h4',t.cliente),n('p',etiquetaEnvioV22(t),'mgk-envio-etiqueta'));
-   const s=estadoEnvioV22(t),segura=!t.utilizada&&!t.anulada&&!t.responsable&&!t.personal;
-   const mensajes={disponible:'Se puede preparar desde el enlace de la reserva.',preparada:'Se abrieron las opciones, pero nadie ha confirmado el envío. Puedes continuar desde el enlace de la reserva.',confirmada:'Una persona marcó manualmente que la había enviado. La aplicación no verifica la entrega externa.',anterior:'El sistema anterior la bloqueó al abrir las opciones. No permite saber si llegó a enviarse.',utilizada:'Ya registró un acceso. No se puede reactivar.',personal:'Está vinculada al responsable o a otro enlace personal. No se puede reactivar.',anulada:'Esta entrada está anulada.'};contenido.append(n('p',mensajes[s]||'Actualiza para consultar el estado.','mgk-envios-ayuda'));
+   if(t.qr_guardado_en)contenido.append(n('p','QR · guardado solicitado el '+new Date(t.qr_guardado_en).toLocaleString('es-ES',{timeZone:'Europe/Madrid'})+'. No acredita la recepción por un invitado.','mgk-envios-ayuda')); const s=estadoEnvioV22(t),segura=!t.utilizada&&!t.anulada&&!t.responsable&&!t.personal;
+   const mensajes={disponible:'Se puede preparar desde el enlace de la reserva.',preparada:'Se abrieron las opciones, pero nadie ha confirmado el envío. Puedes continuar desde el enlace de la reserva.',confirmada:'Una persona marcó manualmente que la había enviado. La aplicación no verifica la entrega externa.',anterior:'El sistema anterior la bloqueó al abrir las opciones. No permite saber si llegó a enviarse.',utilizada:'Ya registró un acceso. No se puede reactivar.',personal:'Puedes recuperar y volver a enviar esta entrada personal al responsable. Conserva su QR y solo admite un acceso.',anulada:'Esta entrada está anulada.'};contenido.append(n('p',mensajes[s]||'Actualiza para consultar el estado.','mgk-envios-ayuda'));
+   if(s==='personal'&&!t.utilizada&&!t.anulada&&uuidV15(t.invitacion)){
+    const u=linkV15('entrada',t.invitacion),mensaje=nombreNegocioMGK(grupo.evento)+' · Tu entrada personal de '+grupo.nombre+'\n'+u;
+    contenido.append(boton('Recuperar entrada personal',async()=>{
+     const r=await pedir('ver');aceptar(r);const actual=filas().find(x=>x.id===t.id);
+     if(!actual||actual.utilizada||actual.anulada||estadoEnvioV22(actual)!=='personal'||!uuidV15(actual.invitacion))throw Error('Entrada no disponible. Actualiza el estado.');
+     const enlace=linkV15('entrada',actual.invitacion),texto=nombreNegocioMGK(grupo.evento)+' · Tu entrada personal de '+grupo.nombre+'\n'+enlace;
+     base('Recuperar entrada personal',()=>detalle(actual));contenido.append(n('p','Envía solo a la persona titular. Es el mismo QR, no se crea otra entrada.','mgk-envios-ayuda'));
+     const wa=whatsappV15(texto);wa.textContent='Enviar por WhatsApp';contenido.append(wa,boton('Copiar enlace',async()=>{await copiarInstagramV16(enlace);estado.textContent='Enlace copiado.';}),boton('Enviar por Instagram',async()=>{await copiarInstagramV16(texto);enlaceInstagramV16(estado);}));
+    },'enviosRecuperarPersonal',''));
+   }
    if(segura&&t.puede_reactivar)contenido.append(boton('Reactivar envío',()=>revisar(t,'reactivar'),'enviosReactivar',''));
    if(segura&&t.puede_confirmar)contenido.append(boton('Marcar como enviada',()=>revisar(t,'confirmar'),'enviosConfirmar'));
    contenido.append(boton('Actualizar estado',async()=>{const r=await pedir('ver');aceptar(r);const actual=filas().find(x=>x.id===t.id);actual?detalle(actual):lista();},'enviosActualizarEntrada'));
