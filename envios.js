@@ -1,7 +1,7 @@
 /* Estado de envíos: un canal externo no acredita la entrega de una entrada. */
 'use strict';
 (() => {
- const n=(tag,text,clase)=>nodoV15(tag,text,clase),labels={disponible:'Disponibles',preparada:'Preparadas sin confirmar',confirmada:'Enviadas (manual)',anterior:'Sin confirmar anterior',utilizada:'Utilizadas',personal:'Personales',anulada:'Anuladas'};
+ const n=(tag,text,clase)=>nodoV15(tag,text,clase),labels={disponible:'Disponibles',preparada:'Preparadas sin confirmar',confirmada:'Enviadas (manual)',anterior:'Sin confirmar anterior',guardada:'Guardado solicitado',utilizada:'Utilizadas',personal:'Personales',anulada:'Anuladas'};
  window.abrirEstadoEnviosMGK=async function(grupo,host){
   const local=window.localActualMGK?.id;let datos,pagina=0,filtro='',busqueda='',ocupado=false,version=0;
   function permiso(){if(rolActual!=='admin'||menu.hidden||location.hash||typeof esPersonalMGK==='function'&&esPersonalMGK())throw Error('Solo el jefe puede gestionar los envíos.');if(window.mgkCambiandoLocal||window.localActualMGK?.id!==local)throw Error('El local ha cambiado. Abre otra vez la reserva.');}
@@ -19,15 +19,16 @@
   function nombre(t){return t.numero_publico?'Entrada '+String(t.numero_publico).padStart(3,'0'):'Entrada propia';}
   function aceptar(r){if(!r||!Array.isArray(r.entradas)||(r.id||r.grupo)!==grupo.id)throw Error('No se pudo comprobar el listado. Actualiza.');datos=r;Object.assign(grupo,r);}
   async function cargar(){const v=version;const r=await pedir('ver');if(!host.isConnected||v!==version)return;aceptar(r);lista();}
+  function coincide(t,k){return k==='guardada'?!!t.qr_guardado_en:estadoEnvioV22(t)===k;}
   function lista(){
    const head=base('Estado de envíos');head.append(boton('Actualizar',cargar,'enviosActualizar'));
    const todas=filas(),personales=todas.filter(t=>t.personal||t.responsable).length;
    contenido.append(n('p',todas.length+' entradas · '+personales+' personales','mgk-envios-resumen'));
-   const filtros=n('div',undefined,'mgk-envios-filtros'),lf=n('label','Estado'),sel=document.createElement('select');sel.id='enviosFiltro';sel.append(new Option('Todas',''));for(const [k,l]of Object.entries(labels)){const count=todas.filter(t=>estadoEnvioV22(t)===k).length;sel.append(new Option(l+' ('+count+')',k));}sel.value=filtro;lf.append(sel);
+   const filtros=n('div',undefined,'mgk-envios-filtros'),lf=n('label','Estado'),sel=document.createElement('select');sel.id='enviosFiltro';sel.append(new Option('Todas',''));for(const [k,l]of Object.entries(labels)){const count=todas.filter(t=>coincide(t,k)).length;sel.append(new Option(l+' ('+count+')',k));}sel.value=filtro;lf.append(sel);
    const lb=n('label','Número o nombre'),search=document.createElement('input');search.id='enviosNumero';search.type='search';search.placeholder='Ej. 001';search.value=busqueda;lb.append(search);filtros.append(lf,lb);contenido.append(filtros);
    const rows=n('div',undefined,'mgk-envios-lista'),nav=n('div');contenido.append(rows,nav);
    function pintar(){
-    const term=busqueda.trim().toLocaleLowerCase('es'),seleccion=todas.filter(t=>(!filtro||estadoEnvioV22(t)===filtro)&&(!term||[nombre(t),t.cliente].some(x=>String(x).toLocaleLowerCase('es').includes(term))));pagina=Math.max(0,Math.min(pagina,Math.ceil(seleccion.length/3)-1));rows.replaceChildren();
+    const term=busqueda.trim().toLocaleLowerCase('es'),seleccion=todas.filter(t=>(!filtro||coincide(t,filtro))&&(!term||[nombre(t),t.cliente].some(x=>String(x).toLocaleLowerCase('es').includes(term))));pagina=Math.max(0,Math.min(pagina,Math.ceil(seleccion.length/3)-1));rows.replaceChildren();
     for(const t of seleccion.slice(pagina*3,pagina*3+3)){const row=n('article',undefined,'mgk-envio-fila');row.dataset.envioId=t.id;row.dataset.estado=estadoEnvioV22(t);const info=n('div');info.append(n('strong',nombre(t)),n('p',t.cliente),n('p',etiquetaEnvioV22(t),'mgk-envio-etiqueta'));if(t.qr_guardado_en)info.append(n('p','Guardado solicitado','mgk-envio-etiqueta'));row.append(info,boton('Revisar',()=>detalle(t),null));rows.append(row);}
     if(!seleccion.length)rows.append(n('p','No hay entradas con ese filtro.'));nav.replaceChildren(paginacionV15(seleccion.length,pagina,p=>{pagina=p;pintar();},'envios',3));
    }
@@ -39,7 +40,6 @@
    if(t.qr_guardado_en)contenido.append(n('p','QR · guardado solicitado el '+new Date(t.qr_guardado_en).toLocaleString('es-ES',{timeZone:'Europe/Madrid'})+'. No acredita la recepción por un invitado.','mgk-envios-ayuda')); const s=estadoEnvioV22(t),segura=!t.utilizada&&!t.anulada&&!t.responsable&&!t.personal;
    const mensajes={disponible:'Se puede preparar desde el enlace de la reserva.',preparada:'Se abrieron las opciones, pero nadie ha confirmado el envío. Puedes continuar desde el enlace de la reserva.',confirmada:'Una persona marcó manualmente que la había enviado. La aplicación no verifica la entrega externa.',anterior:'El sistema anterior la bloqueó al abrir las opciones. No permite saber si llegó a enviarse.',utilizada:'Ya registró un acceso. No se puede reactivar.',personal:'Puedes recuperar y volver a enviar esta entrada personal al responsable. Conserva su QR y solo admite un acceso.',anulada:'Esta entrada está anulada.'};contenido.append(n('p',mensajes[s]||'Actualiza para consultar el estado.','mgk-envios-ayuda'));
    if(s==='personal'&&!t.utilizada&&!t.anulada&&uuidV15(t.invitacion)){
-    const u=linkV15('entrada',t.invitacion),mensaje=nombreNegocioMGK(grupo.evento)+' · Tu entrada personal de '+grupo.nombre+'\n'+u;
     contenido.append(boton('Recuperar entrada personal',async()=>{
      const r=await pedir('ver');aceptar(r);const actual=filas().find(x=>x.id===t.id);
      if(!actual||actual.utilizada||actual.anulada||estadoEnvioV22(actual)!=='personal'||!uuidV15(actual.invitacion))throw Error('Entrada no disponible. Actualiza el estado.');
