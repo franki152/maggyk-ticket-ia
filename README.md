@@ -18,6 +18,8 @@ Volver a la lista conserva el borrador. Una creación confirmada muestra la rese
 
 En **Enviar**, se comparte el enlace privado de reparto con la persona responsable. Esta prepara una entrada distinta para cada invitado. El envío por Instagram copia el enlace y permite abrir Instagram para pegarlo en el chat; la aplicación no envía mensajes automáticamente.
 
+Cada entrada conserva un único número dentro de su reserva: **001** identifica al responsable y las siguientes son **002, 003…**. El listado, la entrada individual, la imagen QR, puerta y los vales utilizan ese mismo número. Los nombres automáticos antiguos no introducen otra numeración; los nombres asignados a invitados se conservan. La corrección de presentación no reactiva envíos ni cambia los códigos QR. Al volver a abrir un enlace se ve el diseño actualizado; una imagen descargada anteriormente conserva su texto original.
+
 En **Cobrar**, se registra únicamente el importe efectivamente recibido. La aplicación no realiza cargos. En **Imprimir**, se eligen el primer ticket y la cantidad de personas que se va a imprimir; cada tira contiene sus consumiciones. Los vales impresos y el PDF tienen fondo blanco y no incluyen QR. Se pueden preparar antes de cobrar, pero se entregan cuando el saldo esté liquidado.
 
 **Configuración** reúne activación de móviles, contraseña del responsable, enlace de instalación y gestión de eventos. Las acciones de retirada y eliminación mantienen sus confirmaciones.

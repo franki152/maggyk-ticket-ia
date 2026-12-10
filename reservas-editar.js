@@ -126,7 +126,7 @@
    base('Cambiar ofertas');
    const opciones=[['copas','Todas las entradas con copas'],['bebidas','Todas las entradas con otras bebidas'],['una','Una entrada concreta']];
    const alcance=dato('alcance','Qué entradas modificar','select','copas',{options:opciones});
-   const persona=dato('entrada','Entrada','select','',{options:activas(grupo).map(t=>[t.id,t.cliente+(t.responsable?' · Responsable':'')])});persona.label.hidden=true;
+   const persona=dato('entrada','Entrada','select','',{options:ordenarEntradasMGK(activas(grupo)).map(t=>[t.id,tituloEntradaMGK(t,grupo)])});persona.label.hidden=true;
    alcance.input.onchange=()=>{persona.label.hidden=alcance.input.value!=='una';};
    const f=formulario(()=>{const tickets=activas(grupo).filter(t=>alcance.input.value==='una'?t.id===persona.input.value:esCopaV16(t)===(alcance.input.value==='copas'));if(!tickets.length)throw Error('No hay entradas con esa oferta.');editarOferta(tickets);});
    f.append(alcance.label,persona.label,ayuda('Se conservan los mismos QR, incluso si ya se enviaron.'));continuar(f,'Siguiente');

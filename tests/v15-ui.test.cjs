@@ -357,7 +357,7 @@ function setup(hash='',role='admin',perfil,fixture={}){
  const ejemplo=adminVales.window.valesV16([{t:{id:I,cliente:'Eva 001',consumiciones:3},evento:grupo.evento},{t:{id:T,cliente:'Eva 002',consumiciones:2},evento:grupo.evento}]);
  assert.equal(ejemplo.length,2);assert.equal(ejemplo[0].n,3);assert.equal(ejemplo[1].n,2);assert.equal(ejemplo.filter(x=>x.copa).length,1);
  const pdfClaro=adminVales.window.pdfValesV16(Array.from({length:30},(_,i)=>ejemplo[i%2]));
- assert.match(pdfClaro,/\/Type \/Pages \/Count 5 /);assert.ok(pdfClaro.includes('1 COPA'));assert.ok(pdfClaro.includes('1 CONSUMICI'));assert.ok(pdfClaro.includes('EVENTO:'));assert.ok(pdfClaro.includes('PERSONA 01/02'));assert.ok(pdfClaro.includes('3 COPAS'));assert.ok(pdfClaro.includes('2 CONSUMICIONES'));assert.ok(pdfClaro.includes('1 1 1 rg'));assert.ok(!pdfClaro.includes('/Subtype /Image'));
+ assert.match(pdfClaro,/\/Type \/Pages \/Count 5 /);assert.ok(pdfClaro.includes('1 COPA'));assert.ok(pdfClaro.includes('1 CONSUMICI'));assert.ok(pdfClaro.includes('EVENTO:'));assert.ok(pdfClaro.includes('ENTRADA 001/002'));assert.ok(pdfClaro.includes('3 COPAS'));assert.ok(pdfClaro.includes('2 CONSUMICIONES'));assert.ok(pdfClaro.includes('1 1 1 rg'));assert.ok(!pdfClaro.includes('/Subtype /Image'));
  assert.equal(pdfClaro.slice(Number(pdfClaro.match(/startxref\n(\d+)/)[1]),Number(pdfClaro.match(/startxref\n(\d+)/)[1])+4),'xref');
  assert.match(vd.querySelector('#impresion').textContent,/TINTO DE VERANO/);
  assert.ok([...vd.querySelectorAll('#v15Reservas button')].some(b=>b.textContent==='Guardar consumiciones en PDF'));

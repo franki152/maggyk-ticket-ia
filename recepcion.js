@@ -3,7 +3,7 @@
 'use strict';
 (() => {
  const node=(tag,text,clase)=>nodoV15(tag,text,clase);
- const numero=t=>Number(t.numero_paquete)||null;
+ const numero=numeroEntradaMGK;
  const num=n=>String(n).padStart(3,'0');
  const aceptada=t=>!!t.recepcion_aceptada_en;
  const repartida=t=>aceptada(t)||confirmacionManualEnvioV22(t);
@@ -14,12 +14,11 @@
   const b=botonV15(text,fn,clase);if(action)b.dataset.action=action;return b;
  }
  function ficha(t){return numero(t)?'Entrada '+num(numero(t)):'Entrada';}
- function refAnterior(t){return t.numero_anterior&&Number(t.numero_anterior)!==numero(t)?'Antes invitación '+num(t.numero_anterior):'';}
  function errorEn(host,error){host.textContent=error?.message||'No se pudo completar. Comprueba la conexión e inténtalo otra vez.';host.setAttribute('role','alert');}
 
  async function individual({token,datos,opciones,panel,contenido,status,recargar}){
   panel.classList.add('mgk-entrada-individual','mgk-recepcion-individual');
-  const titulo=node('h3',(numero(datos)?ficha(datos)+' · ':'')+(datos.responsable?'RESPONSABLE · '+(datos.responsable_nombre||datos.evento.nombre):datos.cliente));
+  const titulo=node('h3',tituloEntradaMGK(datos,datos.evento));
   contenido.append(titulo,node('p',tipoV15(datos),'mgk-recepcion-oferta'));
   if(datos.utilizada){contenido.append(node('h3','QR YA UTILIZADO'),node('p','Esta entrada ya se ha utilizado y no permite otro acceso.'));return;}
   const previa=opciones.vista==='previa';
@@ -56,7 +55,7 @@
    if(opciones.entrega&&!uuidV15(opciones.entrega))throw Error('El enlace de recepción no es válido. Pide que te lo envíen de nuevo.');
    info=await rpc('mgk_ticket_recepcion',{p_token:token,p_accion:'ver',p_datos:opciones.entrega?{entrega:opciones.entrega}:{}});
    if(!info||!['pendiente','aceptada','enlace_anterior'].includes(info.estado))throw Error('No se pudo consultar la recepción. Actualiza el estado.');
-   if(numero(info)&&!numero(datos))titulo.textContent=ficha(info)+' · '+(datos.responsable?'RESPONSABLE · '+(datos.responsable_nombre||datos.evento.nombre):datos.cliente);
+   if(numero(info)){datos.numero_paquete=numero(info);titulo.textContent=tituloEntradaMGK(datos,datos.evento);}
    pintar();
   }catch(e){errorEn(aviso,e);controles.append(button('Reintentar','reintentar-recepcion',recargar));}
  }
@@ -65,7 +64,7 @@
   panel.classList.add('mgk-compact-publico-grupo','mgk-recepcion-grupo');
   let ocupado=false;
   const ui=panel._mgkRepartoUI||(panel._mgkRepartoUI={pagina:0,filtro:'',busqueda:''});
-  const todas=[...datos.entradas].sort((a,b)=>(numero(a)||99999)-(numero(b)||99999));
+  const todas=ordenarEntradasMGK(datos.entradas);
   const propias=uuidV15(datos.entrada_propia)?datos.entrada_propia:todas.find(t=>t.responsable&&!t.anulada)?.id;
   const titulo=node('h3',datos.nombre),resumen=node('p','','mgk-recepcion-resumen');resumen.setAttribute('aria-live','polite');
   const contar=()=>{const activas=todas.filter(t=>!t.anulada);resumen.textContent=activas.length+' entradas · '+activas.filter(repartida).length+' repartidas · '+activas.filter(aceptada).length+' aceptadas';};
@@ -81,15 +80,13 @@
    if(filtro&&filtro!=='disponible'&&estado(t)!==filtro)return false;
    const q=ui.busqueda.trim().toLocaleLowerCase('es');if(!q)return true;
    if(/^\d+$/.test(q))return numero(t)===Number(q);
-   const antigua=q.match(/^antes(?:\s+invitaci[oó]n)?\s*(\d+)$/);if(antigua)return Number(t.numero_anterior)===Number(antigua[1]);
-   return [t.cliente,t.responsable?datos.nombre:'',ficha(t),refAnterior(t)].some(x=>String(x).toLocaleLowerCase('es').includes(q));
+   return [nombreEntradaMGK(t,datos),t.responsable?'responsable':'',ficha(t)].some(x=>String(x).toLocaleLowerCase('es').includes(q));
   }
   function pintarLista(){
    const filtradas=todas.filter(coincide);ui.pagina=Math.max(0,Math.min(ui.pagina,Math.ceil(filtradas.length/3)-1));lista.replaceChildren();tarjetas=[];
    for(const t of filtradas.slice(ui.pagina*3,ui.pagina*3+3)){
     const a=node('article',undefined,'v15-card mgk-compact-entrada mgk-recepcion-tarjeta');a.dataset.entrada=t.id;a.dataset.estado=estado(t);tarjetas.push(a);
-    const nombre=node('h3',ficha(t)+(t.responsable?' · Responsable':''));a.append(nombre,node('p',t.responsable?datos.nombre:t.cliente,'mgk-envio-cliente'));
-    const anterior=refAnterior(t);if(anterior)a.append(node('p',anterior,'mgk-recepcion-anterior'));
+    const nombre=node('h3',ficha(t));a.append(nombre,node('p',titularEntradaMGK(t,datos),'mgk-envio-cliente'));
     const estadoNodo=node('p',etiqueta(t),'mgk-recepcion-etiqueta');estadoNodo.setAttribute('role','status');a.append(estadoNodo);
     if(t.utilizada||t.anulada){lista.append(a);continue;}
     if(t.id===propias){

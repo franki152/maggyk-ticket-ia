@@ -436,6 +436,19 @@ function ejecutar(form,fn){form.addEventListener("submit",async e=>{e.preventDef
 ejecutar(el("evento"),async f=>{const inicio=new Date(f.get("fecha")),fin=new Date(f.get("fin"));if(fin<=inicio)throw Error("El fin debe ser posterior al inicio");const {error}=await cliente.from("eventos").insert({nombre:f.get("nombre").trim(),fecha:inicio.toISOString(),fecha_fin:fin.toISOString(),aforo:Number(f.get("aforo")),precio:Number(f.get("precio")),activo:true});if(error)throw error;await cargarEventos();el("evento").reset();el("nuevoEvento").open=false;aviso("Evento creado");});
 function nombreNegocioMGK(info){return String(info?.local_nombre||window.marcaPublicaMGK?.nombre||window.localActualMGK?.nombre||'MAGGYK');}
 function archivoNegocioMGK(info){return nombreNegocioMGK(info).replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]+/g,'-').slice(0,60)||'Entrada';}
+// El número de una entrada viene del servidor; nunca de su posición ni del nombre heredado.
+function numeroEntradaMGK(t){const n=Number(t?.numero_paquete);return Number.isSafeInteger(n)&&n>0?n:null;}
+function ordenarEntradasMGK(entradas){return [...entradas].sort((a,b)=>(numeroEntradaMGK(a)||Number.MAX_SAFE_INTEGER)-(numeroEntradaMGK(b)||Number.MAX_SAFE_INTEGER));}
+function nombreEntradaMGK(t,contexto={}){
+ const reserva=String(t.nombre_reserva||contexto.nombre_reserva||contexto.nombre||contexto.reserva||t.reserva||'').trim();
+ const cliente=String(t.cliente||'').trim(),invitado=String(t.invitado||t.invitado_v15||'').trim();
+ if(t.responsable||t.responsable_v16)return String(t.responsable_nombre||reserva||cliente.replace(/\s*·\s*\d+\s*$/,'')).trim()||'Responsable';
+ if(invitado)return invitado;
+ const generado=t.cliente_generado===true||(t.cliente_generado!==false&&numeroEntradaMGK(t)&&/\s*·\s*\d+\s*$/.test(cliente));
+ return (generado?(reserva||cliente.replace(/\s*·\s*\d+\s*$/,'')):cliente)||reserva||'Invitado';
+}
+function titularEntradaMGK(t,contexto={}){return nombreEntradaMGK(t,contexto)+((t.responsable||t.responsable_v16)?' · Responsable':'');}
+function tituloEntradaMGK(t,contexto={}){const n=numeroEntradaMGK(t);return 'Entrada'+(n?' '+String(n).padStart(3,'0'):'')+' · '+titularEntradaMGK(t,contexto);}
 function marcaPublicaNegocioMGK(info){
  window.marcaPublicaMGK={nombre:info?.local_nombre||'MAGGYK',tema:info?.local_tema||'noche'};
  if(typeof aplicarMarcaNegocioMGK==='function')aplicarMarcaNegocioMGK(window.marcaPublicaMGK);
@@ -448,12 +461,13 @@ function dibujarEntrada(t,eventoInfo,tipo){
  const acento=colores.acento,fondo=colores.fondo,marca=nombreNegocioMGK(eventoInfo);
  g.fillStyle=fondo;g.fillRect(0,0,900,1320);g.strokeStyle=acento;g.lineWidth=3;g.strokeRect(25,25,850,1270);g.textAlign='center';
  function txt(v,y,size,color='#fff',weight='400',max=790){g.font=weight+' '+size+'px Arial';g.fillStyle=color;g.fillText(String(v),450,y,max);}
- txt(marca,125,66,acento,'bold');txt('ENTRADA DIGITAL'+(t.numero_paquete?' · '+String(t.numero_paquete).padStart(3,'0'):''),178,26);
+ const numero=numeroEntradaMGK(t);
+ txt(marca,125,66,acento,'bold');txt('ENTRADA DIGITAL'+(numero?' · '+String(numero).padStart(3,'0'):''),178,26);
  g.fillStyle=acento;g.fillRect(65,218,770,105);
  txt(copas?'ENTRADA · '+t.consumiciones+' COPAS':'ENTRADA · '+t.consumiciones+' CONSUMICIONES',282,42,fondo,'bold');
  const opt=el('eventos').selectedOptions[0];txt(eventoInfo?.nombre||opt?.dataset.nombre||'Evento',385,44,'#ffffff','bold');
  txt((eventoInfo?.fecha||opt?.dataset.fecha)?new Date(eventoInfo?.fecha||opt.dataset.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'full'}):'',434,28,acento);
- txt(t.responsable?'RESPONSABLE · '+(t.responsable_nombre||eventoInfo?.nombre||t.cliente):t.cliente,486,38,'#ffffff','bold');
+ txt(titularEntradaMGK(t,eventoInfo),486,38,'#ffffff','bold');
  const scale=Math.floor(460/(n+8)),w=(n+8)*scale,x=Math.floor((900-w)/2),y=520;
  g.fillStyle='#fff';g.fillRect(x,y,w,w);g.fillStyle='#09090f';
  for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(q.isDark(j,i))g.fillRect(x+(i+4)*scale,y+(j+4)*scale,scale,scale);
@@ -462,10 +476,10 @@ function dibujarEntrada(t,eventoInfo,tipo){
  g.strokeStyle=acento;g.beginPath();g.moveTo(70,1105);g.lineTo(830,1105);g.stroke();
  txt(marca,1160,28);txt('Presenta este QR en puerta · Uso individual',1210,24,acento);txt('No compartas tu entrada con otras personas',1250,23);
 }
-ejecutar(el("emitir"),async f=>{if(!el("eventos").value)throw Error("Selecciona un evento");const p={p_evento:el("eventos").value,p_cliente:f.get("cliente"),p_telefono:f.get("telefono"),p_precio:Number(f.get("precio")),p_consumiciones:Number(f.get("consumiciones")),p_ropero:f.has("ropero"),p_pagada:f.has("pagada")};const sig=JSON.stringify(p);if(sig!==firma||!solicitud){solicitud=crypto.randomUUID();firma=sig;}ticket=await rpc("mgk_emitir",{...p,p_solicitud:solicitud});if(Array.isArray(ticket))ticket=ticket[0];solicitud=null;firma=null;el("ticket").hidden=false;el("titTicket").textContent="Entrada · "+ticket.cliente;el("codigoTicket").textContent=ticket.codigo;dibujarEntrada(ticket);aviso("Entrada generada");});
+ejecutar(el("emitir"),async f=>{if(!el("eventos").value)throw Error("Selecciona un evento");const p={p_evento:el("eventos").value,p_cliente:f.get("cliente"),p_telefono:f.get("telefono"),p_precio:Number(f.get("precio")),p_consumiciones:Number(f.get("consumiciones")),p_ropero:f.has("ropero"),p_pagada:f.has("pagada")};const sig=JSON.stringify(p);if(sig!==firma||!solicitud){solicitud=crypto.randomUUID();firma=sig;}ticket=await rpc("mgk_emitir",{...p,p_solicitud:solicitud});if(Array.isArray(ticket))ticket=ticket[0];solicitud=null;firma=null;el("ticket").hidden=false;el("titTicket").textContent=tituloEntradaMGK(ticket);el("codigoTicket").textContent=ticket.codigo;dibujarEntrada(ticket);aviso("Entrada generada");});
 el("descargar").onclick=()=>{if(!ticket)return;const a=document.createElement("a");a.href=el("qr").toDataURL();a.download=archivoNegocioMGK()+"-"+ticket.codigo+".png";a.click();};
-el("compartir").onclick=async()=>{if(!ticket)return;try{const blob=await new Promise(r=>el("qr").toBlob(r));const file=new File([blob],archivoNegocioMGK()+".png",{type:"image/png"});const text=nombreNegocioMGK()+" · "+ticket.cliente+" · Entrada personal de un solo uso.";if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],text});}else{aviso("Guarda la entrada completa y adjúntala en WhatsApp.");}}catch(e){aviso("No se completó el envío.");}};
-async function validar(c){if(ocupado)return;if(!el("eventos").value)throw Error("Selecciona un evento");if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c))throw Error("Código inválido");ocupado=true;try{const r=await rpc("mgk_validar",{p_evento:el("eventos").value,p_codigo:c,p_accion:el("accion").value});aviso(r.estado+" · "+(r.cliente||"")+" · Consumiciones restantes: "+(r.restantes??"—"));}finally{ocupado=false;}}
+el("compartir").onclick=async()=>{if(!ticket)return;try{const blob=await new Promise(r=>el("qr").toBlob(r));const file=new File([blob],archivoNegocioMGK()+".png",{type:"image/png"});const text=nombreNegocioMGK()+" · "+tituloEntradaMGK(ticket)+" · Entrada personal de un solo uso.";if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],text});}else{aviso("Guarda la entrada completa y adjúntala en WhatsApp.");}}catch(e){aviso("No se completó el envío.");}};
+async function validar(c){if(ocupado)return;if(!el("eventos").value)throw Error("Selecciona un evento");if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c))throw Error("Código inválido");ocupado=true;try{const r=await rpc("mgk_validar",{p_evento:el("eventos").value,p_codigo:c,p_accion:el("accion").value});aviso(r.estado+" · "+(r.cliente?tituloEntradaMGK(r):"")+" · Consumiciones restantes: "+(r.restantes??"—"));}finally{ocupado=false;}}
 ejecutar(el("validar"),()=>validar(el("codigo").value.trim()));
 async function detener(){if(lector){const l=lector;lector=null;try{await l.stop();l.clear();}catch(e){aviso("Cámara detenida o no disponible");}}el("parar").hidden=true;el("camara").disabled=false;}
 el("parar").onclick=detener;
@@ -476,12 +490,12 @@ const fg=el("formGrupo");let lote=[],planGrupo=null;
 el("abrirGrupo").onclick=()=>{el("grupo").hidden=false;el("emitir").hidden=true;};
 function resumenGrupo(){const f=fg.elements,n=Number(f.personas.value),valido=Number.isInteger(n)&&n>=1&&n<=100;const limite=valido?n:100;f.mixto.max=f.bebidasVisibles.max=String(limite);const bruto=Number(f.mixto.value),a=Math.max(0,Math.min(limite,Number.isInteger(bruto)?bruto:0)),b=valido?n-a:0;f.mixto.value=String(a);f.bebidasVisibles.value=String(b);f.copas.value=String(a);f.refrescos.value=String(b);el("totalGrupo").textContent=valido?n+" entradas · "+a+" de "+f.num_copas.value+" copas · "+b+" de "+f.num_bebidas.value+" consumiciones · Total "+(a*Number(f.pc.value)+b*Number(f.pr.value)).toFixed(2)+" € · Recibido "+Number(f.anticipo.value).toFixed(2)+" € · Horario "+f.inicio.value+"–"+f.fin.value:"Introduce entre 1 y 100 personas.";}
 fg.oninput=e=>{const f=fg.elements;if(e.target===f.bebidasVisibles){const n=Number(f.personas.value),b=Number(f.bebidasVisibles.value);if(Number.isInteger(n)&&n>=1&&n<=100)f.mixto.value=String(n-Math.max(0,Math.min(n,Number.isInteger(b)?b:0)));}resumenGrupo();};resumenGrupo();
-function mostrarLote(){mostrarEnlaces();const lista=el("listaGrupo");lista.replaceChildren();for(const item of lote){const a=document.createElement("article"),p=document.createElement("p");p.textContent=item.t.cliente+" · "+item.tipo+(item.t.ropero?" + ropero":"");a.append(p);const tel=document.createElement("input");tel.type="tel";tel.placeholder="WhatsApp del invitado (+34)";a.append(tel);const directo=document.createElement("button");directo.className="whatsapp";directo.textContent="Enviar QR a este número";directo.onclick=()=>{try{const n=telefonoWhatsApp(tel.value);location.href="https://wa.me/"+n+"?text="+encodeURIComponent("Tu entrada de "+nombreNegocioMGK(item.evento)+": "+enlaceEntradas([item]));}catch(e){aviso(e.message);}};a.append(directo);const b=document.createElement("button");b.textContent="Compartir imagen QR";b.className="whatsapp";b.onclick=async()=>{try{dibujarEntrada(item.t,item.evento,item.tipo);const blob=await new Promise(r=>el("qr").toBlob(r));const file=new File([blob],archivoNegocioMGK(item.evento)+"-"+item.t.codigo+".png",{type:"image/png"});if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],text:nombreNegocioMGK(item.evento)+" · "+item.t.cliente+" · "+item.tipo});else{const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}}catch(e){aviso("No se completó el envío");}};a.append(b);lista.append(a);}el("imprimirGrupo").hidden=!lote.length;}
+function mostrarLote(){mostrarEnlaces();const lista=el("listaGrupo");lista.replaceChildren();for(const item of lote){const a=document.createElement("article"),p=document.createElement("p");p.textContent=tituloEntradaMGK(item.t,item.evento)+" · "+item.tipo+(item.t.ropero?" + ropero":"");a.append(p);const tel=document.createElement("input");tel.type="tel";tel.placeholder="WhatsApp del invitado (+34)";a.append(tel);const directo=document.createElement("button");directo.className="whatsapp";directo.textContent="Enviar QR a este número";directo.onclick=()=>{try{const n=telefonoWhatsApp(tel.value);location.href="https://wa.me/"+n+"?text="+encodeURIComponent("Tu entrada de "+nombreNegocioMGK(item.evento)+": "+enlaceEntradas([item]));}catch(e){aviso(e.message);}};a.append(directo);const b=document.createElement("button");b.textContent="Compartir imagen QR";b.className="whatsapp";b.onclick=async()=>{try{dibujarEntrada(item.t,item.evento,item.tipo);const blob=await new Promise(r=>el("qr").toBlob(r));const file=new File([blob],archivoNegocioMGK(item.evento)+"-"+item.t.codigo+".png",{type:"image/png"});if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],text:nombreNegocioMGK(item.evento)+" · "+tituloEntradaMGK(item.t,item.evento)+" · "+item.tipo});else{const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}}catch(e){aviso("No se completó el envío");}};a.append(b);lista.append(a);}el("imprimirGrupo").hidden=!lote.length;}
 function valesV16(items){
  const tiras=[];
  for(const [idx,x] of items.entries()){const n=Number(x.t.consumiciones);if(![1,2,3].includes(n))continue;
   const fecha=x.evento?.fecha?new Date(x.evento.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid'}):'';
-  tiras.push({local:String(x.evento?.local_nombre||window.localActualMGK?.nombre||'MAGGYK'),evento:String(x.reserva||x.evento?.nombre||x.t.cliente||'Reserva'),fecha,copa:esCopaV16(x.t),n,persona:x.persona||idx+1,total:x.total||items.length,ref:String(x.t.id||'').slice(0,8).toUpperCase()});
+  tiras.push({local:String(x.evento?.local_nombre||window.localActualMGK?.nombre||'MAGGYK'),evento:String(x.reserva||x.evento?.nombre||x.t.cliente||'Reserva'),fecha,copa:esCopaV16(x.t),n,persona:numeroEntradaMGK(x.t)||x.persona||idx+1,total:x.total||items.length,ref:String(x.t.id||'').slice(0,8).toUpperCase()});
  }
  return tiras;
 }
@@ -498,7 +512,7 @@ function pdfValesV16(tiras){
    stream+='0.35 G 0.7 w '+x+' '+y+' '+w+' '+h+' re S\n';
    txt(x+11,y+83,Math.max(7,Math.min(19,155/(Math.max(1,v.local.length)*0.68))),v.local.slice(0,38));txt(x+11,y+70,8,'TICKETS DE CONSUMICIÓN',false);
    const nombre='EVENTO: '+v.evento.toUpperCase();txt(x+11,y+53,Math.min(11,Math.floor(155/(Math.max(1,nombre.length)*0.68))),nombre.slice(0,52));
-   txt(x+11,y+37,10,'PERSONA '+String(v.persona).padStart(2,'0')+'/'+String(v.total).padStart(2,'0'));
+   txt(x+11,y+37,10,'ENTRADA '+String(v.persona).padStart(3,'0')+'/'+String(v.total).padStart(3,'0'));
    txt(x+11,y+22,12,v.n+' '+(v.copa?(v.n===1?'COPA':'COPAS'):(v.n===1?'CONSUMICIÓN':'CONSUMICIONES')));
    txt(x+11,y+8,8,v.fecha+'  '+v.ref,false);
    for(let i=0;i<v.n;i++){
@@ -522,7 +536,7 @@ el("imprimirGrupo").onclick=(modo="pdf")=>{
  for(const v of tiras){const a=document.createElement('article');a.className=v.copa?'copas':'bebidas';p.append(a);
   const c=document.createElement('div');c.className='cab';a.append(c);
   const agregar=(parent,clase,txt)=>{const d=document.createElement('div');d.className=clase;d.textContent=txt;parent.append(d);};
-  agregar(c,'marca',v.local);agregar(c,'nombre','EVENTO: '+v.evento);agregar(c,'nota','Persona '+v.persona+'/'+v.total);agregar(c,'tipo',v.n+' '+(v.copa?'COPAS':'CONSUMICIONES'));
+  agregar(c,'marca',v.local);agregar(c,'nombre','EVENTO: '+v.evento);agregar(c,'nota','Entrada '+String(v.persona).padStart(3,'0')+'/'+String(v.total).padStart(3,'0'));agregar(c,'tipo',v.n+' '+(v.copa?'COPAS':'CONSUMICIONES'));
   for(let i=1;i<=v.n;i++){const c=document.createElement('div');c.className='cupon';a.append(c);agregar(c,'numero',i+'/'+v.n);agregar(c,'tipo',v.copa?'1 COPA':'1 CONSUMICIÓN');if(!v.copa)agregar(c,'nota','CERVEZA · TINTO DE VERANO · REFRESCO');agregar(c,'nota','Entregar en barra');}
  }
  const url=URL.createObjectURL(new Blob([pdfValesV16(tiras)],{type:'application/pdf'}));const link=document.createElement('a');link.href=url;link.download=archivoNegocioMGK({local_nombre:tiras[0].local})+'-Tickets-'+tiras[0].evento.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]+/g,'-')+'.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);if(modo==='imprimir')aviso('PDF blanco preparado. Ábrelo en Descargas y pulsa Imprimir.');
@@ -554,12 +568,12 @@ let demoPagado=false;const pagoPanel=document.createElement("section");pagoPanel
 </script>
 <script src="locales.js?v=200"></script>
 <script src="negocios.js?v=200"></script>
-<script src="recepcion.js?v=240"></script>
-<script src="v15.js?v=240"></script>
+<script src="recepcion.js?v=241"></script>
+<script src="v15.js?v=241"></script>
 <script src="mobile.js?v=210"></script>
 <script src="compact.js?v=210"></script>
-<script src="reservas-editar.js?v=210"></script>
-<script src="envios.js?v=240"></script>
+<script src="reservas-editar.js?v=241"></script>
+<script src="envios.js?v=241"></script>
 <div id="impresion" hidden></div></body>
 </html>
 
