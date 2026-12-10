@@ -144,6 +144,18 @@
 @media screen {
  .mgk-guardar-entrada{display:flex;align-items:center;justify-content:center;min-height:52px;padding:12px 10px;margin:9px 0;border-radius:10px;border:1px solid #61bf9a;background:#167452;color:#fff!important;font-size:17px;font-weight:800;text-decoration:none;text-align:center;line-height:1.2}
  .mgk-guardar-entrada:hover{background:#1b8560}
- .mgk-entrada-individual img{max-height:min(53dvh,460px)!important}
+ .mgk-entrada-individual img{max-height:min(49dvh,430px)!important}
  .mgk-entrada-individual h3{margin:4px 0}
+ /* The included organiser ticket stays visible while a guest ticket is shared. */
+ .mgk-compact-publico-grupo>div>.mgk-compact-entrada{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:4px 8px;align-items:center}
+ .mgk-compact-publico-grupo>div>.mgk-compact-entrada>h3{grid-column:1/-1;margin:0}
+ .mgk-compact-publico-grupo>div>.mgk-compact-entrada>p{margin:0}
+ .mgk-compact-publico-grupo>div>.mgk-compact-entrada>button{margin:0;font-size:12px;padding:8px 6px}
+ @media(max-height:780px){
+  .mgk-compact-publico-grupo .mgk-compact-entrada{padding:7px}
+  .mgk-compact-publico-grupo .mgk-compact-entrada h3{margin-bottom:4px}
+  .mgk-compact-publico-grupo .mgk-compact-entrada p{margin:3px 0}
+  .mgk-compact-publico-grupo .mgk-compact-entradas{gap:6px}
+  .mgk-compact-publico-grupo>div>p{margin:4px 0;line-height:1.25}
+ }
 }

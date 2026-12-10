@@ -2,6 +2,7 @@ const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert
 const root=require('node:path').resolve(__dirname,'..');
 const html=fs.readFileSync(root+'/index.html','utf8'),js=fs.readFileSync(root+'/v15.js','utf8'),mobile=fs.readFileSync(root+'/mobile.js','utf8');
 const compact=fs.existsSync(root+'/compact.js')?fs.readFileSync(root+'/compact.js','utf8'):'';
+const locales=fs.existsSync(root+'/locales.js')?fs.readFileSync(root+'/locales.js','utf8'):'';
 const inline=html.split('<script>')[1].split('</script>')[0];
 const E='00000000-0000-4000-8000-000000000010',G='00000000-0000-4000-8000-000000000011',T='00000000-0000-4000-8000-000000000012',I='00000000-0000-4000-8000-000000000013';
 const delay=()=>new Promise(r=>setTimeout(r,30));
@@ -13,15 +14,16 @@ let grupo={id:G,token:G,nombre:'Prueba',total:50,abonado:25,pendiente:25,evento:
 function setup(hash='',role='admin',perfil,fixture={}){
  const dom=new JSDOM(html,{url:'https://example.test/'+hash,runScripts:'outside-only',pretendToBeVisual:true});
  const w=dom.window;
+ w.fetch=async()=>({ok:true,json:async()=>({})});w.Headers=Headers;w.Request=Request;w.Response=Response;
  w.confirm=()=>true;
  w.Html5Qrcode=class{async start(c,o,fn){w.scanTest=fn;}async stop(){}clear(){}};
  if(perfil)w.localStorage.setItem('maggyk_perfil_equipo_v1',perfil);
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})});
  w.HTMLCanvasElement.prototype.getContext=()=>ctx;w.HTMLCanvasElement.prototype.toDataURL=(tipo)=>tipo==='image/jpeg'?'data:image/jpeg;base64,/9j/2Q==':'data:image/png;base64,AA==';
  w.qrcode=()=>({addData(){},make(){},getModuleCount(){return 21},isDark(){return false}});
- w.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{}}}),onAuthStateChange:()=>{},getUser:async()=>({data:{user:{email:'personal@example.test'}}}),signInWithPassword:async({password})=>({error:password==='clave-privada'?null:{message:'incorrecta'}}),signOut:async()=>({})},rpc:async(n,p)=>{
+ w.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:'00000000-0000-4000-8000-000000074000',email:'personal@example.test'}}}}),onAuthStateChange:()=>{},getUser:async()=>({data:{user:{id:'00000000-0000-4000-8000-000000074000',email:'personal@example.test'}}}),signInWithPassword:async({password})=>{fixture.signInCalls??=[];fixture.signInCalls.push(password);return {error:password==='clave-privada'?null:{message:'incorrecta'}};},signOut:async()=>({})},rpc:async(n,p)=>{
   let data;
-  if(n==='mgk_rosa_prueba_enlace'){data=G;}else if(n==='mgk_rosa_prueba_ver'){data=p.p_token===G?rosaPruebas:rosaPruebas.filter(t=>t.demo_token===p.p_token);}else if(n==='mgk_ropero_vaciar'){if(p.p_confirmacion==='VACIAR'){vaciados++;data={archivadas:2};}else data={total:2,ocupadas:1,prev:'prueba'};}else if(n==='mgk_ropero_operar'){
+  if(n==='mgk_clave_puesto'){data={configurada:fixture.privateExitConfigured!==false,valida:fixture.privateExitConfigured!==false&&p.p_clave==='clave-privada',mensaje:fixture.privateExitConfigured===false?'Configura la contraseña desde el móvil del jefe.':'Clave incorrecta. La sesión continúa abierta.'};}else if(n==='mgk_locales'){const venue={id:'00000000-0000-4000-8000-000000070000',nombre:'MAGGYK'};data={actual:venue,locales:[venue],puede_crear:role==='admin'};}else if(n==='mgk_rosa_prueba_enlace'){data=G;}else if(n==='mgk_rosa_prueba_ver'){data=p.p_token===G?rosaPruebas:rosaPruebas.filter(t=>t.demo_token===p.p_token);}else if(n==='mgk_ropero_vaciar'){if(p.p_confirmacion==='VACIAR'){vaciados++;data={archivadas:2};}else data={total:2,ocupadas:1,prev:'prueba'};}else if(n==='mgk_ropero_operar'){
    if(p.p_accion==='listar')data=fixture.ropa?fixture.ropa.filter(t=>!t.entregada):prenda&&!prenda.entregada?[prenda]:[];
    if(p.p_accion==='guardar'){prenda={codigo:I,percha:p.p_datos.percha,tipo:p.p_datos.tipo,creada:'2026-12-09T12:00:00Z',entregada:false};data=prenda;}
    if(p.p_accion==='consultar')data=prenda;
@@ -46,12 +48,12 @@ function setup(hash='',role='admin',perfil,fixture={}){
   }else data=n==='mgk_rol'?role:n==='mgk_eventos_puerta'?[{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'}]:n==='mgk_v15_aforo'?{aforo:50,emitidas:2,accesos:0}:n==='mgk_puerta_reservas'?(fixture.door||[{id:G,evento_id:E,reserva:'Prueba',evento:'Evento aislado',total:30,accesos:puertaCompleta?30:accesosPuerta,pendiente:grupo.pendiente}]):n==='mgk_v15_ticket'?{...entrada,codigo:I,evento:grupo.evento}:null;
   return {data,error:null};
  }} )};
- w.eval(inline+'\n'+js+'\n'+mobile+'\n'+compact);
+ w.eval(inline+'\n'+locales+'\n'+js+'\n'+mobile+'\n'+compact);
  return dom;
 }
 (async()=>{
  for(const puesto of ['puerta','ropero']){
-  const app=setup('?configurar=personal&puesto='+puesto,'portero');await delay();
+  const exitFixture={};const app=setup('?configurar=personal&puesto='+puesto,'portero',undefined,exitFixture);await delay();
   const dom=app.window.document;
   assert.equal(dom.querySelector('#modoEmitir').hidden,true);
   assert.equal(dom.querySelector('#modoRopero').hidden,puesto==='puerta');
@@ -71,8 +73,23 @@ function setup(hash='',role='admin',perfil,fixture={}){
   dom.querySelector('#claveSalida').value='clave-privada';
   dom.querySelector('#formSalida').dispatchEvent(new app.window.Event('submit',{cancelable:true}));await delay();
   assert.equal(dom.querySelector('#menu').hidden,true);
+  assert.equal(exitFixture.signInCalls?.length||0,0,'Configured private exit uses the per-venue server check, not the generated device account password');
   app.window.close();
  }
+ const legacyExit={privateExitConfigured:false};
+ const legacyStaff=setup('?configurar=personal&puesto=puerta','portero',undefined,legacyExit);await delay();
+ const legacyDoc=legacyStaff.window.document;
+ legacyDoc.querySelector('#salir').click();
+ legacyDoc.querySelector('#claveSalida').value='incorrecta';
+ legacyDoc.querySelector('#formSalida').dispatchEvent(new legacyStaff.window.Event('submit',{cancelable:true}));await delay();
+ assert.equal(legacyDoc.querySelector('#menu').hidden,false);
+ assert.match(legacyDoc.querySelector('#estadoSalida').textContent,/móvil del jefe/);
+ legacyDoc.querySelector('#claveSalida').value='clave-privada';
+ legacyDoc.querySelector('#formSalida').dispatchEvent(new legacyStaff.window.Event('submit',{cancelable:true}));await delay();
+ assert.equal(legacyDoc.querySelector('#menu').hidden,true);
+ assert.deepEqual(legacyExit.signInCalls,['incorrecta','clave-privada']);
+ legacyStaff.window.close();
+ console.log('OK: private per-venue exit password and legacy account fallback');
  const d=setup();const w=d.window,doc=w.document;await delay();
  assert.equal(doc.querySelector('#menu').hidden,false);
  assert.equal(doc.querySelector('#accesoJefeMGK'),null);
@@ -185,6 +202,11 @@ function setup(hash='',role='admin',perfil,fixture={}){
  assert.doesNotMatch(d3.window.document.querySelector('main.panel').textContent,/pago|pagado|pendiente|pagada/i);
  assert.ok(d3.window.document.querySelector('a.mgk-guardar-entrada[download]'));
  assert.doesNotMatch(inline.match(/function dibujarEntrada[^\n]+/)[0],/PAGO COMPLETO|VALES PENDIENTES|t\.pagada/);
+ const legacyUrl=d3.window.enlaceEntradas([{t:{...entrada,codigo:I},evento:grupo.evento,tipo:'2 consumiciones'}]);
+ const legacyTicket=JSON.parse(decodeURIComponent(legacyUrl.split('#entradas=')[1]))[0];
+ assert.equal(legacyTicket.codigo,I);
+ assert.ok(!('precio' in legacyTicket));
+ assert.ok(!('pagada' in legacyTicket));
  assert.ok(d3.window.document.querySelector('main.panel img'));
  d3.window.close();
  const adminStaff=setup('?configurar=personal','admin');await delay();assert.equal(adminStaff.window.document.querySelector('#menu').hidden,true);adminStaff.window.close();

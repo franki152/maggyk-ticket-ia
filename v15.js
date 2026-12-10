@@ -30,8 +30,9 @@ function enlaceInstagramV16(estado){
  estado.replaceChildren(nodoV15('p','Enlace copiado. Abre Instagram, elige el chat y pega el mensaje.'));
  const a=nodoV15('a','Abrir mensajes de Instagram','instagram-mgk');a.href='https://www.instagram.com/direct/inbox/';a.target='_blank';a.rel='noopener noreferrer';estado.append(a);
 }
-function claveV15(k){try{let x=localStorage.getItem(k);if(!x){x=crypto.randomUUID();localStorage.setItem(k,x);}return x;}catch{return crypto.randomUUID();}}
-function borrarClaveV15(k){try{localStorage.removeItem(k);}catch{}}
+function claveAlmacenV19(k){return (window.localActualMGK?.id?'local_'+window.localActualMGK.id+'_':'')+k;}
+function claveV15(k){k=claveAlmacenV19(k);try{let x=localStorage.getItem(k);if(!x){x=crypto.randomUUID();localStorage.setItem(k,x);}return x;}catch{return crypto.randomUUID();}}
+function borrarClaveV15(k){try{localStorage.removeItem(claveAlmacenV19(k));}catch{}}
 // Los QR de acceso se comparten digitalmente. Solo se imprimen vales de bebida.
 function imprimirConsumosV15(g,modo,desde=1,cantidad=null){
  if(rolActual!=='admin')throw Error('Solo administración');
@@ -312,7 +313,7 @@ async function abrirPublicoV15(tipo,token){
    status.textContent='';contenido.replaceChildren();
    if(tipo==='entrada'){
     panel.classList.add('mgk-entrada-individual');
-    contenido.append(nodoV15('h3',datos.responsable?'RESPONSABLE DEL EVENTO · '+datos.evento.nombre:datos.cliente),nodoV15('p',tipoV15(datos)),nodoV15('h3',datos.utilizada?'QR YA UTILIZADO':'ACCESO PERMITIDO'));
+    contenido.append(nodoV15('h3',datos.responsable?'RESPONSABLE DEL EVENTO · '+datos.evento.nombre:datos.cliente),nodoV15('p',(datos.evento.local_nombre?datos.evento.local_nombre+' · ':'')+tipoV15(datos)),nodoV15('h3',datos.utilizada?'QR YA UTILIZADO':'ACCESO PERMITIDO'));
     if(datos.utilizada){contenido.append(nodoV15('p','Esta entrada ya se ha utilizado y no permite otro acceso.'));return;}
     dibujarEntrada(datos,datos.evento,tipoV15(datos));
     const img=document.createElement('img');img.src=el('qr').toDataURL();img.style.width='100%';img.alt='Entrada digital MAGGYK con código QR';contenido.append(img);

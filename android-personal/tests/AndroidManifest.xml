@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.maggyk.ticket.qa">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+  <application android:label="MAGGYK private QA" android:testOnly="true"/>
+  <instrumentation android:name="com.maggyk.ticket.qa.NativeSmokeInstrumentation" android:targetPackage="com.maggyk.ticket"/>
+</manifest>

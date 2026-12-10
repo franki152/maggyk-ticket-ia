@@ -30,10 +30,10 @@
   if(nombre==='eventos')hidden(admin,false);
  };
  const configSecciones=[];
- for(const [key,label,panel] of [['moviles','Móviles',equipo],['eventos','Eventos',eventosConfig]]){
+ for(const [key,label,panel] of [['moviles','Móviles',equipo],['eventos','Eventos',eventosConfig],['locales','Locales',el('localesMGK')]]){
   const b=boton('configTab_'+key,label,()=>configurarPanel(key));b.setAttribute('role','tab');b.setAttribute('aria-controls',panel.id);panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',b.id);configTabs.append(b);configSecciones.push([key,panel,b]);
  }
- config.append(configTabs,equipo,eventosConfig);
+ config.append(configTabs,equipo,eventosConfig,el('localesMGK')); pintarLocalesMGK();
  const salirAdmin=node('div',undefined,'mgk-config-salir');config.append(salirAdmin);menu.append(config);
  const abrirConfig=boton('abrirConfiguracionMGK','Configuración',async()=>{
   if(rolActual!=='admin'||menu.hidden||esPersonalMGK())return;
@@ -46,7 +46,7 @@
  const equipoActivar=node('div');equipoActivar.id='equipoActivarCompacto';
  equipoActivar.append(node('h3','Activar un móvil'),node('p','Elige el puesto y genera su código de seis números.','mgk-ayuda'),el('activarPuesto').closest('label'),el('generarEquipo'),el('codigoGenerado'),el('estadoEquipo'),el('revocarEquipo'));
  const equipoClave=node('div');equipoClave.id='equipoClaveCompacto';
- equipoClave.append(node('h3','Contraseña del responsable'),node('p','Una contraseña privada por puesto para configurar sus móviles.','mgk-ayuda'),el('formAltaPuesto'),el('altaEstado'));
+ equipoClave.append(node('h3','Contraseña del responsable'),node('p','Guarda una contraseña privada para cerrar o configurar los móviles de este puesto y local.','mgk-ayuda'),el('formAltaPuesto'),el('altaEstado'));
  const equipoCompartir=node('div');equipoCompartir.id='equipoCompartirCompacto';
  equipoCompartir.append(node('h3','Instalar en otro móvil'),node('p','Comparte el enlace de instalación y activa el puesto con su código.','mgk-ayuda'),el('compartirEquipoMGK'),el('enlaceEquipoMGK'));
  for(const [key,label,panel] of [['activar','Activar',equipoActivar],['clave','Contraseña',equipoClave],['instalar','Instalar',equipoCompartir]]){
@@ -161,13 +161,14 @@
   const destino=rolActual==='admin'&&!esPersonalMGK()?salirAdmin:acciones;
   if(el('salir').parentElement!==destino)destino.append(el('salir'));
   hidden(el('salir'),!conectado);texto(el('salir'),staff?'Responsable':'Cerrar sesión');
-  if(conectado)texto(el('versionMGK'),rolActual==='admin'?'JEFE':vista==='ropero'?'ROPERO':'PUERTA');
+  if(conectado){const puesto=rolActual==='admin'?'JEFE':vista==='ropero'?'ROPERO':'PUERTA',local=window.localActualMGK?.nombre;texto(el('versionMGK'),puesto+(local?' · '+local:''));el('versionMGK').title=local||puesto;}
   else if(publico)texto(el('versionMGK'),'ENTRADAS Y ROPERO');
  }
  const observer=new MutationObserver(actualizarShell);
  observer.observe(menu,{attributes:true,attributeFilter:['hidden'],subtree:true});
  observer.observe(login,{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('mgk:rop-view',actualizarShell);
+ document.addEventListener('mgk:local-ready',actualizarShell);
  for(const b of [el('modoEmitir'),el('modoPuerta'),el('modoRopero')])b.addEventListener('click',()=>{configuracionAbierta=false;actualizarShell();arriba();});
  document.addEventListener('keydown',e=>{
   if(e.defaultPrevented)return;

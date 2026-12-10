@@ -24,7 +24,7 @@ const puestoMGK=modoPersonal&&!location.hash&&['puerta','ropero'].includes(puest
 if(puestoMGK){
  const nombre=puestoMGK==='ropero'?'ROPERO':'PUERTA';
  document.getElementById('tituloAcceso').textContent='Configuración privada · '+nombre;
- document.getElementById('versionMGK').textContent=nombre+' · V16.6';
+ document.getElementById('versionMGK').textContent=nombre+' · V19.0';
  document.getElementById('salir').textContent='Configuración del responsable';
 }
 const instaladaMGK=(typeof window.matchMedia==='function'&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
@@ -96,7 +96,7 @@ function pintarListaRoperoMGK(){
  paginacion.append(anterior,indicador,siguiente);
  liberar.onclick=async()=>{
   const perchas=[...seleccionRopero.values()].map(({percha,creada})=>({percha,creada}));
-  if(liberar.disabled||!perchas.length||!confirm('¿Liberar perchas '+perchas.map(t=>t.percha).join(', ')+'? Sus resguardos dejarán de ser válidos.'))return;
+  if(liberar.disabled||!perchas.length||!confirm('¿Liberar perchas '+perchas.map(t=>t.percha).join(', ')+'? Sus resguardos dejarán de ser válidos en este local.'))return;
   liberar.disabled=true;
   try{await ropRPC('liberar',{perchas});seleccionRopero.clear();limpiarRecogida();mostrarResguardoCompacto(false);ropEstado('Perchas liberadas.');}
   catch(e){ropEstado(e.message);}
@@ -195,7 +195,7 @@ el('ropVaciarBoton').onclick=async()=>{
  try{
   const a=await rpc('mgk_ropero_vaciar',{p_prev:null,p_confirmacion:null});
   if(!a.total){st.textContent='El ropero ya está vacío.';return;}
-  if(prompt('Vas a vaciar '+a.total+' registros de ropero; '+a.ocupadas+' prendas figuran como pendientes. Sus resguardos dejarán de funcionar en todos los móviles. Solo continúa si son pruebas. Escribe VACIAR.')!=='VACIAR'){st.textContent='Cancelado. No se ha tocado el ropero.';return;}
+  if(prompt('Vas a vaciar '+a.total+' registros de ropero; '+a.ocupadas+' prendas figuran como pendientes. Sus resguardos dejarán de funcionar en los móviles de este local. Solo continúa si son pruebas. Escribe VACIAR.')!=='VACIAR'){st.textContent='Cancelado. No se ha tocado el ropero.';return;}
   const t=await rpc('mgk_ropero_vaciar',{p_prev:a.prev,p_confirmacion:'VACIAR'});
   realRopero=null;mostrarResguardoCompacto(false);limpiarRecogida();el('ropGuardar').reset();await listaRoperoReal();
   st.textContent='Ropero vaciado: '+t.archivadas+' registros archivados.';
@@ -284,7 +284,7 @@ async function verResguardoReal(){
   cliente=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   const t=await rpc('mgk_ropero_resguardo',{p_codigo:token});if(!t)throw Error('Resguardo no disponible.');
   s.remove();
-  const tarjeta=nodoV15('section','','ropTarjetaCliente'),marca=nodoV15('h3','MAGGYK'),
+  const tarjeta=nodoV15('section','','ropTarjetaCliente'),marca=nodoV15('h3',t.local_nombre||'MAGGYK'),
    subtitulo=nodoV15('p','ROPERO DIGITAL','ropTarjetaSubtitulo'),
    percha=nodoV15('p',String(t.percha).padStart(3,'0'),'ropTarjetaNumero'),
    estado=nodoV15('p',t.entregada?'PRENDA YA ENTREGADA':'PRENDA GUARDADA','ropTarjetaEstado');
@@ -299,7 +299,7 @@ async function verResguardoReal(){
    guardar.onclick=()=>{
     const img=document.createElement('canvas');img.width=720;img.height=920;
     const g=img.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,720,920);
-    g.fillStyle='#211331';g.textAlign='center';g.font='bold 54px Arial';g.fillText('MAGGYK',360,85);
+    g.fillStyle='#211331';g.textAlign='center';g.font='bold 54px Arial';g.fillText(t.local_nombre||'MAGGYK',360,85,640);
     g.font='28px Arial';g.fillText('ROPERO DIGITAL',360,135);
     g.font='bold 64px Arial';g.fillText(String(t.percha).padStart(3,'0'),360,220);
     g.imageSmoothingEnabled=false;g.drawImage(c,80,250,560,560);
@@ -346,10 +346,17 @@ el('formSalida').addEventListener('submit',async e=>{
  if(boton.disabled)return;boton.disabled=true;
  const password=campo.value;campo.value='';
  try{
-  const {data,error}=await cliente.auth.getUser();
-  if(error||!data?.user?.email)throw Error('No se pudo comprobar la cuenta.');
-  const respuesta=await cliente.auth.signInWithPassword({email:data.user.email,password});
-  if(respuesta.error)throw Error('Clave incorrecta. La sesión continúa abierta.');
+  const permiso=await rpc('mgk_clave_puesto',{p_accion:'comprobar',p_puesto:puestoMGK,p_clave:password});
+  if(!permiso?.valida){
+   if(permiso?.configurada!==false)throw Error(permiso?.mensaje||'Clave incorrecta. La sesión continúa abierta.');
+   // Compatibilidad con cuentas de puesto antiguas: nunca sustituir la sesión del móvil.
+   const {data,error}=await cliente.auth.getUser();
+   if(error||!data?.user?.email)throw Error(permiso.mensaje);
+   const temporal=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+   const respuesta=await temporal.auth.signInWithPassword({email:data.user.email,password});
+   if(respuesta.error)throw Error(permiso.mensaje);
+   await temporal.auth.signOut({scope:'local'});
+  }
   el('controlSalida').hidden=true;estado.textContent='';await cerrarSesionMGK();
  }catch(e){estado.textContent=e.message||'No se pudo verificar la clave. La sesión sigue abierta.';}
  finally{boton.disabled=false;}
@@ -406,7 +413,7 @@ el('generarEquipo').onclick=async()=>{
  catch(e){el('estadoEquipo').textContent=e.message;}finally{b.disabled=false;}
 };
 el('revocarEquipo').onclick=async()=>{
- if(rolActual!=='admin'||esPersonalMGK()||menu.hidden||!confirm('¿Desactivar todos los móviles de este puesto?'))return;
+ if(rolActual!=='admin'||esPersonalMGK()||menu.hidden||!confirm('¿Desactivar los móviles de este puesto en '+(window.localActualMGK?.nombre||'este local')+'?'))return;
  try{const d=await activarRPC({accion:'revocar',puesto:el('activarPuesto').value});el('codigoGenerado').hidden=true;el('codigoGenerado').value='';el('estadoEquipo').textContent=d.message;}catch(e){el('estadoEquipo').textContent=e.message;}
 };
 

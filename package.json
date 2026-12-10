@@ -1,10 +1,10 @@
 {
   "name": "maggyk-ticket-ia",
-  "version": "15.0.0",
+  "version": "19.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/v15.test.mjs && node tests/v15-ui.test.cjs"
+    "test": "node tests/v15.test.mjs && node tests/locales.test.mjs && node tests/clave-puesto.test.mjs && node tests/v15-ui.test.cjs && node tests/locales-ui.test.cjs && node tests/android-bridge.test.cjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.1",

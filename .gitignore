@@ -1,2 +1,8 @@
 node_modules
 _site/
+supabase/.temp/
+android-personal/build/
+android-personal/build-release/
+*.keystore
+*.jks
+*.p12
