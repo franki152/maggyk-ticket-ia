@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/v15.test.mjs && node tests/locales.test.mjs && node tests/clave-puesto.test.mjs && node tests/negocios.test.mjs && node tests/negocio-acceso-edge.test.cjs && node tests/v20-postdeploy.test.mjs && node tests/reserva-editar.test.mjs && node tests/reserva-envios.test.mjs && node tests/v15-ui.test.cjs && node tests/locales-ui.test.cjs && node tests/negocios-ui.test.cjs && node tests/reservas-editar-ui.test.cjs && node tests/envios-ui.test.cjs && node tests/envios-review.test.cjs && node tests/recepcion.test.mjs && node tests/recepcion-review.test.cjs && node tests/android-bridge.test.cjs && node tests/numeracion-v241.test.mjs"
+    "test": "node tests/v15.test.mjs && node tests/locales.test.mjs && node tests/clave-puesto.test.mjs && node tests/negocios.test.mjs && node tests/negocio-acceso-edge.test.cjs && node tests/v20-postdeploy.test.mjs && node tests/reserva-editar.test.mjs && node tests/reserva-envios.test.mjs && node tests/v15-ui.test.cjs && node tests/locales-ui.test.cjs && node tests/negocios-ui.test.cjs && node tests/reservas-editar-ui.test.cjs && node tests/envios-ui.test.cjs && node tests/envios-review.test.cjs && node tests/recepcion.test.mjs && node tests/recepcion-review.test.cjs && node tests/android-bridge.test.cjs && node tests/numeracion-v241.test.mjs && node tests/mejoras-v242.test.mjs && node tests/resumen-reservas.test.cjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.1",

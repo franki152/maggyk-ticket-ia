@@ -32,7 +32,7 @@ function setup(hash='',role='admin',perfil,fixture={}){
    if(p.p_accion==='entregar'){prenda.entregada=true;data=prenda;}
    if(p.p_accion==='liberar'){fixture.liberaciones??=[];fixture.liberaciones.push(p.p_datos.perchas);for(const x of p.p_datos.perchas){const t=fixture.ropa?.find(t=>t.percha===x.percha&&t.creada===x.creada);if(t)t.entregada=true;}data={};}
   }else if(n==='mgk_ropero_resguardo'){data=prenda;}else if(n==='mgk_v15_admin'){
-   if(p.p_accion==='pagar'){grupo.pendiente=0;grupo.abonado=50;entrada.pagada=true;data=grupo;}else if(p.p_accion==='crear_fecha'){ultimaReserva=p.p_datos;data={...grupo,entradas:Array.from({length:p.p_datos.copas+p.p_datos.bebidas},()=>entrada)};}else if(p.p_accion==='cancelar'){canceladaTest=p.p_datos.confirmar==='ELIMINAR';data={cancelada:canceladaTest};}else data=fixture.groups||(canceladaTest?[]:[grupo]);
+   if(p.p_accion==='pagar'){grupo.pendiente=0;grupo.abonado=50;entrada.pagada=true;data=grupo;}else if(p.p_accion==='crear_fecha'){ultimaReserva=p.p_datos;data={...grupo,entradas:Array.from({length:p.p_datos.copas+p.p_datos.bebidas},()=>entrada)};fixture.createdGroups=[data];}else if(p.p_accion==='cancelar'){canceladaTest=p.p_datos.confirmar==='ELIMINAR';data={cancelada:canceladaTest};}else data=fixture.createdGroups||fixture.groups||(canceladaTest?[]:[grupo]);
   }else if(n==='mgk_v15_reparto'){
    if(p.p_accion==='asignar'){entrada.envio='preparado';entrada.invitado=p.p_datos.nombre;entrada.telefono=p.p_datos.telefono;}
    if(p.p_accion==='confirmar')entrada.envio='confirmado';
@@ -469,6 +469,34 @@ function setup(hash='',role='admin',perfil,fixture={}){
  responsablePage.window.close();
  assert.equal(ultimaReserva.responsable_tipo,'copas');
  console.log('OK: entrada propia separada y 29 invitados repartibles');
+ for(const soloCopas of [false,true]){
+  const solo=setup('','admin',null,{groups:[]});await delay();
+  const sw=solo.window,sd=sw.document,sf=sd.querySelector('#formGrupo');
+  sd.querySelector('#crearReservaCompacta').click();
+  sf.elements.nombre.value=soloCopas?'Solo copas':'Solo bebidas';sf.elements.fecha.value='2099-12-12';sf.elements.personas.value='1';
+  sf.elements.personas.dispatchEvent(new sw.Event('input',{bubbles:true}));
+  await sd.querySelector('#reservaSiguiente').onclick();
+  sf.elements.mixto.value=soloCopas?'1':'0';sf.elements.mixto.dispatchEvent(new sw.Event('input',{bubbles:true}));
+  const precioActivo=sf.elements[soloCopas?'pc':'pr'],precioInactivo=sf.elements[soloCopas?'pr':'pc'];
+  const consumoActivo=sf.elements[soloCopas?'num_copas':'num_bebidas'],consumoInactivo=sf.elements[soloCopas?'num_bebidas':'num_copas'];
+  assert.equal(consumoActivo.disabled,false);assert.equal(consumoInactivo.disabled,true);
+  assert.equal(consumoInactivo.closest('label').hidden,true);
+  consumoActivo.value=soloCopas?'3':'2';
+  await sd.querySelector('#reservaSiguiente').onclick();assert.equal(sf.dataset.paso,'3');
+  assert.equal(precioActivo.disabled,false);assert.equal(precioInactivo.disabled,true);assert.equal(precioInactivo.closest('label').hidden,true);
+  precioActivo.value='';precioInactivo.value='';ultimaReserva=null;
+  sf.dispatchEvent(new sw.Event('submit',{bubbles:true,cancelable:true}));await delay();
+  assert.equal(ultimaReserva,null,'El precio de la categoría seleccionada sigue siendo obligatorio');
+  precioActivo.value=soloCopas?'30':'15';precioActivo.dispatchEvent(new sw.Event('input',{bubbles:true}));
+  sf.dispatchEvent(new sw.Event('submit',{bubbles:true,cancelable:true}));await delay();
+  assert.ok(ultimaReserva,'Una categoría sin personas no impide crear la reserva');
+  assert.equal(ultimaReserva.copas,soloCopas?1:0);assert.equal(ultimaReserva.bebidas,soloCopas?0:1);
+  assert.equal(ultimaReserva.precio_copas,soloCopas?30:0);assert.equal(ultimaReserva.precio_bebidas,soloCopas?0:15);
+  assert.equal(ultimaReserva.num_copas,3);assert.equal(ultimaReserva.num_bebidas,2);
+  assert.equal(ultimaReserva.responsable_tipo,soloCopas?'copas':'bebidas');
+  solo.window.close();
+ }
+ console.log('OK: crear solo bebidas o solo copas oculta y excluye campos no seleccionados y valida los activos');
  console.log('OK: formulario simple de reserva y QR individuales desde el enlace compartido');
  console.log('OK: instalación, modo personal y flujo ropero (interfaz con API simulada)');
  console.log('OK: interfaz DOM de administración, puerta, reparto y tarjeta QR (API y canvas de prueba)');

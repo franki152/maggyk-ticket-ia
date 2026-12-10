@@ -106,13 +106,30 @@
    if(paso===1){
     const copas=dato('copas','Personas con copas','number',d.copas,{min:0,max:100,step:1}),bebidas=dato('bebidas','Con otras bebidas','number',d.bebidas,{min:0,max:100,step:1});
     const nc=dato('num_copas','Copas por persona','select',d.num_copas,{options:[[1,'1'],[2,'2'],[3,'3']]}),nb=dato('num_bebidas','Bebidas por persona','select',d.num_bebidas,{options:[[1,'1'],[2,'2'],[3,'3']]});
-    const f=formulario(()=>{d.copas=cantidad(copas.input.value||'0','las personas con copas');d.bebidas=cantidad(bebidas.input.value||'0','las personas con otras bebidas');if(d.copas+d.bebidas<1)throw Error('Indica cuántas personas quieres añadir.');if(activas(grupo).length+d.copas+d.bebidas>100)throw Error('Esta reserva admite hasta 100 personas en total.');d.num_copas=Number(nc.input.value);d.num_bebidas=Number(nb.input.value);anadirPersonas(2);});
+    const f=formulario(()=>{
+     if(copas.input.validity.badInput||bebidas.input.validity.badInput)throw Error('Revisa el número de personas.');
+     const a=cantidad(copas.input.value||'0','las personas con copas'),b=cantidad(bebidas.input.value||'0','las personas con otras bebidas');
+     if(a+b<1)throw Error('Indica cuántas personas quieres añadir.');
+     if(activas(grupo).length+a+b>100)throw Error('Esta reserva admite hasta 100 personas en total.');
+     const numCopas=a?cantidad(nc.input.value,'las copas por persona',1,3):d.num_copas,numBebidas=b?cantidad(nb.input.value,'las bebidas por persona',1,3):d.num_bebidas;
+     Object.assign(d,{copas:a,bebidas:b,num_copas:numCopas,num_bebidas:numBebidas});anadirPersonas(2);
+    });
     const ajustar=()=>{nc.input.disabled=Number(copas.input.value||0)===0;nb.input.disabled=Number(bebidas.input.value||0)===0;nc.label.hidden=nc.input.disabled;nb.label.hidden=nb.input.disabled;};copas.input.addEventListener('input',ajustar);bebidas.input.addEventListener('input',ajustar);ajustar();
     f.append(ayuda('Ahora hay '+activas(grupo).length+' personas. Escribe solo las que se añaden.'),fila(copas.label,bebidas.label),fila(nc.label,nb.label),ayuda('Otras bebidas: cerveza, tinto de verano o refresco. El responsable ya está incluido.'));continuar(f,'Siguiente');
    }else{
     const pc=dato('precio_copas','Copas (€ / persona)','number',d.precio_copas,{min:0,step:'0.01'}),pb=dato('precio_bebidas','Otras bebidas (€ / persona)','number',d.precio_bebidas,{min:0,step:'0.01'}),rop=dato('ropero','Ropero incluido en las nuevas entradas','checkbox',d.ropero);rop.label.classList.add('mgk-edit-checkbox');
     pc.input.disabled=!d.copas;pb.input.disabled=!d.bebidas;pc.label.hidden=!d.copas;pb.label.hidden=!d.bebidas;
-    const f=formulario(()=>{d.precio_copas=d.copas?importe(pc.input.value,'el precio de copas'):0;d.precio_bebidas=d.bebidas?importe(pb.input.value,'el precio de otras bebidas'):0;d.ropero=rop.input.checked;const total=(centimos(grupo.total)+d.copas*centimos(d.precio_copas)+d.bebidas*centimos(d.precio_bebidas))/100;revisar('anadir',{...d},{...resumen(grupo),personas:activas(grupo).length+d.copas+d.bebidas,total,pendiente:(centimos(total)-centimos(grupo.abonado))/100},['Se añaden '+d.copas+' personas con copas y '+d.bebidas+' con otras bebidas.','El responsable sigue incluido en el total.'],()=>anadirPersonas(2));});
+    // Keep each draft price when returning to the first step. A category with
+    // no people contributes zero to this request, without becoming free if
+    // the owner selects it again before saving.
+    const recordar=()=>{if(d.copas)d.precio_copas=pc.input.value;if(d.bebidas)d.precio_bebidas=pb.input.value;d.ropero=rop.input.checked;};
+    for(const input of [pc.input,pb.input,rop.input]){input.addEventListener('input',recordar);input.addEventListener('change',recordar);}
+    const f=formulario(()=>{
+     const precioCopas=d.copas?importe(pc.input.value,'el precio de copas'):0,precioBebidas=d.bebidas?importe(pb.input.value,'el precio de otras bebidas'):0;
+     if(d.copas)d.precio_copas=precioCopas;if(d.bebidas)d.precio_bebidas=precioBebidas;d.ropero=rop.input.checked;
+     const datos={...d,precio_copas:precioCopas,precio_bebidas:precioBebidas},total=(centimos(grupo.total)+d.copas*centimos(precioCopas)+d.bebidas*centimos(precioBebidas))/100;
+     revisar('anadir',datos,{...resumen(grupo),personas:activas(grupo).length+d.copas+d.bebidas,total,pendiente:(centimos(total)-centimos(grupo.abonado))/100},['Se añaden '+d.copas+' personas con copas y '+d.bebidas+' con otras bebidas.','El responsable sigue incluido en el total.'],()=>anadirPersonas(2));
+    });
     f.append(ayuda(activas(grupo).length+' → '+(activas(grupo).length+d.copas+d.bebidas)+' personas'),fila(pc.label,pb.label),rop.label,ayuda('Los nuevos QR se añaden al mismo enlace de la reserva.'));continuar(f);
    }
   }

@@ -1,0 +1,27 @@
+/* Resumen del jefe: cifras registradas, filtros y estado de la última consulta.
+ * Solo pantalla. No modifica las entradas públicas ni las tiras impresas. */
+@media screen {
+ #v15Reservas .mgk-compact-lista-cabecera{margin:0 0 2px}
+ #v15Reservas .mgk-compact-lista-cabecera h3{font-size:16px;line-height:1.2}
+ .mgk-reservas-actualizar{flex:0 0 auto!important;width:auto!important;min-height:36px;margin:0;padding:7px 9px;font-size:12px;line-height:1.2}
+ .mgk-reservas-sincronizacion{font-size:11px!important;line-height:1.3!important;color:var(--mgk-muted);margin:3px 0 7px!important}
+ .mgk-reservas-sincronizacion.mgk-compact-error{color:#ffb6bf!important}
+ .mgk-reservas-filtros{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;margin:4px 0 0}
+ .mgk-reservas-filtros label{min-width:0;margin:0;font-size:12px}
+ .mgk-reservas-filtros input,.mgk-reservas-filtros select{width:100%;margin-top:3px;height:40px;padding:8px;font-size:14px}
+ .mgk-reservas-alcance{font-size:11px;line-height:1.3;color:var(--mgk-muted);margin:7px 0 4px;font-variant-numeric:tabular-nums}
+ #v15Reservas .mgk-compact-reserva-resumen{padding:9px;margin:6px 0}
+ #v15Reservas .mgk-compact-reserva-info h3{margin-bottom:3px}
+ #v15Reservas .mgk-compact-reserva-info p{margin:2px 0;line-height:1.3;font-variant-numeric:tabular-nums}
+ #v15Reservas .mgk-reservas-progreso{color:#d8e0f1}
+ .mgk-reservas-vacio{font-size:13px;color:var(--mgk-muted);padding:10px 0;margin:0}
+ .mgk-reservas-paginas .mgk-compact-paginacion{margin:8px 0 0}
+ .mgk-reservas-detalle-titulo{display:flex;justify-content:space-between;align-items:center;gap:8px}
+ .mgk-reservas-detalle-titulo h3{min-width:0;flex:1;margin:0}
+ .mgk-reservas-contadores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:6px 0}
+ .mgk-reservas-contadores>p{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;margin:0!important;padding:5px 3px;border:1px solid var(--mgk-line);border-radius:8px;background:var(--mgk-card);text-align:center}
+ .mgk-reservas-contadores strong{font-size:16px;line-height:1.15;color:#f5f6fc;font-variant-numeric:tabular-nums}
+ .mgk-reservas-contadores span{font-size:11px;line-height:1.3;margin-top:3px}
+ @media(max-width:350px){.mgk-reservas-filtros{gap:6px}.mgk-reservas-filtros input,.mgk-reservas-filtros select{padding:7px;font-size:13px}}
+ @media(max-height:700px){#v15Reservas .mgk-compact-reserva-resumen{padding:7px 8px;margin:5px 0}.mgk-reservas-sincronizacion{margin-bottom:4px!important}}
+}

@@ -156,6 +156,28 @@ const identity=t=>({id:t.id,codigo:t.codigo,invitacion:t.invitacion_v15,utilizad
   await assert.rejects(reactivate(target.id),/utiliz|acceso/i);
   assert.equal((await row(target.id)).recepcion_estado,'aceptada','Admission preserves receipt evidence');
   assert.equal((await rawTickets([target.id]))[0].codigo,before.codigo);
+  // Receipt filtering must match the receipt counter even after admission.
+  // Accepted-and-cancelled tickets are excluded from both, while a used QR
+  // remains visible as used and never gains sharing or reactivation actions.
+  const added=(await state()).entradas.filter(t=>!ids.includes(t.id));assert.equal(added.length,2);
+  for(const t of added){const r=await receipt(t.invitacion,'ver');await receipt(t.invitacion,'aceptar',{entrega:r.entrega,solicitud:uuid()});}
+  const cancelled=added[0],acceptedUnused=added[1];
+  await raw('update public.entradas set anulada=true where id=$1',[cancelled.id]);
+  const acceptedIds=[target.id,acceptedUnused.id].sort(),filterApp=await render('#grupo='+main.token);
+  assert.match(filterApp.doc.querySelector('.mgk-recepcion-resumen').textContent,/9 entradas · 3 repartidas · 2 aceptadas/);
+  const receiptFilter=filterApp.doc.querySelector('[data-action="filtrar-entradas"]');receiptFilter.value='recibida';receiptFilter.dispatchEvent(new filterApp.w.Event('change'));
+  assert.deepEqual([...filterApp.doc.querySelectorAll('[data-entrada]')].map(e=>e.dataset.entrada).sort(),acceptedIds,'Public accepted filter includes accepted-used and excludes accepted-cancelled');
+  const usedCard=filterApp.doc.querySelector('[data-entrada="'+target.id+'"]');assert.equal(usedCard.dataset.estado,'utilizada');assert.match(usedCard.textContent,/QR utilizado/);assert.equal(usedCard.querySelector('button,a'),null,'A used QR has no new sharing actions');
+  const ownerFilterView=await render('#grupo='+main.token);ownerFilterView.dom.reconfigure({url:'https://receipt-review.test/?configurar=jefe'});ownerFilterView.w.localActualMGK={id:local};
+  ownerFilterView.w.reviewOwnerRpc=async(name,p)=>{try{return {data:await owner(name,p),error:null};}catch(e){return {data:null,error:{message:e.message}};}};ownerFilterView.w.__reviewOwnerConfigure();
+  const filterHost=ownerFilterView.doc.createElement('article');ownerFilterView.doc.body.append(filterHost);await ownerFilterView.w.abrirEstadoEnviosMGK(await state(),filterHost);
+  assert.deepEqual([...filterHost.querySelectorAll('.mgk-envios-contadores p strong')].map(e=>e.textContent),['3/9','2/9'],'Owner counters exclude cancelled receipt and count overlapping sent/accepted evidence once');
+  const ownerFilter=filterHost.querySelector('#enviosFiltro');ownerFilter.value='recibida';assert.equal(ownerFilter.selectedOptions[0].textContent,'Aceptadas (2)');ownerFilter.dispatchEvent(new ownerFilterView.w.Event('change'));
+  assert.deepEqual([...filterHost.querySelectorAll('[data-envio-id]')].map(e=>e.dataset.envioId).sort(),acceptedIds,'Owner accepted filter matches both counters and public accepted filter');
+  const ownerUsed=filterHost.querySelector('[data-envio-id="'+target.id+'"]');assert.equal(ownerUsed.dataset.estado,'utilizada');await ownerFilterView.click(ownerUsed.querySelector('button'));
+  assert.equal(filterHost.querySelector('#enviosReactivar'),null);assert.equal(filterHost.querySelector('#enviosConfirmar'),null);assert.match(filterHost.textContent,/Ya registró un acceso/);
+  for(const w of [filterApp,ownerFilterView]){w.check();w.dom.window.close();}
+  console.log('OK receipt filters: accepted-used entries remain included, accepted-cancelled entries excluded, counters agree and used QR actions remain blocked');
   await assert.rejects(call('authenticated',door,'mgk_reserva_envios',{p_accion:'ver',p_datos:{grupo:main.id}}),/Solo el jefe/);
   await assert.rejects(call('anon','','mgk_reserva_envios',{p_accion:'ver',p_datos:{grupo:main.id}}),/permission denied/);
   for(const w of [app,guest,again,ownApp])w.check();

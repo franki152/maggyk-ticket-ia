@@ -43,7 +43,7 @@ jobs:
       - name: Prepare public files
         run: |
           mkdir -p _site
-          cp index.html v15.js recepcion.js recepcion.css mobile.js compact.js compact.css locales.js locales.css negocios.js negocios.css reservas-editar.js reservas-editar.css envios.js envios.css manifest.webmanifest sw.js icon-192.png icon-512.png _site/
+          cp index.html v15.js recepcion.js recepcion.css mobile.js compact.js compact.css locales.js locales.css negocios.js negocios.css reservas-editar.js reservas-editar.css envios.js envios.css resumen-reservas.css manifest.webmanifest sw.js icon-192.png icon-512.png _site/
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

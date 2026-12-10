@@ -59,7 +59,7 @@
    catch(e){if(!silenciosa)throw e;}
    finally{consultando=false;}
   }
-  function coincide(t,k){return k==='guardada'?!!t.qr_guardado_en:k==='personal'?esPersonal(t):estadoEntrada(t)===k;}
+  function coincide(t,k){return k==='recibida'?!t.anulada&&aceptada(t):k==='guardada'?!!t.qr_guardado_en:k==='personal'?esPersonal(t):estadoEntrada(t)===k;}
   function lista(){
    vista='lista';const head=base('Estado de entradas');head.append(boton('Actualizar',()=>cargar(),'enviosActualizar'));
    const todas=filas(),personales=todas.filter(esPersonal).length,validas=todas.filter(t=>!t.anulada);

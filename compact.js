@@ -97,7 +97,15 @@
  const estadoGeneracion=el('estadoGeneracion');
  fg.append(...pasos,controles,estadoGeneracion);
  let pasoActual=0,wizardAbierto=false;
- function actualizarReparto(){const a=Number(campo('mixto').value),b=Number(campo('bebidasVisibles').value);responsableSelect.options[1].disabled=a===0;responsableSelect.options[2].disabled=b===0;if(responsableSelect.selectedOptions[0]?.disabled)responsableSelect.value='auto';texto(reparto,(campo('personas').value||'0')+' personas en total, responsable incluido.');}
+ function actualizarReparto(){
+  const a=Number(campo('mixto').value),b=Number(campo('bebidasVisibles').value);
+  for(const [nombre,activa]of [['num_copas',a>0],['pc',a>0],['num_bebidas',b>0],['pr',b>0]]){
+   campo(nombre).disabled=!activa;hidden(etiqueta(nombre),!activa);
+  }
+  responsableSelect.options[1].disabled=a===0;responsableSelect.options[2].disabled=b===0;
+  if(responsableSelect.selectedOptions[0]?.disabled)responsableSelect.value='auto';
+  texto(reparto,(campo('personas').value||'0')+' personas en total, responsable incluido.');
+ }
  function mostrarPaso(n){
   pasoActual=Math.max(0,Math.min(2,n));fg.dataset.paso=String(pasoActual+1);
   pasos.forEach((p,i)=>hidden(p,i!==pasoActual));

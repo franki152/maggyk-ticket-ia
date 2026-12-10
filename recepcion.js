@@ -77,7 +77,8 @@
   let tarjetas=[];
   function coincide(t){
    const filtro=ui.filtro;if(filtro==='disponible'&&!['disponible','preparada'].includes(estado(t)))return false;
-   if(filtro&&filtro!=='disponible'&&estado(t)!==filtro)return false;
+   if(filtro==='recibida'){if(t.anulada||!aceptada(t))return false;}
+   else if(filtro&&filtro!=='disponible'&&estado(t)!==filtro)return false;
    const q=ui.busqueda.trim().toLocaleLowerCase('es');if(!q)return true;
    if(/^\d+$/.test(q))return numero(t)===Number(q);
    return [nombreEntradaMGK(t,datos),t.responsable?'responsable':'',ficha(t)].some(x=>String(x).toLocaleLowerCase('es').includes(q));
