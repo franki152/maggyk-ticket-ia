@@ -13,7 +13,8 @@ function telefonoWhatsApp(valor){
 const eurosV15 = n => Number(n).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
 const uuidV15 = v => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const linkV15 = (tipo,token) => location.origin+location.pathname+'#'+tipo+'='+token;
-const tipoV15 = t => Number(t.consumiciones)===3?'3 copas':Number(t.consumiciones)===2?'2 consumiciones · cerveza, tinto de verano o refresco':t.consumiciones+' consumiciones';
+const esCopaV16=t=>t.tipo_consumo?t.tipo_consumo==='copas':Number(t.consumiciones)===3;
+const tipoV15=t=>Number(t.consumiciones)+' '+(esCopaV16(t)?(Number(t.consumiciones)===1?'copa':'copas'):(Number(t.consumiciones)===1?'consumición':'consumiciones')+' · cerveza, tinto de verano o refresco');
 const adminV15 = (accion,datos) => rpc('mgk_v15_admin',{p_accion:accion,p_datos:datos});
 const repartoV15 = (token,accion,datos={}) => rpc('mgk_v15_reparto',{p_token:token,p_accion:accion,p_datos:datos});
 function nodoV15(tag,txt,clase){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(clase)n.className=clase;return n;}
@@ -22,9 +23,9 @@ function whatsappV15(texto,tel=''){const a=nodoV15('a','Abrir WhatsApp','whatsap
 function claveV15(k){try{let x=localStorage.getItem(k);if(!x){x=crypto.randomUUID();localStorage.setItem(k,x);}return x;}catch{return crypto.randomUUID();}}
 function borrarClaveV15(k){try{localStorage.removeItem(k);}catch{}}
 // Los QR de acceso se comparten digitalmente. Solo se imprimen vales de bebida.
-function imprimirConsumosV15(g,modo){
+function imprimirConsumosV15(g,modo,desde=1,cantidad=null){
  if(rolActual!=='admin')throw Error('Solo administración');
- const items=g.entradas.filter(t=>!t.anulada && [2,3].includes(Number(t.consumiciones))).map((t,i)=>({t,tipo:tipoV15(t),evento:g.evento,reserva:g.nombre,persona:i+1,total:g.entradas.filter(x=>!x.anulada).length}));
+ const todas=g.entradas.map((t,i)=>({t,tipo:tipoV15(t),evento:g.evento,reserva:g.nombre,persona:i+1,total:g.entradas.length})).filter(x=>!x.t.anulada&&[1,2,3].includes(Number(x.t.consumiciones)));const n=cantidad==null?todas.length:Number(cantidad);if(!Number.isInteger(desde)||!Number.isInteger(n)||desde<1||n<1||desde+n-1>todas.length)throw Error('Selecciona una cantidad y un comienzo válidos.');const items=todas.slice(desde-1,desde-1+n);
  if(!items.length)throw Error('No hay consumiciones para imprimir.');
  const anterior=lote;lote=items;
  try{el('imprimirGrupo').onclick(modo);}finally{lote=anterior;}
@@ -70,10 +71,14 @@ function tarjetaAdminV15(g){
   a.append(recuperar);
  }
  const validas=g.entradas.filter(t=>!t.anulada);
- const copas=validas.filter(t=>Number(t.consumiciones)===3).length*3,bebidas=validas.filter(t=>Number(t.consumiciones)===2).length*2;
+ const copas=validas.filter(esCopaV16).reduce((n,t)=>n+Number(t.consumiciones),0),bebidas=validas.filter(t=>!esCopaV16(t)).reduce((n,t)=>n+Number(t.consumiciones),0);
  a.append(nodoV15('p',Number(g.pendiente)>0?'Puedes imprimir y preparar los vales, pero NO entregarlos hasta cobrar todo.':'Pago completo: puedes entregar los vales.'),nodoV15('p',copas+' vales de copa · '+bebidas+' vales de cerveza, tinto de verano o refresco · Total '+(copas+bebidas)+' vales'));
- a.append(botonV15('Imprimir consumiciones (sin QR)',async()=>imprimirConsumosV15(g,'imprimir')),
- botonV15('Guardar consumiciones en PDF',async()=>imprimirConsumosV15(g,'pdf')));
+ const imprimibles=validas.filter(t=>[1,2,3].includes(Number(t.consumiciones))).length;
+ const desde=document.createElement('input'),cantidad=document.createElement('input');desde.type=cantidad.type='number';desde.min=cantidad.min='1';desde.max=cantidad.max=String(imprimibles);desde.step=cantidad.step='1';desde.value='1';cantidad.value=String(imprimibles);
+ const ld=nodoV15('label','Desde el ticket número');ld.append(desde);const lc=nodoV15('label','Cuántos tickets de persona imprimir');lc.append(cantidad);
+ desde.oninput=()=>{const max=Math.max(0,imprimibles-Number(desde.value)+1);cantidad.max=String(max);if(Number(cantidad.value)>max)cantidad.value=String(max);};
+ a.append(ld,lc,botonV15('Imprimir consumiciones (sin QR)',async()=>imprimirConsumosV15(g,'imprimir',Number(desde.value),Number(cantidad.value))),
+ botonV15('Guardar consumiciones en PDF',async()=>imprimirConsumosV15(g,'pdf',Number(desde.value),Number(cantidad.value))));
  const eliminar=botonV15('Eliminar reserva',async()=>{
   if(rolActual!=='admin')throw Error('Solo administración');
   if(!confirm('¿Eliminar la reserva '+g.nombre+'? Sus entradas quedarán anuladas y no podrán utilizarse. Los pagos y accesos se conservan; no se realiza ningún reembolso automático.'))return;
@@ -91,11 +96,11 @@ fg.addEventListener('submit',async e=>{
  try{
   if(rolActual!=='admin')throw Error('Entra como jefe para crear reservas.');
   resumenGrupo();const f=new FormData(fg),personas=Number(f.get('personas')),copas=Number(f.get('mixto'));
-  const datos={fecha:String(f.get('fecha')),inicio:String(f.get('inicio')),fin:String(f.get('fin')),nombre:String(f.get('nombre')).trim(),copas,bebidas:personas-copas,precio_copas:Number(f.get('pc')),precio_bebidas:Number(f.get('pr')),anticipo:Number(f.get('anticipo')),ropero:false};
+  const datos={fecha:String(f.get('fecha')),inicio:String(f.get('inicio')),fin:String(f.get('fin')),nombre:String(f.get('nombre')).trim(),copas,bebidas:personas-copas,num_copas:Number(f.get('num_copas')),num_bebidas:Number(f.get('num_bebidas')),precio_copas:Number(f.get('pc')),precio_bebidas:Number(f.get('pr')),anticipo:Number(f.get('anticipo')),ropero:false};
   if(!datos.nombre||datos.nombre.length>120)throw Error('Escribe el nombre de la reserva.');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(datos.fecha))throw Error('Selecciona la fecha de la reserva.');
   if(!Number.isInteger(personas)||personas<1||personas>100)throw Error('Introduce entre 1 y 100 personas.');
-  if(!Number.isInteger(copas)||copas<0||copas>personas)throw Error('Revisa el reparto de entradas.');
+  if(!Number.isInteger(copas)||copas<0||copas>personas)throw Error('Revisa el reparto de entradas.');if(![1,2,3].includes(datos.num_copas)||![1,2,3].includes(datos.num_bebidas))throw Error('Selecciona de 1 a 3 consumiciones por persona.');
   if(!/^\d{2}:\d{2}$/.test(datos.inicio)||!/^\d{2}:\d{2}$/.test(datos.fin))throw Error('Introduce el horario en Precio, pago y horario.');
   if(['pc','pr','anticipo'].some(n=>String(f.get(n)).trim()==='')||![datos.precio_copas,datos.precio_bebidas,datos.anticipo].every(x=>Number.isFinite(x)&&x>=0&&Math.abs(x*100-Math.round(x*100))<1e-6))throw Error('Revisa los importes en Precio, pago y horario.');
   const total=datos.copas*datos.precio_copas+datos.bebidas*datos.precio_bebidas;
