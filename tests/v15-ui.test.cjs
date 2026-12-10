@@ -182,6 +182,9 @@ function setup(hash='',role='admin',perfil,fixture={}){
 
  const d3=setup('#entrada='+T);await delay();
  assert.match(d3.window.document.querySelector('main.panel').textContent,/ACCESO PERMITIDO/);
+ assert.doesNotMatch(d3.window.document.querySelector('main.panel').textContent,/pago|pagado|pendiente|pagada/i);
+ assert.ok(d3.window.document.querySelector('a.mgk-guardar-entrada[download]'));
+ assert.doesNotMatch(inline.match(/function dibujarEntrada[^\n]+/)[0],/PAGO COMPLETO|VALES PENDIENTES|t\.pagada/);
  assert.ok(d3.window.document.querySelector('main.panel img'));
  d3.window.close();
  const adminStaff=setup('?configurar=personal','admin');await delay();assert.equal(adminStaff.window.document.querySelector('#menu').hidden,true);adminStaff.window.close();
