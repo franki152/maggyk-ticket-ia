@@ -20,6 +20,16 @@ const repartoV15 = (token,accion,datos={}) => rpc('mgk_v15_reparto',{p_token:tok
 function nodoV15(tag,txt,clase){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(clase)n.className=clase;return n;}
 function botonV15(txt,fn,clase='secondary'){const b=nodoV15('button',txt,clase);b.type='button';b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await fn();}catch(e){aviso(e.message||'Error de conexión');}finally{b.disabled=false;}};return b;}
 function whatsappV15(texto,tel=''){const a=nodoV15('a','Abrir WhatsApp','whatsapp');a.href='https://wa.me/'+tel+'?text='+encodeURIComponent(texto);a.target='_blank';a.rel='noopener noreferrer';return a;}
+// Instagram no admite seleccionar un destinatario de DM desde esta web.
+async function copiarInstagramV16(texto){
+ if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(texto);return;}catch{}}
+ const campo=document.createElement('textarea');campo.value=texto;campo.readOnly=true;campo.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none';document.body.append(campo);
+ try{campo.focus();campo.select();campo.setSelectionRange(0,campo.value.length);if(!document.execCommand?.('copy'))throw Error('No se pudo copiar. Utiliza Compartir o vuelve a intentarlo.');}finally{campo.remove();}
+}
+function enlaceInstagramV16(estado){
+ estado.replaceChildren(nodoV15('p','Enlace copiado. Abre Instagram, elige el chat y pega el mensaje.'));
+ const a=nodoV15('a','Abrir mensajes de Instagram','instagram-mgk');a.href='https://www.instagram.com/direct/inbox/';a.target='_blank';a.rel='noopener noreferrer';estado.append(a);
+}
 function claveV15(k){try{let x=localStorage.getItem(k);if(!x){x=crypto.randomUUID();localStorage.setItem(k,x);}return x;}catch{return crypto.randomUUID();}}
 function borrarClaveV15(k){try{localStorage.removeItem(k);}catch{}}
 // Los QR de acceso se comparten digitalmente. Solo se imprimen vales de bebida.
@@ -62,6 +72,8 @@ function tarjetaAdminV15(g){
  const u=linkV15('grupo',g.token);
  a.append(nodoV15('p','Envía este enlace únicamente al responsable de la reserva. Contiene todas las entradas individuales.'));
  const aWA=whatsappV15('MAGGYK · '+g.nombre+'\nReparte las entradas individualmente desde tu enlace privado:\n'+u);aWA.textContent='Enviar las '+g.entradas.length+' entradas por WhatsApp';a.append(aWA);
+ const igEstado=nodoV15('div');igEstado.setAttribute('role','status');
+ a.append(botonV15('Enviar las '+g.entradas.length+' entradas por Instagram',async()=>{try{await copiarInstagramV16('MAGGYK · '+g.nombre+'\nTus '+g.entradas.length+' entradas. Reparte una entrada distinta a cada amigo:\n'+u);enlaceInstagramV16(igEstado);}catch(e){igEstado.textContent=e.message;}},'instagram-mgk'),igEstado);
  const ver=nodoV15('a','Ver las '+g.entradas.length+' entradas QR');ver.href=u;ver.target='_blank';ver.rel='noopener noreferrer';a.append(ver);
  const recuperables=g.entradas.filter(t=>t.envio==='confirmado'&&!t.anulada&&!t.utilizada&&uuidV15(t.invitacion));
  if(recuperables.length){
@@ -189,7 +201,8 @@ function compartirEntradaV15(url,nombre,estado){
    else{estado.textContent='Copia este enlace: '+url;}
   }catch(e){if(e.name!=='AbortError')estado.textContent='Utiliza Enviar por WhatsApp o copia el enlace.';}
  });
- return [wa,compartir];
+ const instagram=botonV15('Enviar por Instagram',async()=>{try{await copiarInstagramV16(texto+'\n'+url);enlaceInstagramV16(estado);}catch(e){estado.textContent=e.message;}},'instagram-mgk');
+ return [wa,instagram,compartir];
 }
 async function abrirPublicoV15(tipo,token){
  const panel=publicPanelV15(tipo==='grupo'?'Tus entradas MAGGYK':'Tu entrada MAGGYK');
@@ -231,9 +244,14 @@ async function abrirPublicoV15(tipo,token){
       let terminado=false,enCurso=false;
       const terminar=()=>{terminado=true;bloqueada();};
       const wa=botonV15('Enviar por WhatsApp',async()=>{if(terminado||enCurso)return;const u='https://wa.me/?text='+encodeURIComponent(texto+'\n'+url);terminar();location.href=u;},'whatsapp');
-      const compartir=botonV15('Compartir',async()=>{if(terminado||enCurso)return;enCurso=true;wa.disabled=usar.disabled=true;try{if(navigator.share){await navigator.share({title:'MAGGYK · Entrada digital',text:texto,url});terminar();}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);terminar();estado.textContent='Enlace copiado. Pégalo en el chat de tu amigo. Entrada bloqueada.';}else{estado.textContent='Utiliza Enviar por WhatsApp.';}}catch(e){if(e.name!=='AbortError')estado.textContent='No se pudo compartir. Puedes utilizar WhatsApp.';}finally{enCurso=false;if(!terminado)wa.disabled=usar.disabled=false;}});
+      const compartir=botonV15('Compartir',async()=>{if(terminado||enCurso)return;enCurso=true;wa.disabled=usar.disabled=ig.disabled=true;try{if(navigator.share){await navigator.share({title:'MAGGYK · Entrada digital',text:texto,url});terminar();}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);terminar();estado.textContent='Enlace copiado. Pégalo en el chat de tu amigo. Entrada bloqueada.';}else{estado.textContent='Utiliza Enviar por WhatsApp.';}}catch(e){if(e.name!=='AbortError')estado.textContent='No se pudo compartir. Puedes utilizar WhatsApp.';}finally{enCurso=false;if(!terminado)wa.disabled=usar.disabled=ig.disabled=false;}});
       const usar=botonV15('Usar mi entrada · Ver QR',async()=>{if(terminado||enCurso)return;terminar();location.href=url;});
-      acciones.append(wa,compartir,usar);
+      const ig=botonV15('Enviar por Instagram',async()=>{if(terminado||enCurso)return;enCurso=true;wa.disabled=compartir.disabled=usar.disabled=true;
+       try{await copiarInstagramV16(texto+'\n'+url);terminar();enlaceInstagramV16(estado);}
+       catch(e){estado.textContent=e.message||'No se pudo copiar el enlace.';}
+       finally{enCurso=false;if(!terminado)wa.disabled=compartir.disabled=usar.disabled=false;}
+      },'instagram-mgk');
+      acciones.append(wa,ig,compartir,usar);
      }catch(e){estado.textContent=e.message||'No se pudo preparar la entrada. Actualiza el estado.';}
     });acciones.append(preparar);
    }
