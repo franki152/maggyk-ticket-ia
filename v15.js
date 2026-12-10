@@ -149,7 +149,7 @@ async function cargarAforoV15(){
  try{
   const datos=await rpc('mgk_puerta_reservas');if(seq!==seqPuertaMGK)return;
   if(!Array.isArray(datos))throw Error('Resumen no disponible');
-  v.textContent='Escanea cualquier entrada. La reserva se detecta automáticamente.';
+  v.textContent='Escanea una entrada: el evento se detecta automáticamente y se cuenta el acceso. El saldo pendiente no bloquea la entrada.';
   lista.replaceChildren(nodoV15('h3','Reservas de puerta'));
   let ocultas=0;
   for(const r of datos){
@@ -173,7 +173,7 @@ validar=async function(c){
   const r=await rpc('mgk_validar_auto',{p_codigo:c,p_accion:'entrada'});
   if(!r||!r.estado)throw Error('No se pudo confirmar el acceso.');
   box.dataset.state=r.estado==='VALIDA'?'VALIDA':r.estado==='PENDIENTE_PAGO'?'PENDIENTE_PAGO':'error';
-  const mensajes={VALIDA:'ACCESO AUTORIZADO',PENDIENTE_PAGO:'NO DEJAR PASAR · PAGO PENDIENTE',DUPLICADA:'NO DEJAR PASAR · QR YA UTILIZADO',FUERA_HORARIO:'NO DEJAR PASAR · EVENTO NO DISPONIBLE',NO_EXISTE:'QR NO VÁLIDO',ANULADA:'ENTRADA ANULADA'};
+  const mensajes={VALIDA:'ACCESO AUTORIZADO · DEJAR PASAR',PENDIENTE_PAGO:'NO DEJAR PASAR · PAGO PENDIENTE',DUPLICADA:'NO DEJAR PASAR · QR YA UTILIZADO',EVENTO_INACTIVO:'NO DEJAR PASAR · EVENTO DESACTIVADO',FUERA_HORARIO:'NO DEJAR PASAR · FUERA DE HORARIO',NO_EXISTE:'QR NO VÁLIDO',ANULADA:'ENTRADA ANULADA'};
   if(r.evento){box.append(nodoV15('h2',r.reserva||r.evento));if(r.evento!==r.reserva)box.append(nodoV15('p',r.evento));}
   box.append(nodoV15('h2',mensajes[r.estado]||'Operación rechazada'));
   if(r.total_reserva!=null){

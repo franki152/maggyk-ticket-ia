@@ -6,6 +6,7 @@ const E='00000000-0000-4000-8000-000000000010',G='00000000-0000-4000-8000-000000
 const delay=()=>new Promise(r=>setTimeout(r,30));
 let entrada={id:I,cliente:'Prueba · 001',precio:25,pagada:false,consumiciones:2,ropero:false,invitacion:T,envio:'pendiente',utilizada:false,anulada:false};
 let prenda=null,vaciados=0,ultimaReserva=null,canceladaTest=false,puertaCompleta=false;
+let estadoPuerta='VALIDA',accesosPuerta=0,errorPuerta=false;
 const rosaPruebas=Array.from({length:30},(_,i)=>({codigo:'10000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),demo_token:'20000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),cliente:'ROSA PRUEBA '+String(i+1).padStart(2,'0'),precio:25,pagada:false,consumiciones:2,ropero:false,tipo:'2 refrescos / cervezas',evento:{nombre:'ROSA — PRUEBA V12',fecha:'2026-12-12T19:00:00Z'}}));
 let grupo={id:G,token:G,nombre:'Prueba',total:50,abonado:25,pendiente:25,evento:{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'},entradas:[entrada]};
 function setup(hash='',role='admin',perfil){
@@ -33,7 +34,12 @@ function setup(hash='',role='admin',perfil){
     if(entrada.envio==='confirmado')return {data:null,error:{message:'Esta entrada ya está repartida y bloqueada'}};
     entrada.envio='confirmado';data={invitacion:T,cliente:entrada.cliente,bloqueada:true};
    }else data={...grupo,entradas:grupo.entradas.map(({invitacion,...t})=>({...t}))};
-  }else data=n==='mgk_rol'?role:n==='mgk_eventos_puerta'?[{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'}]:n==='mgk_v15_aforo'?{aforo:50,emitidas:2,accesos:0}:n==='mgk_puerta_reservas'?[{id:G,evento_id:E,reserva:'Prueba',evento:'Evento aislado',total:30,accesos:puertaCompleta?30:0,pendiente:grupo.pendiente}]:n==='mgk_validar_auto'?{estado:'VALIDA',cliente:'Prueba',evento:'Evento aislado',reserva:'Prueba',pendiente:grupo.pendiente,total_reserva:30,accesos_reserva:puertaCompleta?30:0,faltan_reserva:puertaCompleta?0:30}:n==='mgk_v15_ticket'?{...entrada,codigo:I,evento:grupo.evento}:null;
+  }else if(n==='mgk_validar_auto'){
+   if(errorPuerta)return {data:null,error:{message:'Conexión de prueba interrumpida'}};
+   if(estadoPuerta==='VALIDA')accesosPuerta++;
+   const accesos=puertaCompleta?30:accesosPuerta;
+   data={estado:estadoPuerta,cliente:'Prueba',evento:'Evento aislado',reserva:'Prueba',pendiente:grupo.pendiente,total_reserva:30,accesos_reserva:accesos,faltan_reserva:30-accesos};
+  }else data=n==='mgk_rol'?role:n==='mgk_eventos_puerta'?[{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'}]:n==='mgk_v15_aforo'?{aforo:50,emitidas:2,accesos:0}:n==='mgk_puerta_reservas'?[{id:G,evento_id:E,reserva:'Prueba',evento:'Evento aislado',total:30,accesos:puertaCompleta?30:accesosPuerta,pendiente:grupo.pendiente}]:n==='mgk_v15_ticket'?{...entrada,codigo:I,evento:grupo.evento}:null;
   return {data,error:null};
  }} )};
  w.eval(inline+'\n'+js+'\n'+mobile);
@@ -77,9 +83,26 @@ function setup(hash='',role='admin',perfil){
  doc.querySelector('#modoPuerta').click();
  doc.querySelector('#codigo').value=I;
  doc.querySelector('#validar').dispatchEvent(new w.Event('submit',{cancelable:true}));await delay();
- assert.match(doc.querySelector('#v15Puerta').textContent,/ACCESO AUTORIZADO/);assert.match(doc.querySelector('#v15Puerta').textContent,/NO ENTREGAR VALES/);
- assert.match(doc.querySelector('#v15Puerta').textContent,/Prueba/);
- assert.match(doc.querySelector('#v15Puerta').textContent,/0 \/ 30/);
+ const puertaVista=doc.querySelector('#v15Puerta');
+ assert.equal(puertaVista.dataset.state,'VALIDA');
+ assert.match(puertaVista.textContent,/ACCESO AUTORIZADO · DEJAR PASAR/);assert.match(puertaVista.textContent,/NO ENTREGAR VALES/);
+ assert.match(puertaVista.querySelector('.mgk-pago-pendiente').textContent,/Pendiente/);
+ assert.doesNotMatch(puertaVista.textContent,/NO DEJAR PASAR/);
+ assert.match(puertaVista.textContent,/Prueba/);assert.match(puertaVista.textContent,/Evento aislado/);
+ assert.match(puertaVista.textContent,/1 \/ 30/);assert.match(puertaVista.textContent,/Faltan 29 personas/);
+ assert.match(doc.querySelector('#puertaReservasMGK').textContent,/1 \/ 30 personas/);
+ for(const [estado,mensaje] of [['DUPLICADA',/QR YA UTILIZADO/],['EVENTO_INACTIVO',/EVENTO DESACTIVADO/]]){
+  estadoPuerta=estado;await w.validar(I);
+  assert.equal(puertaVista.dataset.state,'error');assert.match(puertaVista.textContent,mensaje);
+  assert.doesNotMatch(puertaVista.textContent,/ACCESO AUTORIZADO/);
+  assert.match(puertaVista.textContent,/1 \/ 30/);assert.equal(accesosPuerta,1);
+ }
+ errorPuerta=true;await w.validar(I);
+ assert.equal(puertaVista.dataset.state,'error');assert.match(puertaVista.textContent,/NO SE HA VALIDADO/);
+ assert.doesNotMatch(puertaVista.textContent,/ACCESO AUTORIZADO/);
+ assert.equal(puertaVista.querySelector('.mgk-contador-puerta'),null);assert.equal(accesosPuerta,1);
+ errorPuerta=false;estadoPuerta='VALIDA';
+ console.log('OK: puerta autoriza con saldo pendiente, muestra conteo y rechaza duplicados, eventos inactivos y errores');
  puertaCompleta=true;await w.cargarAforoV15();
  assert.match(doc.querySelector('#puertaReservasMGK').textContent,/COMPLETA/);
  await [...doc.querySelectorAll('#puertaReservasMGK button')].find(b=>b.textContent==='Retirar de puerta').onclick();
