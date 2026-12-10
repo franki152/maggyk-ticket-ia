@@ -85,7 +85,8 @@
  ofertaCopas.append(node('h3','Copas'),fila(etiqueta('mixto'),etiqueta('num_copas')));
  ofertaBebidas.append(node('h3','Cerveza, tinto o refresco'),fila(etiqueta('bebidasVisibles'),etiqueta('num_bebidas')));
  const reparto=node('p',undefined,'mgk-ayuda');reparto.id='repartoTotalCompacto';
- mezcla.replaceChildren(node('legend','Reparto de personas'),ofertaCopas,ofertaBebidas,reparto);pasos[1].append(mezcla);
+ const responsableLabel=node('label','Oferta del responsable (incluida)');const responsableSelect=document.createElement('select');responsableSelect.name='responsable_tipo';responsableSelect.append(new Option('Automática','auto'),new Option('Copas','copas'),new Option('Cerveza, tinto o refresco','bebidas'));responsableLabel.append(responsableSelect);
+ mezcla.replaceChildren(node('legend','Reparto de personas'),ofertaCopas,ofertaBebidas,responsableLabel,reparto);pasos[1].append(mezcla);
  rotular('pc','Oferta de copas (€ / persona)');rotular('pr','Otras bebidas (€ / persona)');rotular('anticipo','Importe ya recibido (€)');
  pasos[2].append(fila(etiqueta('pc'),etiqueta('pr')),etiqueta('anticipo'),el('totalGrupo'));
  const precioDetalles=fg.querySelector('details');precioDetalles?.remove();
@@ -96,7 +97,7 @@
  const estadoGeneracion=el('estadoGeneracion');
  fg.append(...pasos,controles,estadoGeneracion);
  let pasoActual=0,wizardAbierto=false;
- function actualizarReparto(){texto(reparto,(campo('personas').value||'0')+' personas en total. Al cambiar una cantidad se ajusta la otra.');}
+ function actualizarReparto(){const a=Number(campo('mixto').value),b=Number(campo('bebidasVisibles').value);responsableSelect.options[1].disabled=a===0;responsableSelect.options[2].disabled=b===0;if(responsableSelect.selectedOptions[0]?.disabled)responsableSelect.value='auto';texto(reparto,(campo('personas').value||'0')+' personas en total, responsable incluido.');}
  function mostrarPaso(n){
   pasoActual=Math.max(0,Math.min(2,n));fg.dataset.paso=String(pasoActual+1);
   pasos.forEach((p,i)=>hidden(p,i!==pasoActual));
