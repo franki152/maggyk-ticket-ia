@@ -330,7 +330,7 @@ async function abrirPublicoV15(tipo,token){
     if(datos.utilizada){contenido.append(nodoV15('p','Esta entrada ya se ha utilizado y no permite otro acceso.'));return;}
     dibujarEntrada(datos,datos.evento,tipoV15(datos));
     const img=document.createElement('img');img.src=el('qr').toDataURL();img.style.width='100%';img.alt='Entrada digital de '+nombreNegocioMGK(datos.evento)+' con código QR';contenido.append(img);
-    const descargar=nodoV15('a','↓ Guardar entrada QR','mgk-guardar-entrada');descargar.href=img.src;descargar.download=archivoNegocioMGK(datos.evento)+'-'+datos.codigo+'.png';contenido.append(descargar,nodoV15('p','Presenta este QR en puerta. Solo permite un acceso válido.'));
+    const descargar=nodoV15('a','↓ Guardar entrada QR','mgk-guardar-entrada');descargar.href=img.src;descargar.download=archivoNegocioMGK(datos.evento)+'-'+datos.codigo+'.png';descargar.addEventListener('click',()=>{rpc('mgk_ticket_guardado',{p_token:token}).catch(()=>{});});contenido.append(descargar,nodoV15('p','Presenta este QR en puerta. Solo permite un acceso válido.'));
     return;
    }
    panel.classList.add('mgk-compact-publico-grupo');
