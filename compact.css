@@ -140,3 +140,10 @@
  @media(max-height:700px){body>header{padding-top:8px;padding-bottom:8px}.mgk-compact-puerta-reserva{margin:4px 0!important}#v15Puerta:not(:empty){padding:8px;margin-bottom:7px}.mgk-compact-reserva-resumen{padding:8px;margin:6px 0}.mgk-perchas-grid .mgk-percha{min-height:42px}}
  @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 }
+
+@media screen {
+ .mgk-guardar-entrada{display:flex;align-items:center;justify-content:center;min-height:52px;padding:12px 10px;margin:9px 0;border-radius:10px;border:1px solid #61bf9a;background:#167452;color:#fff!important;font-size:17px;font-weight:800;text-decoration:none;text-align:center;line-height:1.2}
+ .mgk-guardar-entrada:hover{background:#1b8560}
+ .mgk-entrada-individual img{max-height:min(53dvh,460px)!important}
+ .mgk-entrada-individual h3{margin:4px 0}
+}
