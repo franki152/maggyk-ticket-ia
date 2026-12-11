@@ -144,7 +144,7 @@ body{background:radial-gradient(ellipse at top,#231533 0,#0a0910 55%);color:#f8f
 <link rel="stylesheet" href="locales.css?v=200">
 <link rel="stylesheet" href="negocios.css?v=200">
 <link rel="stylesheet" href="reservas-editar.css?v=210">
-<link rel="stylesheet" href="envios.css?v=240">
+<link rel="stylesheet" href="envios.css?v=244">
 <link rel="stylesheet" href="recepcion.css?v=240">
 <link rel="stylesheet" href="resumen-reservas.css?v=242">
 <style>
@@ -496,7 +496,7 @@ function valesV16(items){
  const tiras=[];
  for(const [idx,x] of items.entries()){const n=Number(x.t.consumiciones);if(![1,2,3].includes(n))continue;
   const fecha=x.evento?.fecha?new Date(x.evento.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid'}):'';
-  tiras.push({local:String(x.evento?.local_nombre||window.localActualMGK?.nombre||'MAGGYK'),evento:String(x.reserva||x.evento?.nombre||x.t.cliente||'Reserva'),fecha,copa:esCopaV16(x.t),n,persona:numeroEntradaMGK(x.t)||x.persona||idx+1,total:x.total||items.length,ref:String(x.t.id||'').slice(0,8).toUpperCase()});
+  tiras.push({local:String(x.evento?.local_nombre||window.localActualMGK?.nombre||'MAGGYK'),evento:String(x.reserva||x.evento?.nombre||x.t.cliente||'Reserva'),fecha,copa:esCopaV16(x.t),n,persona:numeroEntradaMGK(x.t)||x.persona||idx+1,total:x.total||items.length,ocultarTotal:!!x.ocultarTotal,ref:String(x.t.id||'').slice(0,8).toUpperCase()});
  }
  return tiras;
 }
@@ -520,7 +520,7 @@ function pdfValesV16(tiras){
    txt(x+11,y+83,marcaSize,recortar(v.local,marcaSize,155));txt(x+11,y+70,8,'TICKETS DE CONSUMICIÓN',false);
    const nombre='EVENTO: '+v.evento.toUpperCase(),cabe=ancho(nombre,11)<=155,lineas=cabe?[nombre]:dosLineas(nombre,9.5,155),doble=lineas.length>1;
    lineas.forEach((s,i)=>txt(x+11,y+(doble?58-i*12:53),cabe?11:9.5,s));
-   txt(x+11,y+(doble?33:37),10,'ENTRADA '+String(v.persona).padStart(3,'0')+'/'+String(v.total).padStart(3,'0'));
+   txt(x+11,y+(doble?33:37),10,'ENTRADA '+String(v.persona).padStart(3,'0')+(v.ocultarTotal?'':'/'+String(v.total).padStart(3,'0')));
    txt(x+11,y+(doble?19:22),doble?11:12,v.n+' '+(v.copa?(v.n===1?'COPA':'COPAS'):(v.n===1?'CONSUMICIÓN':'CONSUMICIONES')));
    txt(x+11,y+(doble?6:8),8,v.fecha+'  '+v.ref,false);
    for(let i=0;i<v.n;i++){
@@ -544,7 +544,7 @@ el("imprimirGrupo").onclick=(modo="pdf")=>{
  for(const v of tiras){const a=document.createElement('article');a.className=v.copa?'copas':'bebidas';p.append(a);
   const c=document.createElement('div');c.className='cab';a.append(c);
   const agregar=(parent,clase,txt)=>{const d=document.createElement('div');d.className=clase;d.textContent=txt;parent.append(d);};
-  agregar(c,'marca',v.local);agregar(c,'nombre','EVENTO: '+v.evento);agregar(c,'nota','Entrada '+String(v.persona).padStart(3,'0')+'/'+String(v.total).padStart(3,'0'));agregar(c,'tipo',v.n+' '+(v.copa?'COPAS':'CONSUMICIONES'));
+  agregar(c,'marca',v.local);agregar(c,'nombre','EVENTO: '+v.evento);agregar(c,'nota','Entrada '+String(v.persona).padStart(3,'0')+(v.ocultarTotal?'':'/'+String(v.total).padStart(3,'0')));agregar(c,'tipo',v.n+' '+(v.copa?'COPAS':'CONSUMICIONES'));
   for(let i=1;i<=v.n;i++){const c=document.createElement('div');c.className='cupon';a.append(c);agregar(c,'numero',i+'/'+v.n);agregar(c,'tipo',v.copa?'1 COPA':'1 CONSUMICIÓN');if(!v.copa)agregar(c,'nota','CERVEZA · TINTO DE VERANO · REFRESCO');agregar(c,'nota','Entregar en barra');}
  }
  const url=URL.createObjectURL(new Blob([pdfValesV16(tiras)],{type:'application/pdf'}));const link=document.createElement('a');link.href=url;link.download=archivoNegocioMGK({local_nombre:tiras[0].local})+'-Tickets-'+tiras[0].evento.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]+/g,'-')+'.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);if(modo==='imprimir')aviso('PDF blanco preparado. Ábrelo en Descargas y pulsa Imprimir.');
@@ -577,11 +577,11 @@ let demoPagado=false;const pagoPanel=document.createElement("section");pagoPanel
 <script src="locales.js?v=200"></script>
 <script src="negocios.js?v=200"></script>
 <script src="recepcion.js?v=242"></script>
-<script src="v15.js?v=243"></script>
+<script src="v15.js?v=244"></script>
 <script src="mobile.js?v=243"></script>
 <script src="compact.js?v=242"></script>
 <script src="reservas-editar.js?v=243"></script>
-<script src="envios.js?v=243"></script>
+<script src="envios.js?v=244"></script>
 <div id="impresion" hidden></div></body>
 </html>
 

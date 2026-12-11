@@ -40,7 +40,7 @@ function claveAlmacenV19(k){return (window.localActualMGK?.id?'local_'+window.lo
 function claveV15(k){k=claveAlmacenV19(k);try{let x=localStorage.getItem(k);if(!x){x=crypto.randomUUID();localStorage.setItem(k,x);}return x;}catch{return crypto.randomUUID();}}
 function borrarClaveV15(k){try{localStorage.removeItem(claveAlmacenV19(k));}catch{}}
 // Los QR de acceso se comparten digitalmente. Solo se imprimen vales de bebida.
-function consumosParaImprimirMGK(g){return ordenarEntradasMGK(g.entradas).map((t,i)=>({t,tipo:tipoV15(t),evento:g.evento,reserva:g.nombre,persona:numeroEntradaMGK(t)||i+1,total:g.entradas.length})).filter(x=>!x.t.anulada&&[1,2,3].includes(Number(x.t.consumiciones)));}
+function consumosParaImprimirMGK(g){const total=g.entradas.filter(t=>!t.anulada).length,ocultarTotal=g.entradas.some(t=>t.anulada);return ordenarEntradasMGK(g.entradas).map((t,i)=>({t,tipo:tipoV15(t),evento:g.evento,reserva:g.nombre,persona:numeroEntradaMGK(t)||i+1,total,ocultarTotal})).filter(x=>!x.t.anulada&&[1,2,3].includes(Number(x.t.consumiciones)));}
 function imprimirConsumosV15(g,modo,desde=1,cantidad=null){
  if(rolActual!=='admin')throw Error('Solo administración');
  const todas=consumosParaImprimirMGK(g),inicio=g.entradas.every(numeroEntradaMGK)?todas.findIndex(x=>x.persona===desde):desde-1,n=cantidad==null?todas.length-inicio:Number(cantidad);
@@ -560,9 +560,9 @@ async function abrirPublicoV15(tipo,token,opciones={}){
    panel.classList.add('mgk-compact-publico-grupo');
    const resumen=nodoV15('p','','mgk-compact-reparto-resumen');
    const responsable=uuidV15(datos.entrada_propia)?datos.entradas.find(t=>t.id===datos.entrada_propia&&!t.anulada):datos.entradas.find(t=>t.responsable&&!t.anulada),invitados=datos.entradas.filter(t=>t.id!==responsable?.id),tamPublico=responsable?2:tamPaginaV15;
-   const contar=()=>{resumen.textContent=datos.entradas.length+' entradas · '+invitados.filter(confirmacionManualEnvioV22).length+' envíos confirmados · '+datos.entradas.filter(t=>t.utilizada).length+' utilizadas';};
+   const contar=()=>{resumen.textContent=datos.entradas.filter(t=>!t.anulada).length+' entradas · '+invitados.filter(t=>!t.anulada&&confirmacionManualEnvioV22(t)).length+' envíos confirmados · '+datos.entradas.filter(t=>!t.anulada&&t.utilizada).length+' utilizadas';};
    contenido.append(nodoV15('h3',datos.nombre),resumen,nodoV15('p','Prepara una entrada para cada persona. Marca «Ya la he enviado» después de enviarla.','mgk-reparto-instruccion'));contar();
-   if(responsable){const propia=nodoV15('article',undefined,'v15-card mgk-compact-entrada');propia.append(nodoV15('h3','Tu entrada'+(responsable.responsable?' · RESPONSABLE':'')),nodoV15('p',tipoV15(responsable)+' · Incluida en la reserva'));if(responsable.utilizada)propia.append(nodoV15('p','QR YA UTILIZADO'));else propia.append(botonV15('Ver mi QR',async()=>{const r=await repartoV15(token,'mi_entrada');if(!uuidV15(r?.invitacion))throw Error('Entrada no disponible');location.href=linkV15('entrada',r.invitacion);location.reload();}));contenido.append(propia,nodoV15('p',invitados.length+' entradas de invitados'));}
+   if(responsable){const propia=nodoV15('article',undefined,'v15-card mgk-compact-entrada');propia.append(nodoV15('h3','Tu entrada'+(responsable.responsable?' · RESPONSABLE':'')),nodoV15('p',tipoV15(responsable)+' · Incluida en la reserva'));if(responsable.utilizada)propia.append(nodoV15('p','QR YA UTILIZADO'));else propia.append(botonV15('Ver mi QR',async()=>{const r=await repartoV15(token,'mi_entrada');if(!uuidV15(r?.invitacion))throw Error('Entrada no disponible');location.href=linkV15('entrada',r.invitacion);location.reload();}));contenido.append(propia,nodoV15('p',invitados.filter(t=>!t.anulada).length+' entradas de invitados'));}
    const tarjetas=[],listaEntradas=nodoV15('div',undefined,'mgk-compact-entradas'),paginas=nodoV15('div',undefined,'mgk-compact-entradas-paginas');contenido.append(listaEntradas,paginas);
    function pintarEntradas(){
     paginaPublicaV15=Math.max(0,Math.min(paginaPublicaV15,Math.ceil(tarjetas.length/tamPublico)-1));

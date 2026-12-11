@@ -451,6 +451,24 @@ function setup(hash='',role='admin',perfil,fixture={}){
  assert.equal(rd.querySelectorAll('#impresion canvas,#impresion img').length,0);
  ranges.window.close();
 
+ // A cancellation leaves a gap in stable ticket numbers. Never print the
+ // cancelled coupon or label a later ticket as an impossible "039/038".
+ const cancelGroup={...grupo,id:uid(850),nombre:'Impresión con anulación',entradas:Array.from({length:39},(_,i)=>({...entrada,id:uid(8500+i),numero_paquete:i+1,cliente:'Invitado '+(i+1),consumiciones:2,anulada:i===20}))};
+ const cancelPrint=setup('','admin',null,{groups:[cancelGroup]});await delay();const cd=cancelPrint.window.document;
+ const printable=cancelPrint.window.consumosParaImprimirMGK(cancelGroup),strips=cancelPrint.window.valesV16(printable);
+ assert.equal(strips.length,38);assert.equal(strips.at(-1).persona,39);assert.equal(strips.at(-1).total,38);assert.equal(strips.at(-1).ocultarTotal,true);
+ const cancelledPDF=cancelPrint.window.pdfValesV16(strips);assert.ok(cancelledPDF.includes('ENTRADA 039)'));assert.ok(!cancelledPDF.includes('ENTRADA 021'));assert.ok(!cancelledPDF.includes('ENTRADA 039/'));
+ cancelPrint.window.URL.createObjectURL=()=> 'blob:cancelled';cancelPrint.window.URL.revokeObjectURL=()=>{};cancelPrint.window.HTMLAnchorElement.prototype.click=()=>{};
+ cancelPrint.window.imprimirConsumosV15(cancelGroup,'pdf',38,2);
+ assert.deepEqual(Array.from(cd.querySelectorAll('#impresion .cab .nota'),x=>x.textContent),['Entrada 038','Entrada 039']);
+ assert.equal(cd.querySelectorAll('#impresion .cupon').length,4);cancelPrint.window.close();
+ console.log('OK: anular conserva números, excluye vales anulados y evita denominadores incorrectos');
+
+ const cancelPublic={publicGroup:{...grupo,entradas:[1,2,3].map(n=>({...entrada,id:uid(8800+n),numero_paquete:n,cliente:'Invitado '+n,responsable:n===1,anulada:n===2,envio:n===2?'confirmado':'pendiente',envio_confirmacion:n===2?'manual_publico':null,utilizada:false}))}};
+ const cancelledPackage=setup('#grupo='+G,'admin',null,cancelPublic);await delay();const cpd=cancelledPackage.window.document.querySelector('main.panel');
+ assert.match(cpd.querySelector('.mgk-compact-reparto-resumen').textContent,/2 entradas · 0 envíos confirmados/);
+ assert.match(cpd.textContent,/1 entradas de invitados/);assert.match(cpd.textContent,/Entrada 002.*Entrada anulada/);assert.match(cpd.textContent,/Entrada 003/);cancelledPackage.window.close();
+
  const publicFixture={publicGroup:{...grupo,entradas:Array.from({length:5},(_,i)=>({...entrada,id:uid(900+i),invitacion:uid(1000+i),cliente:'Invitado '+(i+1),envio:'pendiente',utilizada:false}))}};
  const shares=setup('#grupo='+G,'admin',null,publicFixture);await delay();const sh=shares.window.document.querySelector('main.panel');
  assert.equal(sh.querySelectorAll('.mgk-compact-entrada').length,3);

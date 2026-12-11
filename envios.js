@@ -5,11 +5,22 @@
  const labels={disponible:'Disponibles',preparada:'Preparadas',confirmada:'Enviadas · sin aceptar',recibida:'Aceptadas',anterior:'Anteriores sin confirmar',guardada:'Guardado solicitado',utilizada:'Utilizadas',personal:'Responsable / personales',anulada:'Anuladas'};
  window.abrirEstadoEnviosMGK=async function(grupo,host){
   const local=window.localActualMGK?.id;
+  const usuario=typeof usuarioVistaMGK==='undefined'?null:usuarioVistaMGK,revisionSesion=typeof revisionSesionMGK==='undefined'?0:revisionSesionMGK;
   let datos,pagina=0,filtro='',busqueda='',ocupado=false,version=0,vista='lista',consultando=false;
+  let camara=null,turnoCamara=0,abriendoCamara=false,paradaCamara=null,observadorCamara=null;
   let contenido,estado;
   function permiso(){
    if(rolActual!=='admin'||menu.hidden||location.hash||typeof esPersonalMGK==='function'&&esPersonalMGK())throw Error('Solo el jefe puede gestionar los envíos.');
-   if(window.mgkCambiandoLocal||window.localActualMGK?.id!==local)throw Error('El local ha cambiado. Abre otra vez la reserva.');
+   if(window.mgkTransicionSesion||window.mgkCambiandoLocal||window.localActualMGK?.id!==local||(typeof usuarioVistaMGK==='undefined'?null:usuarioVistaMGK)!==usuario||(typeof revisionSesionMGK==='undefined'?0:revisionSesionMGK)!==revisionSesion)throw Error('La sesión o el local han cambiado. Abre otra vez la reserva.');
+  }
+  const visible=()=>host.isConnected&&!host.closest('[hidden]');
+  function vigente(){try{permiso();return visible();}catch{return false;}}
+  async function pararCamara(){
+   turnoCamara++;observadorCamara?.disconnect();observadorCamara=null;
+   const anterior=camara;camara=null;
+   if(!anterior)return paradaCamara;
+   const parada=(async()=>{try{await anterior.stop();}catch{}try{anterior.clear();}catch{}})();paradaCamara=parada;
+   try{await parada;}finally{if(paradaCamara===parada)paradaCamara=null;}
   }
   async function pedir(accion,extra={}){
    permiso();window.mgkPeticionesLocal=(window.mgkPeticionesLocal||0)+1;
@@ -22,7 +33,7 @@
    return b;
   }
   async function volverReserva(){
-   if(ocupado)return;ocupado=true;version++;
+   if(ocupado)return;ocupado=true;version++;void pararCamara();
    const controles=[...host.querySelectorAll('button,input,select')].map(c=>[c,c.disabled]);for(const [c]of controles)c.disabled=true;
    host.setAttribute('aria-busy','true');estado.textContent='Actualizando reserva…';
    try{await window.volverReservaActualMGK(host,grupo.id,async()=>{
@@ -34,7 +45,7 @@
    finally{ocupado=false;host.removeAttribute('aria-busy');for(const [c,disabled]of controles)if(c.isConnected)c.disabled=disabled;}
   }
   function base(titulo,volver=volverReserva){
-   version++;host.replaceChildren();host.id='estadoEnviosMGK';host.classList.add('mgk-envios');
+   version++;void pararCamara();host.replaceChildren();host.id='estadoEnviosMGK';host.classList.add('mgk-envios');
    const top=n('div',undefined,'mgk-envios-top');top.append(boton('‹ Volver',volver,'enviosVolver'),n('strong',grupo.nombre));
    const head=n('div',undefined,'mgk-envios-head');head.append(n('h3',titulo));
    contenido=n('div',undefined,'mgk-envios-contenido');estado=n('p',undefined,'mgk-envios-error');estado.id='enviosEstado';estado.tabIndex=-1;estado.setAttribute('role','status');host.append(top,head,estado,contenido);return head;
@@ -73,10 +84,10 @@
   }
   function coincide(t,k){return k==='recibida'?!t.anulada&&aceptada(t):k==='guardada'?!!t.qr_guardado_en:k==='personal'?esPersonal(t):estadoEntrada(t)===k;}
   function lista(){
-   vista='lista';const head=base('Estado de entradas');head.append(boton('Actualizar',()=>cargar(),'enviosActualizar'));
-   const todas=filas(),personales=todas.filter(esPersonal).length,validas=todas.filter(t=>!t.anulada);
-   const resumenPersonal=moderno()?(personales===1&&todas.some(t=>t.responsable)?'Responsable incluida':personales+' personales incluidas'):personales+' personales';
-   contenido.append(n('p',todas.length+' entradas · '+resumenPersonal,'mgk-envios-resumen'));
+   vista='lista';const head=base('Estado de entradas'),acciones=n('div',undefined,'mgk-envios-head-acciones');acciones.append(boton('Leer QR',leerQR,'enviosLeerQR'),boton('Actualizar',()=>cargar(),'enviosActualizar'));head.append(acciones);
+   const todas=filas(),validas=todas.filter(t=>!t.anulada),personales=validas.filter(esPersonal).length;
+   const resumenPersonal=moderno()?(personales===1&&validas.some(t=>t.responsable)?'Responsable incluida':personales+' personales incluidas'):personales+' personales';
+   contenido.append(n('p',(todas.length===validas.length?todas.length+' entradas':validas.length+' activas · '+(todas.length-validas.length)+' anulada'+(todas.length-validas.length===1?'':'s'))+' · '+resumenPersonal,'mgk-envios-resumen'));
    if(moderno()){
     const resumen=n('div',undefined,'mgk-envios-contadores');resumen.setAttribute('aria-label','Seguimiento del paquete');
     const repartidas=n('p'),recibidas=n('p');repartidas.append(n('strong',validas.filter(enviada).length+'/'+validas.length),n('span','Repartidas'));recibidas.append(n('strong',validas.filter(aceptada).length+'/'+validas.length),n('span','Aceptadas'));resumen.append(repartidas,recibidas);contenido.append(resumen);
@@ -111,10 +122,132 @@
    if(t.envio_confirmado_en)contenido.append(n('p','Envío confirmado: '+fecha(t.envio_confirmado_en),'mgk-envios-fecha'));
    if(t.recepcion_aceptada_en)contenido.append(n('p','Aceptada: '+fecha(t.recepcion_aceptada_en),'mgk-envios-fecha'));
    if(t.qr_guardado_en)contenido.append(n('p','Guardar QR pulsado: '+fecha(t.qr_guardado_en)+'. No confirma la descarga.','mgk-envios-fecha'));
+   if(t.responsable)contenido.append(n('p','Es la entrada del responsable; no se puede eliminar individualmente.','mgk-envios-ayuda'));
    if(segura&&esPersonal(t)&&uuidV15(t.invitacion))contenido.append(boton('Recuperar entrada personal',()=>recuperarPersonal(t),'enviosRecuperarPersonal',''));
    if(segura&&t.puede_reactivar&&(moderno()||!esPersonal(t)))contenido.append(boton('Reactivar envío',()=>revisar(t,'reactivar'),'enviosReactivar',''));
    if(segura&&t.puede_confirmar&&(moderno()||!esPersonal(t)))contenido.append(boton('Marcar como enviada',()=>revisar(t,'confirmar'),'enviosConfirmar'));
+   if(!t.anulada&&!t.responsable)contenido.append(boton('Eliminar entrada',()=>prepararEliminacion(t),'enviosEliminarEntrada','secondary mgk-eliminar-entrada'));
    contenido.append(boton('Actualizar estado',()=>actualizarDetalle(t.id),'enviosActualizarEntrada'));
+  }
+  async function editarEntrada(accion,extra){
+   permiso();window.mgkPeticionesLocal=(window.mgkPeticionesLocal||0)+1;let reloj;
+   try{
+    const r=await Promise.race([rpc('mgk_reserva_editar',{p_accion:accion,p_datos:{grupo:grupo.id,...extra}}),new Promise((_,no)=>{reloj=setTimeout(()=>no(Error('La comprobación está tardando demasiado.')),20000);})]);
+    permiso();return r;
+   }finally{clearTimeout(reloj);window.mgkPeticionesLocal--;}
+  }
+  const claveEliminar=id=>claveAlmacenV19('mgk_anular_v244_'+usuario+'_'+grupo.id+'_'+id);
+  function intentoGuardado(id){
+   try{const x=JSON.parse(localStorage.getItem(claveEliminar(id))||'null');return x?.datos?.grupo===grupo.id&&x.datos.entrada===id&&uuidV15(x.datos.solicitud)&&typeof x.datos.revision==='string'&&x.datos.revision&&typeof x.datos.motivo==='string'&&x.datos.motivo.trim().length>=3&&x.vista&&Number.isFinite(Number(x.vista.importe))&&[x.vista.antes,x.vista.despues].every(y=>y&&['personas','total','abonado','pendiente'].every(k=>Number.isFinite(Number(y[k]))))?x:null;}catch{return null;}
+  }
+  function borrarIntento(id){try{localStorage.removeItem(claveEliminar(id));}catch{}}
+  function actualizarReserva(r){
+   aceptar(r);const i=gruposGuardadosV15.findIndex(x=>x.id===grupo.id);if(i>=0)gruposGuardadosV15[i]=r;
+  }
+  function validarPrevia(p,id){
+   if(!p||p.reserva?.id!==grupo.id||p.entrada?.id!==id||typeof p.revision!=='string'||!p.revision||typeof p.puede_anular!=='boolean'||!Number.isFinite(Number(p.importe))||Number(p.importe)<0)throw Error('No se pudo comprobar esta entrada. Actualiza e inténtalo de nuevo.');
+   for(const datos of [p.antes,p.despues])if(!datos||!['personas','total','abonado','pendiente'].every(k=>Number.isFinite(Number(datos[k]))))throw Error('No se pudo comprobar el importe actualizado.');
+  }
+  async function prepararEliminacion(t){
+   vista='eliminar';base('Eliminar '+nombre(t),()=>detalle(t));contenido.append(n('p','Consultando entrada e importes…','mgk-envios-ayuda'));const v=version;
+   try{
+    const p=await editarEntrada('preparar_anulacion',{entrada:t.id});if(v!==version||!vigente())return;
+    validarPrevia(p,t.id);actualizarReserva(p.reserva);
+    if(p.entrada.anulada){borrarIntento(t.id);detalle(p.entrada);estado.textContent='Entrada anulada. Su QR ya no permite el acceso.';return;}
+    mostrarEliminacion(p,intentoGuardado(t.id));
+   }catch(e){if(v===version&&vigente()){error(e.message||'No se pudo consultar la entrada.');contenido.replaceChildren(boton('Reintentar consulta',()=>prepararEliminacion(t),'enviosEliminarActualizar'));}}
+  }
+  function mostrarEliminacion(p,intento){
+   const t=p.entrada,id=t.id;
+   vista='eliminar';base('Eliminar '+nombre(t),()=>detalle(t));contenido.classList.add('mgk-eliminar-revision');
+   contenido.append(n('p',titularEntradaMGK(t,grupo),'mgk-envios-resumen'));
+   const original=intento?.vista||p;
+   if(!p.puede_anular&&!intento){
+    contenido.append(n('p',p.motivo_bloqueo||'Esta entrada no se puede eliminar.','mgk-envios-aviso'));
+    if(Number(p.a_devolver)>0)contenido.append(n('p','Importe a devolver: '+eurosV15(p.a_devolver)+'. El dinero recibido no se modifica automáticamente.','mgk-envios-ayuda'));
+    contenido.append(boton('Actualizar estado',()=>prepararEliminacion(t),'enviosEliminarActualizar'));return;
+   }
+   contenido.append(n('p','Se descuentan '+eurosV15(original.importe)+' de la reserva.','mgk-eliminar-importe'));
+   const tabla=n('table',undefined,'mgk-eliminar-tabla'),thead=n('thead'),cab=n('tr'),tbody=n('tbody');
+   for(const texto of ['','Ahora','Después'])cab.append(n('th',texto));thead.append(cab);tabla.append(thead,tbody);
+   for(const [key,texto]of [['personas','Entradas activas'],['total','Total'],['abonado','Recibido'],['pendiente','Pendiente']]){
+    const fila=n('tr'),label=n('th',texto);label.scope='row';fila.append(label,n('td',key==='personas'?String(original.antes[key]):eurosV15(original.antes[key])),n('td',key==='personas'?String(original.despues[key]):eurosV15(original.despues[key])));tbody.append(fila);
+   }
+   contenido.append(tabla,n('p','Este QR quedará anulado. Los demás conservarán su número.','mgk-envios-ayuda'));
+   const label=n('label','Motivo'),motivo=document.createElement('input');motivo.id='enviosEliminarMotivo';motivo.maxLength=200;motivo.value=intento?.datos.motivo||'Cancelación del invitado';motivo.disabled=!!intento;label.append(motivo);contenido.append(label);
+   const confirmar=boton(intento?'Reintentar eliminación':'Eliminar esta entrada',async()=>{
+    if(ocupado||!vigente())return;
+    if(!intento){
+     const texto=motivo.value.trim();if(texto.length<3)throw Error('Escribe el motivo de la eliminación.');
+     const nuevo={datos:{grupo:grupo.id,entrada:id,revision:p.revision,solicitud:crypto.randomUUID(),motivo:texto},vista:{importe:p.importe,antes:p.antes,despues:p.despues}};
+     try{localStorage.setItem(claveEliminar(id),JSON.stringify(nuevo));}catch{throw Error('No se pudo guardar el intento. Habilita el almacenamiento y vuelve a intentarlo.');}
+     intento=nuevo;
+    }
+    cancelar.textContent='Comprobar eliminación';
+    ocupado=true;motivo.disabled=true;const v=version,controles=[...host.querySelectorAll('button,input,select')].map(b=>[b,b.disabled]);for(const [b]of controles)b.disabled=true;
+    estado.textContent='Anulando entrada…';estado.setAttribute('role','status');host.setAttribute('aria-busy','true');
+    try{
+     const r=await editarEntrada('anular',intento.datos);
+     if(r?.id!==grupo.id||!Array.isArray(r.entradas)||!r.entradas.some(x=>x.id===id&&x.anulada))throw Error('No se recibió una confirmación válida.');
+     borrarIntento(id);actualizarReserva(r);
+     if(v===version&&vigente()){
+      detalle(r.entradas.find(x=>x.id===id));estado.textContent=nombre(t)+' eliminada. Total '+eurosV15(r.total)+' · Pendiente '+eurosV15(r.pendiente)+'.';
+     }
+    }catch(e){
+     if(v!==version||!vigente())return;
+     const revision=/reserva (?:cambió|ha cambiado)|revisión|versión|ya está anulada|ya anulada|ya fue anulada/i.test(e.message||''),definitiva=/^(?:Solicitud incompatible|Reserva no disponible|Esta entrada no pertenece a esta reserva|Esta entrada ya (?:registró|utilizó)|Es la entrada del responsable|El dinero recibido supera el nuevo total|Revisa el importe de esta entrada)/i.test(e.message||'');
+     if(revision||definitiva){
+      borrarIntento(id);intento=null;await prepararEliminacion(t);
+      if(vista==='eliminar'&&vigente())error(revision?'La reserva cambió. Revisa los importes antes de confirmar.':e.message);
+     }else{
+      confirmar.textContent='Reintentar eliminación';error(/permiso|autorizada|incompatible|Solo el jefe/i.test(e.message||'')?e.message:'Eliminación sin confirmar. Comprueba el estado o reintenta la misma operación.');
+     }
+    }finally{ocupado=false;host.removeAttribute('aria-busy');for(const [b,disabled]of controles)if(b.isConnected)b.disabled=disabled;}
+   },'enviosEliminarConfirmar','mgk-eliminar-confirmar');
+   const cancelar=boton(intento?'Comprobar eliminación':'Cancelar',()=>intento?prepararEliminacion(t):detalle(t),'enviosEliminarCancelar');
+   contenido.append(confirmar,cancelar);
+   if(intento)estado.textContent='Eliminación pendiente de confirmar. Se conserva el mismo intento.';
+  }
+  async function leerQR(){
+   vista='qr';base('Buscar una entrada por QR',lista);const v=version;
+   contenido.classList.add('mgk-envios-qr');contenido.append(n('p','Busca una entrada de '+grupo.nombre+'. Esta lectura no registra un acceso.','mgk-envios-ayuda'));
+   const lector=n('div');lector.id='enviosLectorQR';contenido.append(lector);
+   const cam=n('div',undefined,'mgk-envios-qr-acciones'),abrir=boton('Abrir cámara',abrirCamara,'enviosAbrirCamara'),parar=boton('Detener cámara',async()=>{await pararCamara();lector.hidden=true;parar.hidden=true;abrir.disabled=false;},'enviosPararCamara');parar.hidden=true;cam.append(abrir,parar);contenido.append(cam);
+   const label=n('label','O pega el código del QR'),codigo=document.createElement('input');codigo.id='enviosCodigoQR';codigo.autocomplete='off';codigo.spellcheck=false;codigo.placeholder='Código del QR';label.append(codigo);const buscar=boton('Buscar entrada',()=>buscarCodigo(codigo.value),'enviosBuscarQR');contenido.append(label,buscar);
+   async function buscarCodigo(raw){
+    const valor=String(raw||'').trim();if(!uuidV15(valor))throw Error('Lee el QR de la entrada o pega su código completo.');
+    if(ocupado||v!==version||!vigente())return;
+    ocupado=true;buscar.disabled=abrir.disabled=true;estado.textContent='Buscando entrada…';await pararCamara();parar.hidden=true;
+    try{
+     const r=await editarEntrada('buscar_qr',{codigo:valor});if(v!==version||!vigente())return;
+     if(r?.reserva?.id!==grupo.id||!uuidV15(r.entrada_id)||!r.reserva.entradas?.some(t=>t.id===r.entrada_id))throw Error('No se encontró esa entrada en esta reserva.');
+     actualizarReserva(r.reserva);detalle(r.reserva.entradas.find(t=>t.id===r.entrada_id));
+    }catch(e){if(v===version&&vigente()){lector.hidden=true;error(e.message||'No se pudo buscar la entrada.');}}
+    finally{ocupado=false;buscar.disabled=abrir.disabled=false;}
+   }
+   async function abrirCamara(){
+    if(abriendoCamara||camara||ocupado||v!==version||!vigente())return;
+    abriendoCamara=true;abrir.disabled=true;parar.hidden=false;lector.hidden=false;estado.textContent='';
+    await pararCamara();if(v!==version||!vigente()){abriendoCamara=false;return;}
+    const turno=++turnoCamara;let instancia,leido=false;
+    try{
+     if(typeof detener==='function')await detener();if(typeof pararRopero==='function')await pararRopero();
+     if(turno!==turnoCamara||v!==version||!vigente())return;
+     instancia=new Html5Qrcode('enviosLectorQR');camara=instancia;
+     observadorCamara=new MutationObserver(()=>{if(!vigente()){void pararCamara();}});observadorCamara.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class']});
+     await instancia.start({facingMode:'environment'},{fps:8,qrbox:180},async raw=>{
+      if(leido||turno!==turnoCamara||v!==version||!vigente()||!uuidV15(String(raw||'').trim()))return;
+      leido=true;codigo.value=String(raw).trim();try{await buscarCodigo(codigo.value);}catch(e){if(v===version&&vigente())error(e.message);}
+     },()=>{});
+    }catch(e){if(turno===turnoCamara&&v===version&&vigente()){await pararCamara();lector.hidden=true;parar.hidden=true;error('No se pudo abrir la cámara. Puedes pegar el código del QR.');}}
+    finally{
+     if(instancia&&(turno!==turnoCamara||v!==version||!vigente())){
+      if(camara===instancia)await pararCamara();else{try{await instancia.stop();}catch{}try{instancia.clear();}catch{}}
+     }
+     abriendoCamara=false;if(v===version&&vigente())abrir.disabled=!!camara;
+    }
+   }
+   await abrirCamara();
   }
   async function recuperarPersonal(t){
    const r=await pedir('ver');aceptar(r);const actual=filas().find(x=>x.id===t.id);
