@@ -32,6 +32,17 @@
    if(!previa)guardar.addEventListener('click',()=>{rpc('mgk_ticket_guardado',{p_token:token}).catch(()=>{});});
    qr.append(guardar,node('p','Presenta este QR en puerta. Solo permite un acceso válido.','mgk-recepcion-ayuda'));
   }
+  function opcionesReenvio(){
+   const bloque=node('div',undefined,'mgk-recepcion-reenvio');
+   bloque.append(node('p','¿Esta entrada es para otra persona? Reenvíasela sin pulsar «Aceptar mi entrada». La aceptación la hará el invitado en su móvil.','mgk-recepcion-ayuda'));
+   const url=urlEntrada(token,info?.entrega||opciones.entrega);
+   const texto=nombreNegocioMGK(datos.evento)+' · '+tituloEntradaMGK(datos,datos.evento)+'\\nEsta entrada es para ti. Abre el enlace y pulsa «Aceptar mi entrada» para guardar tu QR.\\n'+url;
+   const estadoReenvio=node('p','','mgk-recepcion-ayuda');estadoReenvio.setAttribute('role','status');
+   const wa=node('a','Reenviar por WhatsApp','whatsapp');wa.href='https://wa.me/?text='+encodeURIComponent(texto);wa.target='_blank';wa.rel='noopener noreferrer';
+   const ig=button('Reenviar por Instagram','reenviar-instagram',async()=>{try{await copiarInstagramV16(texto);estadoReenvio.textContent='Mensaje copiado. Abre Instagram y pégalo en el chat del invitado.';const link=node('a','Abrir Instagram');link.href='https://www.instagram.com/direct/inbox/';link.target='_blank';link.rel='noopener noreferrer';estadoReenvio.replaceChildren(node('span',estadoReenvio.textContent),link);}catch(e){errorEn(estadoReenvio,e);}},'instagram-mgk');
+   const compartir=button('Compartir enlace','reenviar-compartir',async()=>{try{if(navigator.share){await navigator.share({title:nombreNegocioMGK(datos.evento)+' · Entrada',text:texto});estadoReenvio.textContent='Compartir solicitado. La recepción se confirmará cuando el invitado acepte.';}else{await copiarInstagramV16(texto);estadoReenvio.textContent='Mensaje copiado. Envíalo al invitado.';}}catch(e){if(e.name!=='AbortError')errorEn(estadoReenvio,e);}},'secondary');
+   bloque.append(wa,ig,compartir,estadoReenvio);return bloque;
+  }
   function pintar(){
    controles.replaceChildren();aviso.setAttribute('role','status');
    if(previa){aviso.textContent='Vista previa · No confirma la recepción';aviso.dataset.estado='previa';mostrarQR();return;}
@@ -49,7 +60,7 @@
      info=r;pintar();
     }catch(e){errorEn(aviso,e);}
    },''));
-   controles.append(node('p','Después podrás guardar el QR. No necesitas registrarte.','mgk-recepcion-ayuda'));
+   controles.append(node('p','Si eres el destinatario, acepta. Si organizas el evento y esta entrada es para un amigo, reenvíala sin aceptarla.','mgk-recepcion-ayuda'),opcionesReenvio());
   }
   try{
    if(opciones.entrega&&!uuidV15(opciones.entrega))throw Error('El enlace de recepción no es válido. Pide que te lo envíen de nuevo.');
