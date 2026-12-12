@@ -454,14 +454,24 @@ if(puestoMGK){
  el('recuperarClave').hidden=true;
  el('tituloAcceso').textContent='Activar '+puestoMGK+' · solo una vez';
 }
-const activarRPC=async body=>{const {data,error}=await cliente.functions.invoke('mgk-activar-equipo',{body});if(error){let detalle;try{detalle=await error.context.json();}catch{}throw Error(detalle?.message||'No se pudo completar. Comprueba la conexión.');}return data;};
+// La activación ocurre antes de iniciar sesión: el cliente principal puede no existir.
+function clienteActivacionMGK(){
+ if(!window.supabase?.createClient)throw Error('No se pudo cargar la conexión. Comprueba Internet y vuelve a abrir la aplicación.');
+ if(!window.mgkClienteActivacion)window.mgkClienteActivacion=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+ return window.mgkClienteActivacion;
+}
+const activarRPC=async body=>{
+ const {data,error}=await clienteActivacionMGK().functions.invoke('mgk-activar-equipo',{body});
+ if(error){let detalle;try{detalle=await error.context?.json?.();}catch{}throw Error(detalle?.message||'No se pudo completar. Comprueba la conexión.');}
+ return data;
+};
 el('activarEquipo').addEventListener('submit',async e=>{
  e.preventDefault();if(!puestoMGK)return;
  const b=e.currentTarget.querySelector('button');if(b.disabled)return;b.disabled=true;
  const campo=el('codigoEquipo'),codigo=campo.value.trim().toLowerCase();campo.value='';
  try{mensaje.textContent='Activando móvil…';
  const d=await activarRPC({accion:'directo',puesto:puestoMGK,codigo});
- const {error}=await cliente.auth.signInWithPassword({email:d.email,password:d.password});
+ const {error}=await (cliente||clienteActivacionMGK()).auth.signInWithPassword({email:d.email,password:d.password});
  if(error)throw Error('Activación fallida. Pide otro código.');
  await verificarAdministrador();
  }catch(e){mensaje.textContent=e.message;}finally{b.disabled=false;}
