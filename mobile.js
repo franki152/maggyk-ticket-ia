@@ -461,7 +461,9 @@ function clienteActivacionMGK(){
  return window.mgkClienteActivacion;
 }
 const activarRPC=async body=>{
- const {data,error}=await clienteActivacionMGK().functions.invoke('mgk-activar-equipo',{body});
+ const api=body.accion==='directo'?clienteActivacionMGK():cliente;
+ if(!api?.functions)throw Error('Sesión de jefe no disponible. Cierra y vuelve a abrir la aplicación.');
+ const {data,error}=await api.functions.invoke('mgk-activar-equipo',{body});
  if(error){let detalle;try{detalle=await error.context?.json?.();}catch{}throw Error(detalle?.message||'No se pudo completar. Comprueba la conexión.');}
  return data;
 };
