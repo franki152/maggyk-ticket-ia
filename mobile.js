@@ -471,7 +471,8 @@ el('activarEquipo').addEventListener('submit',async e=>{
  const campo=el('codigoEquipo'),codigo=campo.value.trim().toLowerCase();campo.value='';
  try{mensaje.textContent='Activando móvil…';
  const d=await activarRPC({accion:'directo',puesto:puestoMGK,codigo});
- const {error}=await (cliente||clienteActivacionMGK()).auth.signInWithPassword({email:d.email,password:d.password});
+ if(!cliente)cliente=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:window.fetchLocalMGK}});
+  const {error}=await cliente.auth.signInWithPassword({email:d.email,password:d.password});
  if(error)throw Error('Activación fallida. Pide otro código.');
  await verificarAdministrador();
  }catch(e){mensaje.textContent=e.message;}finally{b.disabled=false;}
