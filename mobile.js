@@ -60,8 +60,8 @@ async function pararRopero(){
  if(l){try{await l.stop();}catch{}try{l.clear();}catch{}}
 }
 async function camaraRopero(id,fn){
- const vigente=contextoRoperoMGK(),parada=pararRopero(),version=camRealVersion;
- await parada;await detener();if(version!==camRealVersion||!vigente())return;
+ const vigente=contextoRoperoMGK(),parada=pararRopero();
+ await parada;const version=camRealVersion;await detener();if(version!==camRealVersion||!vigente())return;
  try{
   const l=new Html5Qrcode(id);camReal=l;el(id==='ropCamPercha'?'ropStopPercha':'ropStopRecogida').hidden=false;
   await l.start({facingMode:'environment'},{fps:8,qrbox:220},async c=>{
