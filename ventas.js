@@ -125,7 +125,8 @@
  };
  function drawTicket(t,s){
   if(!t?.codigo||!uuidV15(t.codigo))throw Error('QR no válido.');
-  lastTicket=t;const q=qrcode(0,'M');q.addData(t.codigo);q.make();const g=canvas.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,640,810);g.fillStyle='#151020';g.textAlign='center';
+  lastTicket=t;if(typeof window.mgkPintarTicket250==='function'){window.mgkPintarTicket250(canvas,{codigo:t.codigo,marca:nombreNegocioMGK(),evento:s.nombre,fecha:s.fecha,nombre:t.cliente||'Venta directa',precio:t.precio,consumiciones:t.consumiciones,tipo:t.consumiciones===3?'copas':'bebidas',venta:true});receipt.hidden=false;return;}
+  const q=qrcode(0,'M');q.addData(t.codigo);q.make();const g=canvas.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,640,810);g.fillStyle='#151020';g.textAlign='center';
   const text=(v,y,size,bold=false)=>{g.font=(bold?'bold ':'')+size+'px Arial';g.fillText(String(v),320,y,600);};
   text(nombreNegocioMGK(),65,48,true);text('ENTRADA · VENTA DIRECTA',105,25,true);text(s.nombre,146,24);text(fecha(s.fecha),176,21);text(money(t.precio)+' · '+t.consumiciones+' consumición(es)',212,23,true);
   const n=q.getModuleCount(),z=Math.floor(440/(n+8)),w=z*(n+8),x=Math.floor((640-w)/2),y=242;
