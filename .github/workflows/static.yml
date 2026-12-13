@@ -43,7 +43,22 @@ jobs:
       - name: Prepare public files
         run: |
           mkdir -p _site
-          cp index.html v15.js recepcion.js recepcion.css mobile.js compact.js compact.css locales.js locales.css negocios.js negocios.css reservas-editar.js reservas-editar.css envios.js envios.css resumen-reservas.css manifest.webmanifest sw.js icon-192.png icon-512.png _site/
+          cp index.html v15.js recepcion.js recepcion.css mobile.js compact.js compact.css locales.js locales.css negocios.js negocios.css reservas-editar.js reservas-editar.css envios.js envios.css ventas.js grupo-link.js resumen-reservas.css manifest.webmanifest sw.js icon-192.png icon-512.png _site/
+          # Fail deployment if any local script or stylesheet referenced by index is missing.
+          node <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('_site/index.html', 'utf8');
+          for (const match of html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)=["']([^"']+)["']/gi)) {
+            const url = match[1];
+            if (/^(?:https?:|\/\/|data:|#)/i.test(url)) continue;
+            const asset = url.split(/[?#]/)[0];
+            if (!asset || !fs.existsSync('_site/' + asset)) throw new Error('Public asset missing: ' + asset);
+          }
+          NODE
+          node --check _site/ventas.js
+          node --check _site/grupo-link.js
+          cmp ventas.js _site/ventas.js
+          cmp grupo-link.js _site/grupo-link.js
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
