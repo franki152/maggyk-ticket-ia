@@ -1,0 +1,157 @@
+/* MAGGYK V250: entrada premium y enlace único de reserva. */
+(function instalar250(){
+ 'use strict';
+ const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+ const money=n=>Number(n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+ const date=t=>t?new Date(t).toLocaleString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'long',timeStyle:'short'}):'';
+ const labelTipo=(tipo,n)=>Number(n)===0?'Sin consumición':Number(n)+' '+(tipo==='copas'?(Number(n)===1?'copa':'copas'):(Number(n)===1?'consumición':'consumiciones'));
+ const uuid=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v||'');
+ const button=(txt,fn,primary=false)=>{const b=node('button',txt,primary?'':'secondary');b.type='button';b.onclick=fn;return b;};
+ const base=location.origin+location.pathname;
+ const css=node('style',`
+ .mgk-grupo250{border:1px solid #bca36d80;border-radius:16px;padding:12px;margin:12px 0;background:linear-gradient(145deg,#241a38,#151224);text-align:left;color:#f8f3ff}
+ .mgk-grupo250 h3{margin:0 0 8px;font-size:1.05rem;color:#f4d99e}.mgk-grupo250 p{margin:8px 0;overflow-wrap:anywhere}
+ .mgk-grupo250 button,.mgk-grupo250 a{margin:5px 0}.mgk-grupo250 input{margin:4px 0 6px}
+ .mgk-grupo250-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+ .mgk-grupo250-metrics>div{border:1px solid #ffffff20;border-radius:10px;padding:8px;text-align:center}.mgk-grupo250-metrics strong{display:block;font-size:1.3rem;color:#f4d99e}
+ .mgk-grupo250-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.mgk-grupo250-actions button{min-width:0;padding:12px 4px;font-size:.9rem}
+ .mgk-grupo250 a.mgk-private-link{display:block;color:#f4d99e;text-decoration:underline;padding:10px 0}
+ .mgk-grupo250-status{font-size:.88rem;color:#e3cda6;white-space:pre-line}.mgk-grupo250-note{font-size:.83rem;color:#d4cbdf}
+ #mgkGrupoInvitado250{max-width:480px;margin:14px auto;padding:10px}#mgkGrupoInvitado250 .mgk-grupo250{padding:16px}
+ #mgkGrupoInvitado250 canvas{width:100%;height:auto;display:block;margin:auto;border-radius:14px}
+ #mgkGrupoInvitado250 h2{text-align:center;margin:8px 0;color:#f5ddb1}#mgkGrupoInvitado250 label{display:block;margin:10px 0}
+ #mgkGrupoInvitado250 .mgk-grupo250-available{font-size:1.15rem;font-weight:bold;text-align:center}
+ #ventas249 .venta-ticket{background:transparent!important;color:inherit!important;padding:5px!important;border:1px solid #bca36d60}
+ #ventas249 .venta-ticket canvas{border-radius:12px}
+ `);document.head.append(css);
+ // Shared premium visual design; QR is generated from the original server UUID, never decorative or regenerated locally.
+ window.mgkPintarTicket250=function(canvas,info){
+  if(!uuid(info.codigo))throw Error('QR no válido');
+  const q=qrcode(0,'M');q.addData(info.codigo);q.make();
+  canvas.width=900;canvas.height=1320;const g=canvas.getContext('2d');
+  const bg=g.createLinearGradient(0,0,900,1320);bg.addColorStop(0,'#100d1c');bg.addColorStop(.46,'#382052');bg.addColorStop(1,'#0d0b16');
+  g.fillStyle=bg;g.fillRect(0,0,900,1320);
+  const gold=g.createLinearGradient(0,0,900,1320);gold.addColorStop(0,'#f8e5b3');gold.addColorStop(.45,'#a87936');gold.addColorStop(.75,'#f5d992');gold.addColorStop(1,'#9b713b');
+  g.strokeStyle=gold;g.lineWidth=3;g.strokeRect(26,26,848,1268);g.lineWidth=1;g.strokeRect(39,39,822,1242);
+  // Fine corner accents and restrained Art Deco geometry.
+  for(const [x,y,sx,sy] of [[55,55,1,1],[845,55,-1,1],[55,1265,1,-1],[845,1265,-1,-1]]){
+   g.beginPath();g.moveTo(x,y+72*sy);g.lineTo(x,y);g.lineTo(x+72*sx,y);g.stroke();
+   g.beginPath();g.moveTo(x+12*sx,y+48*sy);g.lineTo(x+12*sx,y+12*sy);g.lineTo(x+48*sx,y+12*sy);g.stroke();
+  }
+  g.textAlign='center';g.textBaseline='middle';
+  const text=(v,y,size,color='#fff',weight='400',font='Arial',max=748)=>{g.fillStyle=color;g.font=weight+' '+size+'px '+font;g.fillText(String(v??''),450,y,max);};
+  const line=(y)=>{g.strokeStyle=gold;g.lineWidth=1.6;g.beginPath();g.moveTo(132,y);g.lineTo(410,y);g.moveTo(490,y);g.lineTo(768,y);g.stroke();g.fillStyle='#e7c68a';g.beginPath();g.moveTo(450,y-6);g.lineTo(456,y);g.lineTo(450,y+6);g.lineTo(444,y);g.closePath();g.fill();};
+  text(info.marca||'MAGGYK',130,77,'#f8e5b3','bold','Georgia',760);text('D I S C O T E C A  ·  K A R A O K E',195,24,'#e1c892','400','Arial');
+  line(235);text(info.venta?'ENTRADA EXCLUSIVA':'INVITACIÓN DIGITAL',281,35,'#f8e5b3','bold');
+  text(String(info.evento||'').replace(/^Venta · /,''),340,43,'#fff','bold','Georgia');
+  text(date(info.fecha),394,25,'#d7cce3');
+  text(info.nombre||'Entrada personal',446,33,'#fff','bold');
+  if(info.numero!=null)text('ENTRADA Nº '+String(info.numero).padStart(3,'0'),487,22,'#d7bd85','bold');
+  const n=q.getModuleCount(),z=Math.floor(470/(n+8)),w=z*(n+8),x=Math.floor((900-w)/2),y=528;
+  g.fillStyle='#fff';g.fillRect(x-9,y-9,w+18,w+18);g.strokeStyle=gold;g.lineWidth=3;g.strokeRect(x-13,y-13,w+26,w+26);
+  g.fillStyle='#08070e';for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(q.isDark(i,j))g.fillRect(x+(j+4)*z,y+(i+4)*z,z,z);
+  const consumption=labelTipo(info.tipo,info.consumiciones);
+  text((info.venta?money(info.precio)+'  ·  ':'')+consumption,1030,32,'#f8e5b3','bold');
+  line(1080);
+  text(info.venta?'PAGO REGISTRADO':'ENTRADA PERSONAL',1125,26,'#fff','bold');
+  text('QR INDIVIDUAL · UN SOLO ACCESO',1172,24,'#e0c58d','bold');
+  text('Preséntalo en puerta. No compartas tu QR.',1218,23,'#d8cde0');
+ };
+ function saveCanvas(canvas,filename){const a=node('a');a.download=filename;a.href=canvas.toDataURL('image/png');a.click();}
+ async function shareUrl(url,title){if(navigator.share){try{await navigator.share({title,text:'Abre este enlace y consigue tu entrada individual.',url});return;}catch(e){if(e.name==='AbortError')return;}}await copy(url);}
+ async function copy(value){if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(value);return;}catch{}}if(typeof copiarInstagramV16==='function')return copiarInstagramV16(value);throw Error('Copia el enlace manualmente.');}
+ // Public route: no staff login, no group administration token, no list of other guests.
+ const hash=location.hash.match(/^#grupo-link=([^&]+)$/);
+ if(hash){
+  login.hidden=true;menu.hidden=true;
+  const panel=node('main',undefined,'panel');panel.id='mgkGrupoInvitado250';
+  document.body.insertBefore(panel,document.querySelector('footer'));
+  const box=node('section',undefined,'mgk-grupo250');const heading=node('h2','Tu invitación MAGGYK');
+  const status=node('p','Consultando disponibilidad…','mgk-grupo250-status');status.setAttribute('role','status');
+  const contents=node('div');box.append(heading,status,contents);panel.append(box);
+  const token=hash[1];if(!uuid(token)){status.textContent='Enlace no válido.';return;}
+  let secret;
+  try{
+   const key='mgk_grupo250_'+token;
+   secret=localStorage.getItem(key);if(!uuid(secret)){secret=crypto.randomUUID();localStorage.setItem(key,secret);}
+   if(localStorage.getItem(key)!==secret)throw Error('Almacenamiento no disponible');
+  }catch{status.textContent='Abre este enlace en Chrome o Safari con almacenamiento habilitado para conservar tu entrada. No uses navegación privada.';return;}
+  let client;try{client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});}catch{status.textContent='No hay conexión. Recarga esta página.';return;}
+  let busy=false;
+  async function ask(action,name=null,type=null){const {data,error}=await client.rpc('mgk_grupo250_publico',{p_token:token,p_secreto:secret,p_accion:action,p_nombre:name,p_tipo:type});if(error)throw error;return data;}
+  function render(d){
+   heading.textContent=d.local_nombre||'MAGGYK';status.textContent='';contents.replaceChildren();
+   contents.append(node('h3',d.nombre),node('p',date(d.fecha),'mgk-grupo250-note'));
+   if(d.estado==='aceptada'&&d.ticket?.codigo){
+    const c=node('canvas');c.setAttribute('aria-label','QR personal de acceso');
+    window.mgkPintarTicket250(c,{codigo:d.ticket.codigo,marca:d.local_nombre,evento:d.nombre,fecha:d.fecha,nombre:d.ticket.nombre,numero:d.ticket.numero,consumiciones:d.ticket.consumiciones,tipo:d.ticket.tipo});
+    contents.append(c,node('p','¡Tu entrada está confirmada! Guarda el QR en tu móvil. Solo sirve una vez. No compartas tu QR con otros invitados.'));
+    contents.append(button('Guardar mi entrada',()=>saveCanvas(c,'MAGGYK-entrada-'+(d.ticket.numero||'personal')+'.png'),true),button('Actualizar estado',()=>load()));
+    return;
+   }
+   if(d.estado==='utilizada'){contents.append(node('h2','Entrada ya utilizada'),node('p','Este QR ya fue validado en puerta.'));return;}
+   if(d.estado==='anulada'){contents.append(node('h2','Entrada no disponible'),node('p','Contacta con la persona responsable de la reserva.'));return;}
+   contents.append(node('p',d.disponibles+' plazas disponibles','mgk-grupo250-available'));
+   if(d.estado!=='disponible'||!d.abierto||Number(d.disponibles)<1){contents.append(node('h3',d.abierto?'Grupo completo':'Inscripción cerrada'),node('p','Contacta con la persona responsable del evento.'),button('Actualizar',()=>load()));return;}
+   const f=node('form'),l=node('label','Tu nombre');const name=node('input');name.required=true;name.maxLength=120;name.autocomplete='name';name.placeholder='Nombre y apellidos';l.append(name);f.append(l);
+   let select=null;
+   if(d.tipos?.length>1){const tl=node('label','Entrada acordada con el responsable');select=node('select');select.required=true;select.append(new Option('Selecciona tu entrada',''));for(const t of d.tipos)select.append(new Option(labelTipo(t.tipo,t.consumiciones),t.tipo+':'+t.consumiciones));tl.append(select);f.append(tl);}
+   else if(d.tipos?.length===1)f.append(node('p',labelTipo(d.tipos[0].tipo,d.tipos[0].consumiciones),'mgk-grupo250-note'));
+   const submit=node('button','Aceptar mi entrada');submit.type='submit';f.append(submit);contents.append(f,node('p','Cada invitado debe abrir el enlace desde su propio móvil. No solicites entradas adicionales.','mgk-grupo250-note'));
+   f.onsubmit=async e=>{e.preventDefault();if(busy||!f.reportValidity())return;busy=true;submit.disabled=true;status.textContent='Confirmando tu entrada…';try{const type=select?select.value:d.tipos?.length===1?d.tipos[0].tipo+':'+d.tipos[0].consumiciones:null;render(await ask('aceptar',name.value.trim(),type));}catch(e){status.textContent=e.message||'No se pudo confirmar. Reintenta en este mismo móvil.';}finally{busy=false;submit.disabled=false;}};
+  }
+  async function load(){if(busy)return;busy=true;status.textContent='Actualizando…';try{render(await ask('ver'));}catch(e){status.textContent=e.message||'No se pudo abrir la invitación.';if(!contents.childNodes.length)contents.append(button('Reintentar',()=>load()));}finally{busy=false;}}
+  load();return;
+ }
+ if(location.hash)return;
+ const previous=tarjetaAdminV15;
+ tarjetaAdminV15=function(g){
+  const card=previous(g);
+  if(g.evento?.activo!==true||!g.id)return card;
+  const send=card.querySelector('[data-panel="enviar"]');if(!send)return card;
+  const local=window.localActualMGK?.id,rev=revisionSesionMGK,user=usuarioVistaMGK;
+  const valid=()=>card.isConnected&&!menu.hidden&&rolActual==='admin'&&!window.mgkTransicionSesion&&!window.mgkCambiandoLocal&&local===window.localActualMGK?.id&&rev===revisionSesionMGK&&user===usuarioVistaMGK;
+  const section=node('section',undefined,'mgk-grupo250');const title=node('h3','Enlace único de la reserva');
+  const message=node('p','Consulta el cupo o activa un enlace común para todos los invitados.','mgk-grupo250-status');message.setAttribute('role','status');
+  const body=node('div');section.append(title,message,body);send.prepend(section);
+  const legacy=node('p','Reparto individual anterior (opcional). Si utilizas el enlace único, no hace falta enviar cada invitación por separado.','mgk-grupo250-note');section.after(legacy);
+  let busy=false,current=null;
+  async function request(action,cupo=null){
+   if(busy||!valid())return;busy=true;message.textContent='Consultando el servidor…';
+   for(const b of body.querySelectorAll('button,input'))b.disabled=true;
+   try{const data=await rpc('mgk_grupo250_admin',{p_grupo:g.id,p_accion:action,p_cupo:cupo});if(!valid())return;current=data;paint(data);message.textContent=action==='cupo'?'Cupo de acceso actualizado. No se han modificado los importes ni el contrato.':action==='activar'?'Enlace activado. Ya puedes compartirlo.':action==='cerrar'?'No se aceptarán más invitados. Los QR emitidos siguen sujetos al cupo.':action==='abrir'?'El enlace vuelve a aceptar invitados.':'';}
+   catch(e){if(valid())message.textContent=e.message||'No se pudo confirmar. Actualiza el estado antes de repetir.';}
+   finally{busy=false;if(valid())for(const b of body.querySelectorAll('button,input'))b.disabled=false;}
+  }
+  function paint(d){
+   body.replaceChildren();
+   if(!d.activo){
+    body.append(node('p','Genera un solo enlace reutilizable por los amigos del responsable. Cada invitado obtiene su propio QR hasta el cupo.','mgk-grupo250-note'),button('Activar enlace único',()=>request('activar'),true));return;
+   }
+   const grid=node('div',undefined,'mgk-grupo250-metrics');
+   for(const [l,v] of [['Cupo de acceso',d.cupo],['Aceptadas',d.aceptadas],['Entraron',d.accesos],['Disponibles',d.disponibles]]){const b=node('div');b.append(node('strong',String(v)),node('span',l));grid.append(b);}
+   body.append(grid,node('p',d.abierto?'Enlace abierto':'Enlace cerrado a nuevas aceptaciones','mgk-grupo250-note'));
+   if(Number(d.asignadas)>Number(d.cupo))body.append(node('p','Hay más entradas asignadas que el cupo. No se emitirán nuevas. Puerta rechazará las entradas al llegar al límite.','mgk-grupo250-status'));
+   const url=base+'#grupo-link='+d.token;
+   const field=node('input');field.type='url';field.readOnly=true;field.value=url;field.setAttribute('aria-label','Enlace común para los invitados');field.onclick=()=>field.select();
+   const actions=node('div',undefined,'mgk-grupo250-actions');
+   actions.append(button('Copiar enlace',async()=>{try{await copy(url);message.textContent='Enlace copiado.';}catch(e){field.focus();field.select();message.textContent='Copia el enlace seleccionado.';}}),button('Compartir',async()=>{try{await shareUrl(url,g.nombre+' · MAGGYK');}catch(e){message.textContent='No se pudo compartir. Copia el enlace.';}},true));
+   const wa=node('a','Enviar enlace por WhatsApp','whatsapp');wa.href='https://wa.me/?text='+encodeURIComponent(g.nombre+' · MAGGYK\nAbre este enlace y acepta tu entrada personal:\n'+url);wa.target='_blank';wa.rel='noopener noreferrer';
+   body.append(field,actions,wa);
+   const person=g.entradas?.find(t=>(t.responsable||t.personal)&&!t.anulada&&!t.utilizada&&uuid(t.invitacion));
+   if(person){
+    const own=node('a','Ver QR privado del responsable','mgk-private-link');own.href=base+'#entrada='+person.invitacion+(uuid(person.recepcion_entrega)?'&entrega='+person.recepcion_entrega:'');own.target='_blank';own.rel='noopener noreferrer';
+    body.append(node('p','La plaza del responsable ya está reservada dentro del cupo. Su QR personal no se comparte con los demás.','mgk-grupo250-note'),own);
+   }
+   const form=node('form');const label=node('label','Cambiar cupo de acceso');const input=node('input');input.type='number';input.required=true;input.min=String(Math.max(1,Number(d.accesos)));input.max=String(d.stock);input.step='1';input.value=String(d.cupo);label.append(input);
+   const update=node('button','Guardar cupo');update.type='submit';form.append(label,update);
+   form.onsubmit=e=>{e.preventDefault();if(busy||!valid()||!form.reportValidity())return;const n=Number(input.value);if(n<Number(d.asignadas)&&!confirm('Ya hay '+d.asignadas+' entradas asignadas. Si reduces el cupo a '+n+', cuando se alcance ese número en puerta no pasarán más personas. ¿Confirmas?'))return;request('cupo',n);};
+   body.append(form,node('p','Para superar las '+d.stock+' entradas contratadas, añade personas primero en Modificar. Cambiar el cupo no ajusta el precio ni los pagos.','mgk-grupo250-note'));
+   const bottom=node('div',undefined,'mgk-grupo250-actions');bottom.append(button(d.abierto?'Cerrar enlace':'Reabrir enlace',()=>{if(d.abierto&&!confirm('¿Cerrar nuevas aceptaciones? No se anulan entradas ya aceptadas.'))return;request(d.abierto?'cerrar':'abrir');}),button('Actualizar',()=>request('ver')));body.append(bottom);
+  }
+  body.append(button('Consultar enlace',()=>request('ver')));
+  // The card is inserted synchronously by the existing renderer.
+  queueMicrotask(()=>{if(valid())request('ver');});
+  return card;
+ };
+})();
