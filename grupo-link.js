@@ -52,8 +52,9 @@
   g.fillStyle='#08070e';for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(q.isDark(i,j))g.fillRect(x+(j+4)*z,y+(i+4)*z,z,z);
   const consumption=labelTipo(info.tipo,info.consumiciones);
   text((info.venta?money(info.precio)+'  ·  ':'')+consumption,1030,32,'#f8e5b3','bold');
-  line(1080);
-  text(info.venta?'PAGO REGISTRADO':'ENTRADA PERSONAL',1125,26,'#fff','bold');
+  if(info.venta&&info.ropero)text('INCLUYE ROPERO',1072,27,'#f8e5b3','bold');
+  line(1100);
+  text(info.venta?'PAGO REGISTRADO':'ENTRADA PERSONAL',1135,26,'#fff','bold');
   text('QR INDIVIDUAL · UN SOLO ACCESO',1172,24,'#e0c58d','bold');
   text('Preséntalo en puerta. No compartas tu QR.',1218,23,'#d8cde0');
  };
