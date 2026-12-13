@@ -491,7 +491,7 @@ validar=async function(c){
   if(!r||!r.estado)throw Error('No se pudo confirmar el acceso.');
   box.replaceChildren();
   box.dataset.state=r.estado==='VALIDA'?'VALIDA':r.estado==='PENDIENTE_PAGO'?'PENDIENTE_PAGO':'error';
-  const mensajes={VALIDA:'ACCESO AUTORIZADO · DEJAR PASAR',PENDIENTE_PAGO:'NO DEJAR PASAR · PAGO PENDIENTE',DUPLICADA:'NO DEJAR PASAR · QR YA UTILIZADO',EVENTO_INACTIVO:'NO DEJAR PASAR · EVENTO DESACTIVADO',FUERA_HORARIO:'NO DEJAR PASAR · FUERA DE HORARIO',NO_EXISTE:'QR NO VÁLIDO',ANULADA:'ENTRADA ANULADA'};
+  const mensajes={VALIDA:'ACCESO AUTORIZADO · DEJAR PASAR',PENDIENTE_PAGO:'NO DEJAR PASAR · PAGO PENDIENTE',DUPLICADA:'NO DEJAR PASAR · QR YA UTILIZADO',CUPO_COMPLETO:'NO DEJAR PASAR · CUPO DE LA RESERVA COMPLETO',EVENTO_INACTIVO:'NO DEJAR PASAR · EVENTO DESACTIVADO',FUERA_HORARIO:'NO DEJAR PASAR · FUERA DE HORARIO',NO_EXISTE:'QR NO VÁLIDO',ANULADA:'ENTRADA ANULADA'};
   if(r.evento){
    const reserva=String(r.reserva||'').trim(),evento=String(r.evento).trim(),titulo=/^evento\s/i.test(reserva)?reserva:'Evento '+reserva;
    const mismo=!!reserva&&(evento.toLocaleLowerCase('es-ES')===reserva.toLocaleLowerCase('es-ES')||evento.toLocaleLowerCase('es-ES')===titulo.toLocaleLowerCase('es-ES'));
@@ -629,5 +629,5 @@ function prepararTarjetaEnvioV22({t,token,a,datos,contar,contenido,tarjetas}){
 }
 const hashV15=location.hash.match(/^#(grupo|entrada)=([^&]+)(?:&(.*))?$/);
 if(hashV15){const opciones=new URLSearchParams(hashV15[3]||'');abrirPublicoV15(hashV15[1],hashV15[2],{entrega:opciones.get('entrega'),vista:opciones.get('vista')}).catch(e=>{const p=document.querySelector('main.panel');if(p)p.append(nodoV15('p','Conexión no disponible. Recarga la página.'));});}
-else if(!location.hash.startsWith("#resguardo=")&&!abrirAvisoSalida()&&!abrirRoperoPublico()&&!abrirEntradasPublicas())iniciar();
+else if(!location.hash.startsWith("#grupo-link=")&&!location.hash.startsWith("#resguardo=")&&!abrirAvisoSalida()&&!abrirRoperoPublico()&&!abrirEntradasPublicas())iniciar();
 
