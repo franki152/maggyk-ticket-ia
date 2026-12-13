@@ -57,7 +57,7 @@
  saleForm.append(total,charge);
  const pendingBox=node('div');pendingBox.hidden=true;const pendingText=node('p','Hay una venta pendiente de confirmar. Reintenta la misma operación; no cobres otra vez.','venta-estado');
  const retry=btn('Comprobar / reintentar',()=>submitPending());
- const discard=btn('Cancelar si NO se registró',()=>cancelPending());
+ const discard=btn('Comprobar sin emitir',()=>cancelPending());
  pendingBox.append(pendingText,retry,discard);
  const receipt=node('div',undefined,'venta-ticket');receipt.hidden=true;
  const qrTitle=node('h3','Entrada digital');const canvas=node('canvas');canvas.width=640;canvas.height=810;
@@ -148,7 +148,7 @@
   try{
    let t=await rpc('mgk_emitir',saved.p);if(Array.isArray(t))t=t[0];if(!t?.id||!uuidV15(t.codigo)||t.evento_id!==saved.p.p_evento||t.pagada!==true)throw Error('Respuesta no confirmada');
    clear(pendingKey(c));if(!same(c)||panel.hidden)return;
-   selector.value=saved.s.id;customer.value='';pendingState();drawTicket(t,saved.s);statusText('Cobro registrado. Entrada generada correctamente.');await refreshSummary();
+   selector.value=saved.s.id;customer.value='';pendingState();statusText('Cobro registrado. Entrada generada correctamente.');try{drawTicket(t,saved.s);}catch{statusText('Cobro registrado. El QR no se pudo mostrar; recupéralo desde Últimas entradas.');}await refreshSummary();
   }catch(e){if(same(c))statusText('Venta sin confirmar. NO vuelvas a cobrar. Comprueba o reintenta esta misma operación. '+(e.message||''));}
   finally{lock(false);if(same(c))pendingState();}
  }
@@ -156,22 +156,22 @@
   if(!admin()||busy)return;const c=ctx();let saved;try{saved=read(pendingKey(c));}catch(e){statusText(e.message);return;}if(!saved)return;
   lock(true);try{
    const t=await query(cliente.from('entradas').select('id,codigo,evento_id,precio,consumiciones,pagada').eq('evento_id',saved.p.p_evento).eq('mgk_solicitud',saved.p.p_solicitud).maybeSingle());if(!same(c))return;
-   if(t){clear(pendingKey(c));drawTicket(t,saved.s);statusText('La venta ya estaba registrada. No se ha duplicado.');await refreshSummary();return;}
+   if(t){clear(pendingKey(c));selector.value=saved.s.id;statusText('La venta ya estaba registrada. No se ha duplicado.');try{drawTicket(t,saved.s);}catch{statusText('La venta ya estaba registrada. Recupera el QR desde Últimas entradas.');}await refreshSummary();return;}
    // No cancelar ante una respuesta ambigua: una petición anterior podría seguir ejecutándose.
    statusText('No aparece una venta confirmada. Por seguridad, reintenta la misma operación; no se generará un segundo QR.');
   }catch(e){if(same(c))statusText('No se pudo comprobar. Mantén la operación pendiente.');}finally{lock(false);if(same(c))pendingState();}
  }
  function close(){if(panel.hidden)return;panel.hidden=true;tab.setAttribute('aria-pressed','false');seq++;summarySeq++;receipt.hidden=true;lastTicket=null;}
  const previousMode=modo;modo=function(p){close();return previousMode(p);};
- function open(){if(!admin()||busy)return;modo(false);detener();cerrarVistaRopero();$('emision').hidden=true;$('puerta').hidden=true;$('admin').hidden=true;$('modoEmitir').setAttribute('aria-pressed','false');$('modoPuerta').setAttribute('aria-pressed','false');tab.setAttribute('aria-pressed','true');panel.hidden=false;localContext=ctx();resetView();pendingState();loadSessions();panel.scrollIntoView?.({block:'start'});}
+ function open(){if(!admin()||busy)return;modo(false);detener();cerrarVistaRopero();$('emision').hidden=true;$('puerta').hidden=true;$('admin').hidden=true;$('modoEmitir').setAttribute('aria-pressed','false');$('modoPuerta').setAttribute('aria-pressed','false');tab.setAttribute('aria-pressed','true');panel.hidden=false;localContext=ctx();resetView();pendingState();restoreSessionForm();loadSessions();panel.scrollIntoView?.({block:'start'});}
+ function restoreSessionForm(){try{const p=read(eventKey(ctx()));if(!p)return;const local=t=>{const d=new Date(t);return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};sessionName.value=p.data.nombre.replace(/^Venta · /,'');start.value=local(p.data.fecha);end.value=local(p.data.fecha_fin);capacity.value=p.data.aforo;sessionPrice.value=p.data.precio;create.open=true;}catch{}}
  // No se borran registros ni accesos existentes de ropero. Se retiran sus opciones de la interfaz.
  for(const id of ['activarPuesto','altaPuesto']){const select=$(id);if(select){for(const option of [...select.options])if(option.value==='ropero')option.remove();}}
  const selectorStaff=$('selectorPuestoMGK');if(selectorStaff)for(const b of selectorStaff.querySelectorAll('button'))if(/ROPERO/i.test(b.textContent))b.remove();
- const originalRopero=$('modoRopero').onclick;
- $('modoRopero').onclick=()=>{if(puestoMGK==='ropero'){originalRopero();cerrarVistaRopero();$('puerta').hidden=true;aviso('El puesto de ropero se ha retirado. Contacta con el responsable para configurar este móvil.');} };
+ $('modoRopero').onclick=()=>{if(puestoMGK==='ropero'){cerrarVistaRopero();$('puerta').hidden=true;aviso('El puesto de ropero se ha retirado. Contacta con el responsable para configurar este móvil.');} };
  function visibility(){
   const allowed=admin();if(tab.hidden===allowed)tab.hidden=!allowed;
-  if(!allowed||(!panel.hidden&&localContext&&!same(localContext))){close();resetView();}
+  if(!panel.hidden&&(!allowed||(localContext&&!same(localContext)))){close();resetView();}
   if(!menu.hidden&&puestoMGK==='ropero'){if(!$('roperoReal').hidden)cerrarVistaRopero();if(!$('puerta').hidden)$('puerta').hidden=true;}
   if($('versionMGK').textContent==='ENTRADAS Y ROPERO')$('versionMGK').textContent='ENTRADAS';
  }
