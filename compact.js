@@ -91,7 +91,7 @@
  const ivaLabel=node('label','IVA a añadir al precio');const ivaSelect=document.createElement('select');ivaSelect.name='iva_tipo';ivaSelect.required=true;ivaSelect.id='reservaIvaTipo';ivaSelect.append(new Option('Selecciona el IVA aplicable',''),new Option('10 % · IVA aparte','10'),new Option('21 % · IVA aparte','21'));ivaLabel.append(ivaSelect);
  const ivaAyuda=node('p','Los precios son sin IVA. El impuesto se suma al total. Elige el tipo que corresponda al servicio.','mgk-ayuda');
  pasos[2].append(fila(etiqueta('pc'),etiqueta('pr')),ivaLabel,ivaAyuda,etiqueta('anticipo'),el('totalGrupo'));
- ivaSelect.addEventListener('change',()=>resumenGrupo());resumenGrupo();
+ ivaSelect.addEventListener('change',()=>resumenGrupo());
  const precioDetalles=fg.querySelector('details');precioDetalles?.remove();
  const controles=node('div',undefined,'mgk-wizard-actions');
  const anterior=node('button','‹ Atrás','secondary');anterior.id='reservaAnterior';anterior.type='button';anterior.onclick=()=>mostrarPaso(pasoActual-1);
