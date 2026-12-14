@@ -198,6 +198,7 @@ function tarjetaAdminV15(g){
  const contadores=nodoV15('div',undefined,'mgk-reservas-contadores');contadores.setAttribute('aria-label','Resumen de entradas activas');
  for(const [nombre,valor]of [['Repartidas',r.repartidas],['Aceptadas',r.aceptadas],['Accesos',r.accesos]]){const c=nodoV15('p');c.append(nodoV15('strong',valor===null?'Sin datos':String(valor)),nodoV15('span',nombre));contadores.append(c);}
  cabecera.append(contadores);
+ if([10,21].includes(Number(g.iva_tipo))&&g.base_imponible!=null&&g.importe_iva!=null)cabecera.append(nodoV15('p','Base imponible: '+eurosV15(g.base_imponible)+' · IVA '+g.iva_tipo+' %: '+eurosV15(g.importe_iva)+' · Total con IVA: '+eurosV15(g.total),'mgk-reserva-iva'));
  const saldo=nodoV15('p',Number(g.pendiente)>0?'PENDIENTE '+eurosV15(g.pendiente)+' · acceso permitido · NO ENTREGAR VALES':'PAGO COMPLETO · ENTREGAR VALES',Number(g.pendiente)>0?'mgk-pago-pendiente':'mgk-pago-completo');
  const accionesCabecera=nodoV15('div',undefined,'mgk-reserva-acciones-cabecera');
  const modificar=botonV15('Modificar',async()=>{
@@ -220,7 +221,7 @@ function tarjetaAdminV15(g){
   b.onkeydown=e=>{const claves=Object.keys(botones),i=claves.indexOf(clave);let siguiente;if(e.key==='ArrowRight')siguiente=claves[(i+1)%claves.length];else if(e.key==='ArrowLeft')siguiente=claves[(i+claves.length-1)%claves.length];else if(e.key==='Home')siguiente=claves[0];else if(e.key==='End')siguiente=claves[claves.length-1];if(siguiente){e.preventDefault();seleccionar(siguiente,true);}};
  }
  const {enviar,cobrar,imprimir,mas}=paneles;
- cobrar.append(nodoV15('p','Total '+eurosV15(g.total)+' · Recibido '+eurosV15(g.abonado),'mgk-compact-total'));
+ cobrar.append(nodoV15('p',([10,21].includes(Number(g.iva_tipo))?'Total con IVA ':'Total ')+eurosV15(g.total)+' · Recibido '+eurosV15(g.abonado),'mgk-compact-total'));
  // One durable attempt per account/local/reservation. A lost response keeps
  // that exact request, including its amount and financial snapshot, locked.
  const usuarioCobro=typeof usuarioVistaMGK==='undefined'?'':usuarioVistaMGK,localCobro=window.localActualMGK?.id;
@@ -374,7 +375,9 @@ fg.addEventListener('submit',async e=>{
   if(!/^\d{2}:\d{2}$/.test(datos.inicio)||!/^\d{2}:\d{2}$/.test(datos.fin))throw Error('Introduce el horario en Precio, pago y horario.');
   const importesNecesarios=['anticipo',...(copas>0?['pc']:[]),...(bebidas>0?['pr']:[])];
   if(importesNecesarios.some(n=>f.get(n)==null||String(f.get(n)).trim()==='')||![datos.precio_copas,datos.precio_bebidas,datos.anticipo].every(x=>Number.isFinite(x)&&x>=0&&Math.abs(x*100-Math.round(x*100))<1e-6))throw Error('Revisa los importes en Precio, pago y horario.');
-  const total=datos.copas*datos.precio_copas+datos.bebidas*datos.precio_bebidas;
+  if(f.has('iva_tipo')){const iva=Number(f.get('iva_tipo'));if(![10,21].includes(iva))throw Error('Selecciona el IVA aplicable del 10 % o 21 %.');datos.iva_tipo=iva;}
+  const baseCentimos=datos.copas*Math.round(datos.precio_copas*100)+datos.bebidas*Math.round(datos.precio_bebidas*100);
+  const total=totalReservaIvaMGK(baseCentimos,datos.iva_tipo)/100;
   if(datos.anticipo>total+1e-6)throw Error('El importe recibido no puede superar el total.');
   boton.disabled=true;boton.textContent='GENERANDO…';informar('Guardando '+personas+' entradas y preparando consumiciones…');
   const k='mgk_v15_grupo_'+JSON.stringify(datos);

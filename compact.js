@@ -87,8 +87,11 @@
  const reparto=node('p',undefined,'mgk-ayuda');reparto.id='repartoTotalCompacto';
  const responsableLabel=node('label','Oferta del responsable (incluida)');const responsableSelect=document.createElement('select');responsableSelect.name='responsable_tipo';responsableSelect.append(new Option('Automática','auto'),new Option('Copas','copas'),new Option('Cerveza, tinto o refresco','bebidas'));responsableLabel.append(responsableSelect);
  mezcla.replaceChildren(node('legend','Reparto de personas'),ofertaCopas,ofertaBebidas,responsableLabel,reparto);pasos[1].append(mezcla);
- rotular('pc','Oferta de copas (€ / persona)');rotular('pr','Otras bebidas (€ / persona)');rotular('anticipo','Importe ya recibido (€)');
- pasos[2].append(fila(etiqueta('pc'),etiqueta('pr')),etiqueta('anticipo'),el('totalGrupo'));
+ rotular('pc','Oferta de copas (€ / persona, sin IVA)');rotular('pr','Otras bebidas (€ / persona, sin IVA)');rotular('anticipo','Importe ya recibido (€)');
+ const ivaLabel=node('label','IVA a añadir al precio');const ivaSelect=document.createElement('select');ivaSelect.name='iva_tipo';ivaSelect.required=true;ivaSelect.id='reservaIvaTipo';ivaSelect.append(new Option('Selecciona el IVA aplicable',''),new Option('10 % · IVA aparte','10'),new Option('21 % · IVA aparte','21'));ivaLabel.append(ivaSelect);
+ const ivaAyuda=node('p','Los precios son sin IVA. El impuesto se suma al total. Elige el tipo que corresponda al servicio.','mgk-ayuda');
+ pasos[2].append(fila(etiqueta('pc'),etiqueta('pr')),ivaLabel,ivaAyuda,etiqueta('anticipo'),el('totalGrupo'));
+ ivaSelect.addEventListener('change',()=>resumenGrupo());resumenGrupo();
  const precioDetalles=fg.querySelector('details');precioDetalles?.remove();
  const controles=node('div',undefined,'mgk-wizard-actions');
  const anterior=node('button','‹ Atrás','secondary');anterior.id='reservaAnterior';anterior.type='button';anterior.onclick=()=>mostrarPaso(pasoActual-1);
@@ -110,13 +113,13 @@
   pasoActual=Math.max(0,Math.min(2,n));fg.dataset.paso=String(pasoActual+1);
   pasos.forEach((p,i)=>hidden(p,i!==pasoActual));
   anterior.disabled=pasoActual===0;hidden(siguiente,pasoActual===2);hidden(generar,pasoActual!==2);
-  texto(pasoTitulo,['Datos del evento','Consumiciones','Precio y confirmación'][pasoActual]);texto(progreso,'Paso '+(pasoActual+1)+' de 3');actualizarReparto();
+  texto(pasoTitulo,['Datos del evento','Consumiciones','Precio y confirmación'][pasoActual]);texto(progreso,'Paso '+(pasoActual+1)+' de 3');actualizarReparto();resumenGrupo();
   estadoGeneracion.textContent='';arriba();
  }
  function validarPaso(n){
   const inputs=[...pasos[n].querySelectorAll('input,select')];
   for(const input of inputs){if(!input.checkValidity()||(input.name==='nombre'&&!input.value.trim())){estadoGeneracion.textContent=input.name==='nombre'?'Escribe el nombre del evento.':'Revisa el campo «'+input.closest('label').childNodes[0].textContent+'».';estadoGeneracion.setAttribute('role','alert');input.focus();return false;}}
-  if(n===2){const total=Number(campo('mixto').value)*Number(campo('pc').value)+Number(campo('bebidasVisibles').value)*Number(campo('pr').value);if(Number(campo('anticipo').value)>total){estadoGeneracion.textContent='El importe recibido no puede superar el total.';estadoGeneracion.setAttribute('role','alert');campo('anticipo').focus();return false;}}
+  if(n===2){const base=Number(campo('mixto').value)*Math.round(Number(campo('pc').value)*100)+Number(campo('bebidasVisibles').value)*Math.round(Number(campo('pr').value)*100),total=totalReservaIvaMGK(base,campo('iva_tipo').value)/100;if(Number(campo('anticipo').value)>total){estadoGeneracion.textContent='El importe recibido no puede superar el total.';estadoGeneracion.setAttribute('role','alert');campo('anticipo').focus();return false;}}
   return true;
  }
  function abrirWizard(){
@@ -169,7 +172,7 @@
   const destino=rolActual==='admin'&&!esPersonalMGK()?salirAdmin:acciones;
   if(el('salir').parentElement!==destino)destino.append(el('salir'));
   hidden(el('salir'),!conectado);texto(el('salir'),staff?'Responsable':'Cerrar sesión');
-  if(conectado){const puesto=rolActual==='admin'?'JEFE':vista==='ropero'?'ROPERO':'PUERTA',local=window.localActualMGK?.nombre;texto(el('versionMGK'),puesto+(local?' · '+local:'')+' · V253');el('versionMGK').title=(local||puesto)+' · V253';}
+  if(conectado){const puesto=rolActual==='admin'?'JEFE':vista==='ropero'?'ROPERO':'PUERTA',local=window.localActualMGK?.nombre;texto(el('versionMGK'),puesto+(local?' · '+local:'')+' · V254');el('versionMGK').title=(local||puesto)+' · V254';}
   else if(publico)texto(el('versionMGK'),'ENTRADAS');
  }
  const observer=new MutationObserver(actualizarShell);

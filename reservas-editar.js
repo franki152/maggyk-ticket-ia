@@ -13,6 +13,12 @@
   const value=Number(n);if(String(n).trim()===''||!Number.isFinite(value)||value<0||value>1000000||Math.abs(value*100-Math.round(value*100))>0.00001)throw Error('Revisa '+nombre+'; usa como máximo dos decimales.');return value;
  };
  const resumen=g=>({personas:activas(g).length,total:Number(g.total),abonado:Number(g.abonado),pendiente:Number(g.pendiente)});
+ const tipoIva=g=>[10,21].includes(Number(g.iva_tipo))?Number(g.iva_tipo):0;
+ const baseCents=g=>tipoIva(g)?activas(g).reduce((s,t)=>s+centimos(t.precio),0):centimos(g.total);
+ const totalConCambio=(g,delta)=>{const base=baseCents(g)+delta;return (base+Math.round(base*tipoIva(g)/100))/100;};
+ const ivaTexto=g=>tipoIva(g)?' · IVA '+tipoIva(g)+' % aparte':'';
+ const sinIva=g=>tipoIva(g)?', sin IVA':'';
+
  function horaMadrid(value){
   if(!value)return '';
   const date=new Date(value);if(!Number.isFinite(date.getTime()))return '';
@@ -105,7 +111,7 @@
   }
   function menuEdicion(){
    base('Modificar reserva',salir);
-   cuerpo.append(ayuda(activas(grupo).length+' personas · Responsable incluido · '+dinero(grupo.total)));
+   cuerpo.append(ayuda(activas(grupo).length+' personas · Responsable incluido · '+dinero(grupo.total)+ivaTexto(grupo)));
    const opciones=[['datos','Datos del evento','Nombre, fecha y horario',editarDatos],['anadir','Añadir personas','Más entradas en esta reserva',()=>anadirPersonas(1)],['oferta','Cambiar ofertas','Bebidas, consumiciones, precio y ropero',()=>elegirOferta()],['cobro','Corregir cobro','Modificar el total ya recibido',editarCobro],['fusionar','Unir otra reserva','Juntar, por ejemplo, una ampliación',elegirUnion]];
    for(const [key,text,desc,fn]of opciones){const b=boton('',fn,{id:'editarReserva_'+key,clase:'secondary mgk-edit-opcion'});b.append(node('strong',text),node('span',desc));cuerpo.append(b);}
    cuerpo.append(ayuda('Las entradas existentes conservan sus códigos QR.'));
@@ -141,7 +147,7 @@
     const ajustar=()=>{nc.input.disabled=Number(copas.input.value||0)===0;nb.input.disabled=Number(bebidas.input.value||0)===0;nc.label.hidden=nc.input.disabled;nb.label.hidden=nb.input.disabled;};copas.input.addEventListener('input',ajustar);bebidas.input.addEventListener('input',ajustar);ajustar();
     f.append(ayuda('Ahora hay '+activas(grupo).length+' personas. Escribe solo las que se añaden.'),fila(copas.label,bebidas.label),fila(nc.label,nb.label),ayuda('Otras bebidas: cerveza, tinto de verano o refresco. El responsable ya está incluido.'));continuar(f,'Siguiente');
    }else{
-    const pc=dato('precio_copas','Copas (€ / persona)','number',d.precio_copas,{min:0,step:'0.01'}),pb=dato('precio_bebidas','Otras bebidas (€ / persona)','number',d.precio_bebidas,{min:0,step:'0.01'}),rop=dato('ropero','Ropero incluido en las nuevas entradas','checkbox',d.ropero);rop.label.classList.add('mgk-edit-checkbox');
+    const pc=dato('precio_copas','Copas (€ / persona'+sinIva(grupo)+')','number',d.precio_copas,{min:0,step:'0.01'}),pb=dato('precio_bebidas','Otras bebidas (€ / persona'+sinIva(grupo)+')','number',d.precio_bebidas,{min:0,step:'0.01'}),rop=dato('ropero','Ropero incluido en las nuevas entradas','checkbox',d.ropero);rop.label.classList.add('mgk-edit-checkbox');
     pc.input.disabled=!d.copas;pb.input.disabled=!d.bebidas;pc.label.hidden=!d.copas;pb.label.hidden=!d.bebidas;
     // Keep each draft price when returning to the first step. A category with
     // no people contributes zero to this request, without becoming free if
@@ -151,7 +157,7 @@
     const f=formulario(()=>{
      const precioCopas=d.copas?importe(pc.input.value,'el precio de copas'):0,precioBebidas=d.bebidas?importe(pb.input.value,'el precio de otras bebidas'):0;
      if(d.copas)d.precio_copas=precioCopas;if(d.bebidas)d.precio_bebidas=precioBebidas;d.ropero=rop.input.checked;
-     const datos={...d,precio_copas:precioCopas,precio_bebidas:precioBebidas},total=(centimos(grupo.total)+d.copas*centimos(precioCopas)+d.bebidas*centimos(precioBebidas))/100;
+     const datos={...d,precio_copas:precioCopas,precio_bebidas:precioBebidas},total=totalConCambio(grupo,d.copas*centimos(precioCopas)+d.bebidas*centimos(precioBebidas));
      revisar('anadir',datos,{...resumen(grupo),personas:activas(grupo).length+d.copas+d.bebidas,total,pendiente:(centimos(total)-centimos(grupo.abonado))/100},['Se añaden '+d.copas+' personas con copas y '+d.bebidas+' con otras bebidas.','El responsable sigue incluido en el total.'],()=>anadirPersonas(2));
     });
     f.append(ayuda(activas(grupo).length+' → '+(activas(grupo).length+d.copas+d.bebidas)+' personas'),fila(pc.label,pb.label),rop.label,ayuda('Los nuevos QR se añaden al mismo enlace de la reserva.'));continuar(f);
@@ -176,13 +182,13 @@
   function editarOferta(tickets,anterior={}){
    base('Oferta de '+tickets.length+(tickets.length===1?' persona':' personas'),elegirOferta);
    const baseTipo=esCopaV16(tickets[0])?'copas':'bebidas';
-   const tipo=dato('tipo_consumo','Tipo de bebida','select',anterior.tipo_consumo||baseTipo,{options:[['copas','Copas'],['bebidas','Cerveza, tinto o refresco']]}),cons=dato('consumiciones','Consumiciones por persona','select',anterior.consumiciones??tickets[0].consumiciones,{options:[[1,'1'],[2,'2'],[3,'3']]}),precio=dato('precio','Precio por persona (€)','number',anterior.precio??tickets[0].precio,{min:0,step:'0.01'}),ropero=dato('ropero','Ropero incluido','checkbox',anterior.ropero??tickets.every(t=>t.ropero));ropero.label.classList.add('mgk-edit-checkbox');
+   const tipo=dato('tipo_consumo','Tipo de bebida','select',anterior.tipo_consumo||baseTipo,{options:[['copas','Copas'],['bebidas','Cerveza, tinto o refresco']]}),cons=dato('consumiciones','Consumiciones por persona','select',anterior.consumiciones??tickets[0].consumiciones,{options:[[1,'1'],[2,'2'],[3,'3']]}),precio=dato('precio','Precio por persona (€'+sinIva(grupo)+')','number',anterior.precio??tickets[0].precio,{min:0,step:'0.01'}),ropero=dato('ropero','Ropero incluido','checkbox',anterior.ropero??tickets.every(t=>t.ropero));ropero.label.classList.add('mgk-edit-checkbox');
    const f=formulario(()=>{
     const d={entradas:tickets.map(t=>t.id),tipo_consumo:tipo.input.value,consumiciones:Number(cons.input.value),precio:importe(precio.input.value,'el precio'),ropero:ropero.input.checked};
     if(tickets.some(t=>Number(t.consumidas||0)>d.consumiciones))throw Error('Alguna entrada ya ha consumido más. No puedes reducir esa cantidad.');
     if(tickets.some(t=>Number(t.consumidas||0)>0&&(esCopaV16(t)?'copas':'bebidas')!==d.tipo_consumo))throw Error('No puedes cambiar el tipo de bebida de una entrada que ya consumió.');
     if(!d.ropero&&tickets.some(t=>t.ropero_utilizado))throw Error('Alguna entrada ya utilizó el ropero. No puedes retirarlo.');
-    const total=(centimos(grupo.total)-tickets.reduce((sum,t)=>sum+centimos(t.precio),0)+tickets.length*centimos(d.precio))/100;
+    const total=totalConCambio(grupo,-tickets.reduce((sum,t)=>sum+centimos(t.precio),0)+tickets.length*centimos(d.precio));
     if(centimos(total)<centimos(grupo.abonado))throw Error('El nuevo total sería menor que lo recibido. Revisa primero el cobro registrado.');
     revisar('oferta',d,{...resumen(grupo),total,pendiente:(centimos(total)-centimos(grupo.abonado))/100},[tickets.length+' entradas con '+d.consumiciones+' '+(d.tipo_consumo==='copas'?'copas':'consumiciones')+' por persona.','Los códigos QR y los accesos ya registrados se conservan.'],()=>editarOferta(tickets,d));
    });
@@ -197,7 +203,7 @@
    const f=formulario(async()=>{});f.onsubmit=async e=>{
     e.preventDefault();if(ocupado)return;
     try{if(!sel.input.value)throw Error('Selecciona la reserva que quieres unir.');ocupado=true;const origen=await pedir('ver',{grupo:sel.input.value});revision(origen);if(vista!==versionVista||!host.isConnected)return;
-     const after={personas:activas(grupo).length+activas(origen).length,total:(centimos(grupo.total)+centimos(origen.total))/100,abonado:(centimos(grupo.abonado)+centimos(origen.abonado))/100,pendiente:(centimos(grupo.pendiente)+centimos(origen.pendiente))/100};
+     if(tipoIva(grupo)!==tipoIva(origen))throw Error('Las reservas tienen distinto tipo de IVA o un desglose fiscal incompatible.');const total=totalConCambio(grupo,baseCents(origen)),abonado=(centimos(grupo.abonado)+centimos(origen.abonado))/100;if(centimos(total)<centimos(abonado))throw Error('El nuevo total sería menor que lo recibido. Revisa los cobros.');const after={personas:activas(grupo).length+activas(origen).length,total,abonado,pendiente:(centimos(total)-centimos(abonado))/100};
      if(after.personas>100)throw Error('La unión superaría las 100 personas que admite una reserva.');
      const unidas=[...activas(grupo),...activas(origen)],copas=unidas.filter(esCopaV16).length;
      const dia=grupo.evento?.fecha_local||fechaMadrid(grupo.evento?.fecha),inicio=grupo.evento?.inicio_local||horaMadrid(grupo.evento?.fecha),fin=grupo.evento?.fin_local||horaMadrid(grupo.evento?.fecha_fin);
