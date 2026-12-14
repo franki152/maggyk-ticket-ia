@@ -24,7 +24,7 @@ const puestoMGK=modoPersonal&&!location.hash&&['puerta','ropero'].includes(puest
 if(puestoMGK){
  const nombre=puestoMGK==='ropero'?'ROPERO':'PUERTA';
  document.getElementById('tituloAcceso').textContent='Configuración privada · '+nombre;
- document.getElementById('versionMGK').textContent=nombre+' · V254';
+ document.getElementById('versionMGK').textContent=nombre+' · V255';
  document.getElementById('salir').textContent='Configuración del responsable';
 }
 const instaladaMGK=(typeof window.matchMedia==='function'&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;

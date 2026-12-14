@@ -23,7 +23,7 @@ function setup(hash='',role='admin',perfil,fixture={}){
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})});
  w.HTMLCanvasElement.prototype.getContext=()=>ctx;w.HTMLCanvasElement.prototype.toDataURL=(tipo)=>tipo==='image/jpeg'?'data:image/jpeg;base64,/9j/2Q==':'data:image/png;base64,AA==';
  w.qrcode=()=>({addData(){},make(){},getModuleCount(){return 21},isDark(){return false}});
- w.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:'00000000-0000-4000-8000-000000074000',email:'personal@example.test'}}}}),onAuthStateChange:()=>{},getUser:async()=>({data:{user:{id:'00000000-0000-4000-8000-000000074000',email:'personal@example.test'}}}),signInWithPassword:async({password})=>{fixture.signInCalls??=[];fixture.signInCalls.push(password);return {error:password==='clave-privada'?null:{message:'incorrecta'}};},signOut:async()=>({})},rpc:async(n,p)=>{
+ w.supabase={createClient:()=>({from:fixture.from,auth:{getSession:async()=>({data:{session:{user:{id:'00000000-0000-4000-8000-000000074000',email:'personal@example.test'}}}}),onAuthStateChange:()=>{},getUser:async()=>({data:{user:{id:'00000000-0000-4000-8000-000000074000',email:'personal@example.test'}}}),signInWithPassword:async({password})=>{fixture.signInCalls??=[];fixture.signInCalls.push(password);return {error:password==='clave-privada'?null:{message:'incorrecta'}};},signOut:async()=>({})},rpc:async(n,p)=>{
   let data;
   if(n==='mgk_clave_puesto'){data={configurada:fixture.privateExitConfigured!==false,valida:fixture.privateExitConfigured!==false&&p.p_clave==='clave-privada',mensaje:fixture.privateExitConfigured===false?'Configura la contraseña desde el móvil del jefe.':'Clave incorrecta. La sesión continúa abierta.'};}else if(n==='mgk_locales'){const venue={id:'00000000-0000-4000-8000-000000070000',nombre:'MAGGYK'};data={actual:venue,locales:[venue],puede_crear:role==='admin'};}else if(n==='mgk_rosa_prueba_enlace'){data=G;}else if(n==='mgk_rosa_prueba_ver'){data=p.p_token===G?rosaPruebas:rosaPruebas.filter(t=>t.demo_token===p.p_token);}else if(n==='mgk_ropero_vaciar'){if(p.p_confirmacion==='VACIAR'){vaciados++;data={archivadas:2};}else data={total:2,ocupadas:1,prev:'prueba'};}else if(n==='mgk_ropero_operar'){
    if(p.p_accion==='listar')data=fixture.ropa?fixture.ropa.filter(t=>!t.entregada):prenda&&!prenda.entregada?[prenda]:[];
@@ -63,7 +63,8 @@ function setup(hash='',role='admin',perfil,fixture={}){
   }else data=n==='mgk_rol'?role:n==='mgk_eventos_puerta'?[{id:E,nombre:'Evento aislado',fecha:'2026-12-12T19:00:00Z'}]:n==='mgk_v15_aforo'?{aforo:50,emitidas:2,accesos:0}:n==='mgk_puerta_reservas'?(fixture.door||[{id:G,evento_id:E,reserva:'Prueba',evento:'Evento aislado',total:30,accesos:puertaCompleta?30:accesosPuerta,pendiente:grupo.pendiente}]):n==='mgk_v15_ticket'?{...entrada,codigo:I,evento:grupo.evento}:null;
   return {data,error:null};
  }} )};
- w.eval(inline+'\n'+locales+'\n'+negocios+'\n'+js+'\n'+mobile+'\n'+compact);
+ const sales=fixture.from?fs.readFileSync(root+'/ventas.js','utf8'):'';
+ w.eval(inline+'\n'+locales+'\n'+negocios+'\n'+js+'\n'+mobile+'\n'+compact+'\n'+sales);
  return dom;
 }
 (async()=>{
@@ -345,8 +346,11 @@ function setup(hash='',role='admin',perfil,fixture={}){
  assert.match(dd.querySelector('#estadoGeneracion').textContent,/30 QR guardados/);
  assert.equal(dd.querySelector('#reservaResultado').hidden,false);
  assert.ok([...dd.querySelectorAll('#reservaResultado a')].some(a=>/Enviar las 30 entradas/.test(a.textContent)));
- assert.ok([...dd.querySelectorAll('#reservaResultado button')].some(b=>b.textContent==='Imprimir consumiciones (sin QR)'));
- assert.ok([...dd.querySelectorAll('#reservaResultado button')].some(b=>b.textContent==='Guardar consumiciones en PDF'));
+ assert.ok([...dd.querySelectorAll('#reservaResultado button')].some(b=>b.textContent==='Imprimir tickets (sin QR)'));
+ assert.ok([...dd.querySelectorAll('#reservaResultado button')].some(b=>b.textContent==='Guardar tickets en PDF'));
+ const creado=dd.querySelector('#reservaResultado [data-panel="imprimir"]');
+ assert.equal(creado.querySelector('select[name=contenidoImpresion]').value,'completo');
+ assert.match(creado.textContent,/30 para clientes \+ 30 para el personal/);
  directo.window.close();
  const grupoDirecto=setup('#grupo='+G);await delay();
  const gd=grupoDirecto.window.document.querySelector('main.panel');
@@ -364,19 +368,24 @@ function setup(hash='',role='admin',perfil,fixture={}){
  const vd=adminVales.window.document;
  vd.querySelector('#v15Reservas [data-action="abrir-reserva"]').click();
  vd.querySelector('#v15Reservas [data-tab="imprimir"]').click();
- const imprimir=[...vd.querySelectorAll('#v15Reservas button')].find(b=>b.textContent==='Imprimir consumiciones (sin QR)');
+ const imprimir=[...vd.querySelectorAll('#v15Reservas button')].find(b=>b.textContent==='Imprimir tickets (sin QR)');
  assert.ok(imprimir);
  let impreso=0;
  adminVales.window.URL.createObjectURL=()=>{impreso=vd.querySelectorAll('#impresion .cupon').length;assert.equal(vd.querySelectorAll('#impresion canvas,#impresion img').length,0);return 'blob:demo';};adminVales.window.URL.revokeObjectURL=()=>{};adminVales.window.HTMLAnchorElement.prototype.click=()=>{};
  await imprimir.onclick();
  assert.equal(impreso,2);
+ assert.deepEqual(Array.from(vd.querySelectorAll('#impresion .ropa .destino'),e=>e.textContent),['CLIENTE','PERSONAL']);
+ assert.deepEqual(Array.from(vd.querySelectorAll('#impresion .ropa .numero'),e=>e.textContent),['001','001']);
  const ejemplo=adminVales.window.valesV16([{t:{id:I,cliente:'Eva 001',consumiciones:3},evento:grupo.evento},{t:{id:T,cliente:'Eva 002',consumiciones:2},evento:grupo.evento}]);
  assert.equal(ejemplo.length,2);assert.equal(ejemplo[0].n,3);assert.equal(ejemplo[1].n,2);assert.equal(ejemplo.filter(x=>x.copa).length,1);
  const pdfClaro=adminVales.window.pdfValesV16(Array.from({length:30},(_,i)=>ejemplo[i%2]));
  assert.match(pdfClaro,/\/Type \/Pages \/Count 5 /);assert.ok(pdfClaro.includes('1 COPA'));assert.ok(pdfClaro.includes('1 CONSUMICI'));assert.ok(pdfClaro.includes('EVENTO:'));assert.ok(pdfClaro.includes('ENTRADA 001/002'));assert.ok(pdfClaro.includes('3 COPAS'));assert.ok(pdfClaro.includes('2 CONSUMICIONES'));assert.ok(pdfClaro.includes('1 1 1 rg'));assert.ok(!pdfClaro.includes('/Subtype /Image'));
+ assert.equal(pdfClaro.split('(PERSONAL)').length-1,30);
+ assert.equal(pdfClaro.split('(CLIENTE)').length-1,30);
+ assert.ok(!pdfClaro.includes(T)&&!pdfClaro.includes(I));
  assert.equal(pdfClaro.slice(Number(pdfClaro.match(/startxref\n(\d+)/)[1]),Number(pdfClaro.match(/startxref\n(\d+)/)[1])+4),'xref');
  assert.match(vd.querySelector('#impresion').textContent,/TINTO DE VERANO/);
- assert.ok([...vd.querySelectorAll('#v15Reservas button')].some(b=>b.textContent==='Guardar consumiciones en PDF'));
+ assert.ok([...vd.querySelectorAll('#v15Reservas button')].some(b=>b.textContent==='Guardar tickets en PDF'));
  const eliminar=[...vd.querySelectorAll('#v15Reservas button')].find(b=>b.textContent==='Eliminar reserva');
  assert.ok(eliminar);
  vd.querySelector('#v15Reservas [data-tab="mas"]').click();
@@ -454,9 +463,19 @@ function setup(hash='',role='admin',perfil,fixture={}){
  inputs[0].value='2';inputs[0].dispatchEvent(new ranges.window.Event('input'));inputs[1].value='2';
  let rangeCoupons=0;
  ranges.window.URL.createObjectURL=()=>{rangeCoupons=rd.querySelectorAll('#impresion .cupon').length;return 'blob:fixture';};ranges.window.URL.revokeObjectURL=()=>{};ranges.window.HTMLAnchorElement.prototype.click=()=>{};
- await [...rd.querySelectorAll('[data-panel="imprimir"] button')].find(b=>b.textContent==='Imprimir consumiciones (sin QR)').onclick();
+ await [...rd.querySelectorAll('[data-panel="imprimir"] button')].find(b=>b.textContent==='Imprimir tickets (sin QR)').onclick();
  assert.equal(rangeCoupons,4); // Personas 2 y 3: tres bebidas y una copa.
  assert.equal(rd.querySelectorAll('#impresion canvas,#impresion img').length,0);
+ const refs=()=>Array.from(rd.querySelectorAll('#impresion .ropa .ref'),n=>n.textContent);
+ const pares=refs();
+ assert.deepEqual(Array.from(rd.querySelectorAll('#impresion .ropa .numero'),n=>n.textContent),['002','002','003','003']);
+ assert.ok(pares[0]===pares[1]&&pares[2]===pares[3]&&pares[0]!==pares[2]);
+ const contenido=rd.querySelector('[data-panel="imprimir"] select[name=contenidoImpresion]');
+ const pdfBtn=[...rd.querySelectorAll('[data-panel="imprimir"] button')].find(b=>b.textContent==='Guardar tickets en PDF');
+ contenido.value='ropero';contenido.onchange();await pdfBtn.onclick();
+ assert.equal(rangeCoupons,0);assert.deepEqual(refs(),pares);
+ contenido.value='consumos';contenido.onchange();await pdfBtn.onclick();
+ assert.equal(rangeCoupons,4);assert.deepEqual(refs(),[]);
  ranges.window.close();
 
  // A cancellation leaves a gap in stable ticket numbers. Never print the
@@ -466,11 +485,45 @@ function setup(hash='',role='admin',perfil,fixture={}){
  const printable=cancelPrint.window.consumosParaImprimirMGK(cancelGroup),strips=cancelPrint.window.valesV16(printable);
  assert.equal(strips.length,38);assert.equal(strips.at(-1).persona,39);assert.equal(strips.at(-1).total,38);assert.equal(strips.at(-1).ocultarTotal,true);
  const cancelledPDF=cancelPrint.window.pdfValesV16(strips);assert.ok(cancelledPDF.includes('ENTRADA 039)'));assert.ok(!cancelledPDF.includes('ENTRADA 021'));assert.ok(!cancelledPDF.includes('ENTRADA 039/'));
+ const soloRopero=cancelPrint.window.pdfValesV16(cancelPrint.window.valesV16(printable,'ropero'));
+ assert.ok(soloRopero.includes('/Count 4 ')&&!soloRopero.includes('(021)')&&!soloRopero.includes('1 COPA'));
+ assert.equal(soloRopero.split('(039)').length-1,2);
+ assert.equal(soloRopero.split('(PERSONAL)').length-1,38);
+ assert.equal(soloRopero.split('(CLIENTE)').length-1,38);
  cancelPrint.window.URL.createObjectURL=()=> 'blob:cancelled';cancelPrint.window.URL.revokeObjectURL=()=>{};cancelPrint.window.HTMLAnchorElement.prototype.click=()=>{};
  cancelPrint.window.imprimirConsumosV15(cancelGroup,'pdf',38,2);
  assert.deepEqual(Array.from(cd.querySelectorAll('#impresion .cab .nota'),x=>x.textContent),['Entrada 038','Entrada 039']);
  assert.equal(cd.querySelectorAll('#impresion .cupon').length,4);cancelPrint.window.close();
  console.log('OK: anular conserva números, excluye vales anulados y evita denominadores incorrectos');
+
+ // Venta mixta, con y sin ropero. No se toca la base de datos.
+ const sesion={id:E,nombre:'Venta · Prueba',fecha:'2099-12-12T19:00:00Z',activo:true,precio:12,aforo:300};
+ const ventas=[1,2,3,4,5,6].map(n=>({id:uid(9010+n),evento_id:E,codigo:uid(9100+n),numero_venta_v251:n,
+  precio:12,consumiciones:1,pagada:n!==6,utilizada:n===4,anulada:n===3,ropero:n!==2}));
+ const from=tabla=>({select(){return this;},eq(){return this;},order(){return this;},range(){return {data:tabla==='eventos'?[sesion]:ventas};}});
+ const sale=setup('','admin',null,{groups:[],from});await delay();
+ const sw=sale.window,sdSale=sw.document;
+ const descargas=[];sw.Blob=Blob;sw.URL.createObjectURL=blob=>{descargas.push(blob);return 'blob:sale';};
+ sw.URL.revokeObjectURL=()=>{};sw.HTMLAnchorElement.prototype.click=()=>{};
+ sdSale.querySelector('#modoVentas249').click();await delay();
+ const rangoVenta=sdSale.querySelector('#ventas249 div.venta-print-range form');
+ const imprimirVenta=async()=>{const prev=descargas.length;rangoVenta.requestSubmit();assert.equal(descargas.length,prev+1);return descargas.at(-1).text();};
+ const pdfVenta=await imprimirVenta();
+ assert.equal(pdfVenta.split('(QR: un solo acceso)').length-1,3);
+ assert.equal(pdfVenta.split('(CLIENTE)').length-1,2);assert.equal(pdfVenta.split('(PERSONAL)').length-1,2);
+ const codigosRopero=pdf=>pdf.match(/V-[A-F0-9]{8}/g);
+ assert.deepEqual(codigosRopero(pdfVenta),['V-00009011','V-00009011','V-00009015','V-00009015']);
+ rangoVenta.querySelector('input[type=checkbox]').checked=true;
+ const talonesVenta=await imprimirVenta();
+ assert.deepEqual(codigosRopero(talonesVenta),codigosRopero(pdfVenta));
+ assert.ok(!talonesVenta.includes('QR:')&&!talonesVenta.includes('PAGADA')&&!talonesVenta.includes(ventas[0].codigo));
+ sdSale.querySelector('.venta-registro .venta-registro-acciones button').click();
+ const emitirSeleccionada=[...sdSale.querySelectorAll('.venta-ticket button')].find(b=>b.textContent==='Imprimir entrada seleccionada');
+ emitirSeleccionada.click();
+ const pdfIndividualVenta=await descargas.at(-1).text();
+ assert.deepEqual(codigosRopero(pdfIndividualVenta),['V-00009015','V-00009015']);assert.equal(pdfIndividualVenta.split('(QR: un solo acceso)').length-1,1);
+ sale.window.close();
+ console.log('OK: dos copias por persona, números y referencias estables, rangos, ventas mixtas y reimpresión sin QR');
 
  const cancelPublic={publicGroup:{...grupo,entradas:[1,2,3].map(n=>({...entrada,id:uid(8800+n),numero_paquete:n,cliente:'Invitado '+n,responsable:n===1,anulada:n===2,envio:n===2?'confirmado':'pendiente',envio_confirmacion:n===2?'manual_publico':null,utilizada:false}))}};
  const cancelledPackage=setup('#grupo='+G,'admin',null,cancelPublic);await delay();const cpd=cancelledPackage.window.document.querySelector('main.panel');

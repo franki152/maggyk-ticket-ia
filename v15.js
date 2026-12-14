@@ -39,15 +39,15 @@ function enlaceInstagramV16(estado){
 function claveAlmacenV19(k){return (window.localActualMGK?.id?'local_'+window.localActualMGK.id+'_':'')+k;}
 function claveV15(k){k=claveAlmacenV19(k);try{let x=localStorage.getItem(k);if(!x){x=crypto.randomUUID();localStorage.setItem(k,x);}return x;}catch{return crypto.randomUUID();}}
 function borrarClaveV15(k){try{localStorage.removeItem(claveAlmacenV19(k));}catch{}}
-// Los QR de acceso se comparten digitalmente. Solo se imprimen vales de bebida.
+// La selección de papel no cambia prestaciones, precios ni QR de la reserva.
 function consumosParaImprimirMGK(g){const total=g.entradas.filter(t=>!t.anulada).length,ocultarTotal=g.entradas.some(t=>t.anulada);return ordenarEntradasMGK(g.entradas).map((t,i)=>({t,tipo:tipoV15(t),evento:g.evento,reserva:g.nombre,persona:numeroEntradaMGK(t)||i+1,total,ocultarTotal})).filter(x=>!x.t.anulada&&[1,2,3].includes(Number(x.t.consumiciones)));}
-function imprimirConsumosV15(g,modo,desde=1,cantidad=null){
+function imprimirConsumosV15(g,modo,desde=1,cantidad=null,contenido='completo'){
  if(rolActual!=='admin')throw Error('Solo administración');
  const todas=consumosParaImprimirMGK(g),inicio=g.entradas.every(numeroEntradaMGK)?todas.findIndex(x=>x.persona===desde):desde-1,n=cantidad==null?todas.length-inicio:Number(cantidad);
  if(!Number.isInteger(desde)||!Number.isInteger(n)||desde<1||inicio<0||n<1||inicio+n>todas.length)throw Error('Selecciona un número de entrada disponible y una cantidad válida.');const items=todas.slice(inicio,inicio+n);
  if(!items.length)throw Error('No hay consumiciones para imprimir.');
  const anterior=lote;lote=items;
- try{el('imprimirGrupo').onclick(modo);}finally{lote=anterior;}
+ try{el('imprimirGrupo').onclick(modo,contenido);}finally{lote=anterior;}
 }
 const tamPaginaV15=3;
 let consultasV15=0,paginaGruposV15=0,gruposGuardadosV15=[],reservaAbiertaV15=null,detalleNumeroV15=0;
@@ -346,8 +346,23 @@ function tarjetaAdminV15(g){
  const ld=nodoV15('label','Desde el ticket número');ld.append(desde);const lc=nodoV15('label','Cuántos tickets de persona imprimir');lc.append(cantidad);
  desde.oninput=()=>{const inicio=numeros.indexOf(Number(desde.value)),max=inicio<0?0:imprimibles-inicio;cantidad.max=String(max);if(Number(cantidad.value)>max)cantidad.value=String(max);else if(max>0&&Number(cantidad.value)<1)cantidad.value='1';};
  const rango=nodoV15('div',undefined,'mgk-compact-rango');rango.append(ld,lc);
- imprimir.append(rango,botonV15('Imprimir consumiciones (sin QR)',async()=>imprimirConsumosV15(g,'imprimir',Number(desde.value),Number(cantidad.value))),
- botonV15('Guardar consumiciones en PDF',async()=>imprimirConsumosV15(g,'pdf',Number(desde.value),Number(cantidad.value))));
+ const formato=nodoV15('label','Qué imprimir'),contenido=nodoV15('select');
+ contenido.name='contenidoImpresion';
+ contenido.append(new Option('Consumiciones + ropero','completo'),new Option('Solo consumiciones','consumos'),new Option('Solo ropero','ropero'));
+ formato.append(contenido);
+ const detalleImpresion=nodoV15('p','','mgk-ayuda');
+ detalleImpresion.setAttribute('aria-live','polite');
+ const actualizarImpresion=()=>{
+  const n=Number(cantidad.value),inicio=numeros.indexOf(Number(desde.value));
+  const valido=inicio>=0&&Number.isInteger(n)&&n>0&&n<=imprimibles-inicio;
+  detalleImpresion.textContent=!valido?'Revisa el número de entrada y la cantidad.':contenido.value==='consumos'?'Solo vales de bebida, sin resguardos de ropero.':
+    'Ropero · '+n+' para clientes + '+n+' para el personal. Cada pareja lleva el mismo número y referencia.';
+ };
+ for(const control of [desde,cantidad])control.addEventListener('input',actualizarImpresion);
+ contenido.onchange=actualizarImpresion;actualizarImpresion();
+ const preparar=modo=>imprimirConsumosV15(g,modo,Number(desde.value),Number(cantidad.value),contenido.value);
+ imprimir.append(rango,formato,detalleImpresion,botonV15('Imprimir tickets (sin QR)',()=>preparar('imprimir')),
+ botonV15('Guardar tickets en PDF',()=>preparar('pdf')));
  const eliminar=botonV15('Eliminar reserva',async()=>{
   if(rolActual!=='admin')throw Error('Solo administración');
   if(!confirm('¿Eliminar la reserva '+g.nombre+'? Sus entradas quedarán anuladas y no podrán utilizarse. Los pagos y accesos se conservan; no se realiza ningún reembolso automático.'))return;
@@ -385,7 +400,7 @@ fg.addEventListener('submit',async e=>{
   if(!g||!uuidV15(g.token)||!Array.isArray(g.entradas)||g.entradas.length!==personas)throw Error('No se pudo confirmar la creación. Revisa Reservas guardadas antes de repetir.');
   mostrarResultadoReservaV15(g,'Reserva creada correctamente');
   borrarClaveV15(k);fg.reset();resumenGrupo();
-  informar(personas+' QR guardados. Ya puedes enviarlos e imprimir las consumiciones.');
+  informar(personas+' QR guardados. Ya puedes enviarlos e imprimir las consumiciones y los resguardos de ropero.');
   aviso('Reserva creada · '+g.entradas.length+' QR guardados.');
   try{await cargarEventos();if(g.evento?.id){el('eventos').value=g.evento.id;await cargarAforoV15();}}catch{}
   resultado.scrollIntoView?.({behavior:'smooth',block:'start'});

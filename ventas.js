@@ -1,4 +1,4 @@
-/* MAGGYK V252 — ventas, anulaciones e historial por fecha. */
+/* MAGGYK V255 · ventas, historial y resguardos de ropero. */
 (function instalarVentas249(){
  'use strict';
  if(document.getElementById('ventas249'))return;
@@ -46,7 +46,7 @@
  #ventas249 button[disabled]{opacity:.5} #modoVentas249[aria-pressed=true]{background:var(--mgk-accent,#520bc4)!important}
  `);document.head.append(style);
  const title=node('h2','Venta de entradas');
- const version=node('p','V254 · Ventas e historial','mgk-ayuda');
+ const version=node('p','V255 · Ventas e historial','mgk-ayuda');
  const historyTabs=node('div',undefined,'venta-history-tabs');
  const activeTab=btn('Ventas actuales',()=>switchHistory(false)),historyTab=btn('Historial de ventas',()=>switchHistory(true));
  historyTabs.append(activeTab,historyTab);
@@ -74,7 +74,7 @@
  presetLabel.append(preset);saleForm.append(presetLabel);
  const price=field(saleForm,'Precio de la entrada (€)','precio','number',{required:true,min:'0',max:'99999',step:'0.01'});
  const drinks=field(saleForm,'Consumiciones por persona','consumiciones','number',{required:true,min:'0',max:'99',step:'1',value:'1'});
- const roperoLabel=node('label',undefined,'venta-check'),ropero=node('input');ropero.type='checkbox';ropero.checked=true;roperoLabel.append(ropero,node('span','Incluye ropero'));saleForm.append(roperoLabel);
+ const roperoLabel=node('label',undefined,'venta-check'),ropero=node('input');ropero.type='checkbox';ropero.checked=true;roperoLabel.append(ropero,node('span','Incluye ropero · 2 resguardos al imprimir'));saleForm.append(roperoLabel);
  const quantity=field(saleForm,'Número de personas (1–300)','cantidad','number',{required:true,min:'1',max:'300',step:'1',value:'1'});
  const customer=field(saleForm,'Nombre (opcional)','cliente','text',{maxLength:120,placeholder:'Venta directa'});
  const total=node('strong',money(12),'venta-total');
@@ -94,17 +94,23 @@
  const save=btn('Guardar QR',()=>{if(!lastTicket)return;const a=node('a');a.download='MAGGYK-entrada-'+lastTicket.id+'.png';a.href=canvas.toDataURL('image/png');a.click();});
  const share=btn('Compartir entrada',async()=>{if(!lastTicket)return;try{const blob=await new Promise(r=>canvas.toBlob(r));if(!blob)throw Error('No se pudo preparar el QR');const f=new File([blob],'MAGGYK-entrada.png',{type:'image/png'});if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f],text:'Entrada MAGGYK · QR de un solo uso'});else save.click();}catch(e){if(e.name!=='AbortError')status.textContent=e.message;}});
  const ticketPicker=node('select');ticketPicker.setAttribute('aria-label','Seleccionar entrada del lote');ticketPicker.onchange=()=>{const t=receiptTickets.find(t=>t.id===ticketPicker.value);if(t&&receiptSession)drawTicket(t,receiptSession);};
- const printOne=btn('Imprimir entrada seleccionada',()=>printTickets(lastTicket?[lastTicket]:[],receiptSession),'');
- const printAll=btn('Imprimir todas las entradas de la venta',()=>printTickets(receiptTickets,receiptSession),'');
- receipt.append(qrTitle,ticketPicker,canvas,printOne,printAll,save,share);
+ function printChoice(){
+  const label=node('label',undefined,'venta-check'),input=node('input');input.type='checkbox';
+  label.append(input,node('span','Solo resguardos de ropero (sin QR)'));
+  return {label,input};
+ }
+ const receiptChoice=printChoice(),rangeChoice=printChoice();
+ const printOne=btn('Imprimir entrada seleccionada',()=>printTickets(lastTicket?[lastTicket]:[],receiptSession,receiptChoice.input.checked),'');
+ const printAll=btn('Imprimir todas las entradas de la venta',()=>printTickets(receiptTickets,receiptSession,receiptChoice.input.checked),'');
+ receipt.append(qrTitle,ticketPicker,canvas,receiptChoice.label,printOne,printAll,save,share);
  const summary=node('div',undefined,'venta-resumen'),records=node('div');records.setAttribute('aria-label','Últimas entradas de venta directa');
  const refresh=btn('Actualizar ventas',()=>loadSessions());
  const printRange=node('div',undefined,'venta-print-range');printRange.hidden=true;
  const rangeForm=node('form');printRange.append(node('h3','Imprimir entradas vendidas'));
  const rangeStart=field(rangeForm,'Desde el número','desde','number',{required:true,min:'1',step:'1',value:'1'});
  const rangeEnd=field(rangeForm,'Hasta el número','hasta','number',{required:true,min:'1',step:'1',value:'300'});
- const rangeButton=node('button','Imprimir rango / guardar PDF');rangeButton.type='submit';rangeForm.append(rangeButton);
- printRange.append(rangeForm,node('p','Solo se imprimen entradas pagadas y no anuladas. Las reimpresiones mantienen el mismo QR y número.','mgk-ayuda'));
+ const rangeButton=node('button','Imprimir rango / guardar PDF');rangeButton.type='submit';rangeForm.append(rangeChoice.label,rangeButton);
+ printRange.append(rangeForm,node('p','Solo entradas pagadas, sin usar y sin anular. Cada entrada con ropero lleva una copia para el cliente y otra para el personal. Al reimprimir se conservan los números.','mgk-ayuda'));
  const cancelBox=node('details');cancelBox.className='venta-print-range';cancelBox.hidden=true;cancelBox.append(node('summary','Anular ventas'));
  const cancelForm=node('form');
  const cancelStart=field(cancelForm,'Desde el número','desde','number',{required:true,min:'1',step:'1',value:'1'});
@@ -113,7 +119,7 @@
  const cancelAll=btn('Anular todas las entradas sin usar de esta sesión',()=>cancelTickets(soldTickets.filter(t=>!t.utilizada)),'venta-danger');
  cancelBox.append(node('p','Solo se anulan entradas pagadas que no hayan sido utilizadas. Los QR dejan de ser válidos y la venta se conserva como anulada. No se realiza ningún reembolso automático.','mgk-ayuda'),cancelForm,cancelAll);
  cancelForm.onsubmit=e=>{e.preventDefault();if(!cancelForm.reportValidity())return;const a=Number(cancelStart.value),b=Number(cancelEnd.value);if(!Number.isInteger(a)||!Number.isInteger(b)||b<a||b-a>=300){statusText('Selecciona un rango de hasta 300 números.');return;}const selected=soldTickets.filter(t=>t.numero_venta_v251>=a&&t.numero_venta_v251<=b);if(selected.some(t=>t.utilizada)){statusText('El rango contiene entradas utilizadas. No se ha anulado ninguna.');return;}cancelTickets(selected);};
- rangeForm.onsubmit=e=>{e.preventDefault();if(!rangeForm.reportValidity()||!admin()||!session())return;const a=Number(rangeStart.value),b=Number(rangeEnd.value);if(!Number.isInteger(a)||!Number.isInteger(b)||b<a||b-a>=300){statusText('Selecciona un rango de hasta 300 números.');return;}const selected=soldTickets.filter(t=>t.numero_venta_v251>=a&&t.numero_venta_v251<=b&&!t.utilizada);if(!selected.length){statusText('No hay entradas pagadas pendientes de acceso en ese rango.');return;}printTickets(selected,session());};
+ rangeForm.onsubmit=e=>{e.preventDefault();if(!rangeForm.reportValidity()||!admin()||!session())return;const a=Number(rangeStart.value),b=Number(rangeEnd.value);if(!Number.isInteger(a)||!Number.isInteger(b)||b<a||b-a>=300){statusText('Selecciona un rango de hasta 300 números.');return;}const selected=soldTickets.filter(t=>t.numero_venta_v251>=a&&t.numero_venta_v251<=b&&!t.utilizada);if(!selected.length){statusText('No hay entradas pagadas pendientes de acceso en ese rango.');return;}printTickets(selected,session(),rangeChoice.input.checked);};
 
  panel.append(title,version,historyTabs,dateLabel,clearDate,selector,closedNote,create,archiveBox,status,saleForm,pendingBox,receipt,summary,refresh,printRange,cancelBox,records);
  let sessions=[],busy=false,seq=0,summarySeq=0,lastTicket=null,localContext=null,receiptTickets=[],receiptSession=null,soldTickets=[],showHistory=false;
@@ -146,7 +152,7 @@
   archiveBox.hidden=!target;archiveOne.textContent=showHistory?'Recuperar esta sesión':'Archivar esta sesión';archiveDay.hidden=showHistory;
   closedNote.hidden=!!(target&&sellable(target)&&!showHistory);
   closedNote.textContent=showHistory?'Aquí se guardan las sesiones archivadas.':target?'Sesión cerrada. Puedes consultar, imprimir, anular o archivar sus ventas. Abre otra sesión para vender.':'Abre una sesión para empezar a vender entradas.';
-  syncPrice();refreshSummary();
+  rangeChoice.input.checked=false;syncPrice();refreshSummary();
  }
  async function loadSessions(preferred){
   if(!admin()||panel.hidden)return;
@@ -188,6 +194,8 @@
   try{
    const rows=[];for(let from=0;;from+=500){const part=await query(cliente.from('entradas').select('id,codigo,evento_id,cliente,precio,consumiciones,ropero,pagada,utilizada,anulada,creada,mgk_solicitud,numero_venta_v251').eq('evento_id',s.id).order('creada',{ascending:false}).order('id',{ascending:false}).range(from,from+499));if(!same(c)||n!==summarySeq||panel.hidden)return;rows.push(...(part||[]));if(!part||part.length<500)break;}
    const active=rows.filter(t=>t.anulada!==true),paid=active.filter(t=>t.pagada===true),count=active.length,voided=rows.filter(t=>t.anulada===true&&t.pagada===true);soldTickets=paid.sort((a,b)=>a.numero_venta_v251-b.numero_venta_v251);printRange.hidden=!paid.some(t=>!t.utilizada);cancelBox.hidden=!paid.some(t=>!t.utilizada);if(paid.length){cancelStart.value=String(paid[0].numero_venta_v251||1);cancelEnd.value=cancelStart.value;}if(paid.length){rangeStart.value=String(paid[0].numero_venta_v251||1);rangeEnd.value=String(paid[Math.min(299,paid.length-1)].numero_venta_v251||300);}
+   rangeChoice.label.hidden=!paid.some(t=>!t.utilizada&&t.ropero===true);
+   if(rangeChoice.label.hidden)rangeChoice.input.checked=false;
    for(const [label,value] of [['Vendidas',String(paid.length)],['Cobrado vigente',money(paid.reduce((a,t)=>a+Number(t.precio),0))],['Anuladas',String(voided.length)],['Importe anulado',money(voided.reduce((a,t)=>a+Number(t.precio),0))],['Con ropero',String(paid.filter(t=>t.ropero===true).length)],['Accesos',String(active.filter(t=>t.utilizada===true).length)],['Disponibles',String(Math.max(0,Number(s.aforo)-count))]]){const box=node('div');box.append(node('span',label),node('strong',value));summary.append(box);}
    records.append(node('h3','Últimas entradas'));
    if(!paid.length)records.append(node('p','Todavía no hay ventas confirmadas.','mgk-ayuda'));
@@ -216,6 +224,8 @@
  function drawTicket(t,s){
   if(!t?.codigo||!uuidV15(t.codigo))throw Error('QR no válido.');
   lastTicket=t;ticketPicker.value=t.id;
+  receiptChoice.label.hidden=t.ropero!==true;
+  receiptChoice.input.checked=false;
  qrTitle.textContent='Entrada Nº '+num(t)+(receiptTickets.length>1?' · '+receiptTickets.length+' entradas':'');
  if(typeof window.mgkPintarTicket250==='function'){window.mgkPintarTicket250(canvas,{codigo:t.codigo,marca:nombreNegocioMGK(),evento:s.nombre,fecha:s.fecha,nombre:t.cliente||'Venta directa',precio:t.precio,consumiciones:t.consumiciones,tipo:'bebidas',venta:true,ropero:t.ropero===true,numero:t.numero_venta_v251});receipt.hidden=false;return;}
   const q=qrcode(0,'M');q.addData(t.codigo);q.make();const g=canvas.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,640,810);g.fillStyle='#151020';g.textAlign='center';
@@ -275,21 +285,24 @@
  const previousMode=modo;modo=function(p){close();return previousMode(p);};
  function open(){if(!admin()||busy)return;modo(false);detener();cerrarVistaRopero();$('emision').hidden=true;$('puerta').hidden=true;$('admin').hidden=true;$('modoEmitir').setAttribute('aria-pressed','false');$('modoPuerta').setAttribute('aria-pressed','false');tab.setAttribute('aria-pressed','true');panel.hidden=false;localContext=ctx();showHistory=false;dateFilter.value='';activeTab.setAttribute('aria-pressed','true');historyTab.setAttribute('aria-pressed','false');resetView();pendingState();restoreSessionForm();loadSessions();panel.scrollIntoView?.({block:'start'});}
 
+function salePair(t,s,brand){
+ const day=new Date(s.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid'});
+ return parRoperoMGK(t,t.numero_venta_v251,brand,String(s.nombre||'').replace(/^Venta · /,''),day,'V');
+}
 function buildPDF(tickets,session,brand){
  const W=595.28,H=841.89,margin=24,boxW=W-margin*2,boxH=150,gap=8,perPage=5;
  const sanitize=v=>String(v??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/€/g,' EUR').replace(/[^\x20-\x7e]/g,' ').replace(/([\\()])/g,'\\$1');
  const fmt=n=>Number(n.toFixed(2)).toString();
- let objs=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'],kids=[];
+ let objs=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'],kids=[];
  function makePage(items,pno){
   let out='0 g 0 G 0.8 w\n';
   function rect(x,y,w,h,fill=false){out+=[x,y,w,h].map(fmt).join(' ')+' re '+(fill?'f':'S')+'\n';}
-  function line(x,y,x2,y2,dash=false){out+=(dash?'[3 3] 0 d\n':'[] 0 d\n')+[x,y].map(fmt).join(' ')+' m '+[x2,y2].map(fmt).join(' ')+' l S\n[] 0 d\n';}
-  function txt(x,y,size,v,bold=false,max=200){let z=String(v??'');const maxChars=Math.max(1,Math.floor(max/(size*.56)));if(z.length>maxChars)z=z.slice(0,maxChars-3)+'...';out+='BT /F'+(bold?'2':'1')+' '+fmt(size)+' Tf 1 0 0 1 '+fmt(x)+' '+fmt(y)+' Tm ('+sanitize(z)+') Tj ET\n';}
+  function txt(x,y,size,v,bold=false,max=200){const z=textoPdfMGK.recortar(String(v??''),size,max);out+='BT /F'+(bold?'2':'1')+' '+fmt(size)+' Tf 1 0 0 1 '+fmt(x)+' '+fmt(y)+' Tm ('+sanitize(z)+') Tj ET\n';}
   txt(margin,H-15,8,brand+' | Entradas de venta directa',true,350);txt(W-70,H-15,8,'Pag. '+pno);
   items.forEach((t,i)=>{
-   const y=H-24-boxH-i*(boxH+gap),x=margin,stub=t.ropero===true?120:0,mainW=boxW-stub,number=String(t.numero_venta_v251).padStart(3,'0'),qrX=x+mainW-108,qrY=y+24;
+   const y=H-24-boxH-i*(boxH+gap),x=margin,stub=t.ropero===true?188:0,mainW=boxW-stub,number=String(t.numero_venta_v251).padStart(3,'0'),qrX=x+mainW-108,qrY=y+24;
    rect(x,y,boxW,boxH);
-   if(stub){line(x+mainW,y,x+mainW,y+boxH,true);txt(x+mainW+10,y+boxH-20,14,'MAGGYK',true,100);txt(x+mainW+10,y+boxH-36,10,'ROPERO',true,100);txt(x+mainW+10,y+boxH-71,29,number,true,100);txt(x+mainW+10,y+42,9,'Resguardo ropero',true,100);txt(x+mainW+10,y+28,8,'Conservar junto',false,100);txt(x+mainW+10,y+17,8,'a la prenda',false,100);}
+   if(stub)out+=pdfParRoperoMGK(salePair(t,session,brand),x+mainW,y,stub,boxH,'F2');
    const tx=x+10,mw=mainW-124;
    txt(tx,y+boxH-20,18,brand,true,mw);txt(tx,y+boxH-34,9,'ENTRADA DE VENTA DIRECTA',true,mw);
    txt(tx,y+boxH-56,18,'Nº '+number,true,mw);
@@ -313,16 +326,19 @@ function buildPDF(tickets,session,brand){
  let pdf='%PDF-1.4\n',offsets=[0];for(let i=0;i<objs.length;i++){offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+objs[i]+'\nendobj\n';}
  const pos=pdf.length;pdf+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+pos+'\n%%EOF';return pdf;
 }
-function printTickets(tickets,s){
+function printTickets(tickets,s,onlyCoats=false){
  if(!admin()||!s||session()?.id!==s.id||panel.hidden||document.body.dataset.mgkView==='config')return;
  try{
   const valid=tickets.filter(t=>t.evento_id===s.id&&t.pagada===true&&!t.anulada&&!t.utilizada&&uuidV15(t.codigo)&&Number.isInteger(t.numero_venta_v251));
   if(!valid.length)throw Error('No hay entradas válidas para imprimir.');
   const ordered=[...valid].sort((a,b)=>a.numero_venta_v251-b.numero_venta_v251);
-  const pdf=buildPDF(ordered,s,nombreNegocioMGK());
+  const brand=nombreNegocioMGK(),coats=ordered.filter(t=>t.ropero===true);
+  if(onlyCoats&&!coats.length)throw Error('Ninguna de las entradas seleccionadas incluye ropero.');
+  const pdf=onlyCoats?pdfValesV16(coats.map(t=>({n:0,ropero:salePair(t,s,brand)}))):buildPDF(ordered,s,brand);
   const url=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));const a=node('a');
-  a.href=url;a.download='MAGGYK-entradas-'+num(ordered[0])+'-'+num(ordered[ordered.length-1])+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
-  statusText('PDF de '+ordered.length+' entrada(s) preparado. Ábrelo en Descargas y pulsa Imprimir. No se ha generado otra venta.');
+  a.href=url;a.download=(onlyCoats?'MAGGYK-ropero-':'MAGGYK-entradas-')+num(ordered[0])+'-'+num(ordered[ordered.length-1])+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
+  const info=coats.length?'Ropero · '+coats.length+' para clientes + '+coats.length+' para el personal. ':'';
+  statusText((onlyCoats?'':'PDF de '+ordered.length+' entrada(s). ')+info+'Ábrelo en Descargas y pulsa Imprimir.');
  }catch(e){statusText(e.message||'No se pudo preparar la impresión.');}
 }
  function restoreSessionForm(){try{const p=read(eventKey(ctx()));if(!p)return;const local=t=>{const d=new Date(t);return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};sessionName.value=p.data.nombre.replace(/^Venta · /,'');start.value=local(p.data.fecha);end.value=local(p.data.fecha_fin);capacity.value=p.data.aforo;sessionPrice.value=p.data.precio;create.open=true;}catch{}}

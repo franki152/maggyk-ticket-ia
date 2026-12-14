@@ -90,7 +90,8 @@
  rotular('pc','Oferta de copas (€ / persona, sin IVA)');rotular('pr','Otras bebidas (€ / persona, sin IVA)');rotular('anticipo','Importe ya recibido (€)');
  const ivaLabel=node('label','IVA a añadir al precio');const ivaSelect=document.createElement('select');ivaSelect.name='iva_tipo';ivaSelect.required=true;ivaSelect.id='reservaIvaTipo';ivaSelect.append(new Option('Selecciona el IVA aplicable',''),new Option('10 % · IVA aparte','10'),new Option('21 % · IVA aparte','21'));ivaLabel.append(ivaSelect);
  const ivaAyuda=node('p','Los precios son sin IVA. El impuesto se suma al total. Elige el tipo que corresponda al servicio.','mgk-ayuda');
- pasos[2].append(fila(etiqueta('pc'),etiqueta('pr')),ivaLabel,ivaAyuda,etiqueta('anticipo'),el('totalGrupo'));
+ const avisoImpresion=node('p','En «Imprimir» tendrás los vales y dos resguardos de ropero por persona, uno para el cliente y otro para el personal.','mgk-ayuda');
+ pasos[2].append(fila(etiqueta('pc'),etiqueta('pr')),ivaLabel,ivaAyuda,etiqueta('anticipo'),el('totalGrupo'),avisoImpresion);
  ivaSelect.addEventListener('change',()=>resumenGrupo());
  const precioDetalles=fg.querySelector('details');precioDetalles?.remove();
  const controles=node('div',undefined,'mgk-wizard-actions');
@@ -172,7 +173,7 @@
   const destino=rolActual==='admin'&&!esPersonalMGK()?salirAdmin:acciones;
   if(el('salir').parentElement!==destino)destino.append(el('salir'));
   hidden(el('salir'),!conectado);texto(el('salir'),staff?'Responsable':'Cerrar sesión');
-  if(conectado){const puesto=rolActual==='admin'?'JEFE':vista==='ropero'?'ROPERO':'PUERTA',local=window.localActualMGK?.nombre;texto(el('versionMGK'),puesto+(local?' · '+local:'')+' · V254');el('versionMGK').title=(local||puesto)+' · V254';}
+  if(conectado){const puesto=rolActual==='admin'?'JEFE':vista==='ropero'?'ROPERO':'PUERTA',local=window.localActualMGK?.nombre;texto(el('versionMGK'),puesto+(local?' · '+local:'')+' · V255');el('versionMGK').title=(local||puesto)+' · V255';}
   else if(publico)texto(el('versionMGK'),'ENTRADAS');
  }
  const observer=new MutationObserver(actualizarShell);
