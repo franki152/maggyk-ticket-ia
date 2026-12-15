@@ -56,6 +56,10 @@ function setup(hash='',role='admin',perfil,fixture={}){
     }
    }else {const visible=fixture.publicGroup||grupo;for(const t of visible.entradas){t.envio_revision??=w.crypto.randomUUID();if(t.envio==='pendiente'){t.envio_estado='disponible';t.envio_confirmacion=null;}}data={...visible,entradas:visible.entradas.map(({invitacion,...t})=>({...t}))};}
   }else if(n==='mgk_validar_auto'){
+   if(fixture.lecturas){
+    fixture.acciones.push(p.p_accion);
+    return {data:fixture.lecturas.shift(),error:null};
+   }
    if(errorPuerta)return {data:null,error:{message:'Conexión de prueba interrumpida'}};
    if(estadoPuerta==='VALIDA')accesosPuerta++;
    const accesos=puertaCompleta?30:accesosPuerta;
@@ -172,6 +176,47 @@ function setup(hash='',role='admin',perfil,fixture={}){
  assert.match(doc.querySelector('#ropVaciarEstado').textContent,/2 registros archivados/);
 
  d.window.close();
+ // Simular el lector en el móvil del portero sin registrar consumos.
+ {
+  const pagada={estado:'VALIDA',evento:'Evento Prueba',reserva:'Prueba',cliente:'Persona',pendiente:0,pago_confirmado:true};
+  const fixture={acciones:[],lecturas:[
+   {...pagada,tipo_consumo:'copas',numero_paquete:12,restantes:2},
+   {...pagada,tipo_consumo:'copas',restantes:2,estado:'DUPLICADA'},
+   {...pagada,tipo_consumo:'bebidas',restantes:3},
+   {...pagada,tipo_consumo:'copas',restantes:1,pendiente:25,pago_confirmado:false},
+   {...pagada,tipo_consumo:'copas',restantes:1,pago_confirmado:false},
+   {...pagada,tipo_consumo:'copas',restantes:1,pendiente:null},
+   {...pagada,tipo_consumo:'bebidas',restantes:0},
+   {...pagada,tipo_consumo:null,restantes:1,numero_venta_v251:8},
+   {...pagada,tipo_consumo:'copas',restantes:null},
+   {...pagada,tipo_consumo:'copas',restantes:1},
+   {...pagada,tipo_consumo:'copas',restantes:1,estado:'ANULADA'}
+  ]};
+  const puerta=setup('?configurar=personal&puesto=puerta','portero',undefined,fixture);await delay();
+  const w=puerta.window,d=w.document,box=d.querySelector('#v15Puerta');
+  const siguiente=async()=>{
+   await d.querySelector('#camara').onclick();
+   assert.equal(box.querySelector('.mgk-vales-puerta'),null);
+   await w.scanTest(I);
+   return box.querySelector('.mgk-vales-oferta')?.textContent;
+  };
+  assert.equal(await siguiente(),'2 COPAS');assert.match(box.textContent,/Entrada 012/);
+  assert.equal(await siguiente(),undefined);assert.equal(box.querySelector('.mgk-vales-puerta'),null);
+  assert.match(box.textContent,/QR YA UTILIZADO/);
+  assert.equal(await siguiente(),'3 BEBIDAS');assert.match(box.textContent,/Cerveza · Tinto de verano · Refresco/);
+  for(let i=0;i<3;i++){
+   assert.equal(await siguiente(),undefined);
+   assert.match(box.textContent,/DEJAR PASAR/);assert.match(box.textContent,/NO ENTREGAR VALES/);
+  }
+  assert.equal(await siguiente(),undefined);assert.match(box.textContent,/SIN CONSUMICIONES/);
+  assert.equal(await siguiente(),'1 CONSUMICIÓN');assert.match(box.textContent,/Entrada 008/);
+  assert.equal(await siguiente(),undefined);assert.match(box.textContent,/Cantidad sin confirmar/);
+  assert.equal(await siguiente(),'1 COPA');assert.equal(await siguiente(),undefined);
+  assert.match(box.textContent,/ENTRADA ANULADA/);assert.equal(box.querySelector('.mgk-vales-puerta'),null);
+  assert.deepEqual(fixture.acciones,Array(11).fill('entrada'));assert.equal(fixture.lecturas.length,0);
+  puerta.window.close();
+  console.log('OK: Puerta muestra la cantidad disponible y la oferta de cada QR, sin canjear bebidas ni repetir entregas');
+ }
  const igAdmin=setup();await delay();
  igAdmin.window.document.querySelector('#v15Reservas [data-action="abrir-reserva"]').click();
  let igTexto='';

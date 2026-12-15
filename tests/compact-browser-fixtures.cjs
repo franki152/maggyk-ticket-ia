@@ -82,6 +82,9 @@ function installFixtures({role='admin',signedIn=true,venueName='MAGGYK',venueThe
      if(estado==='VALIDA')t.utilizada=true;
      const accesos=g.entradas.filter(t=>t.utilizada&&!t.anulada).length;
      data={estado,cliente:t.cliente,responsable:t.responsable,evento:g.evento.nombre,reserva:g.nombre,evento_id:g.evento.id,pendiente:g.pendiente,total_reserva:g.entradas.length,accesos_reserva:accesos,faltan_reserva:g.entradas.length-accesos};
+     data.restantes=Math.max(0,t.consumiciones-(t.consumiciones_utilizadas||0));
+     data.numero_paquete=t.numero_paquete||g.entradas.indexOf(t)+1;
+     if(estado==='VALIDA')Object.assign(data,{tipo_consumo:t.tipo_consumo,pago_confirmado:g.pendiente===0});
     }
    }else if(name==='mgk_reserva_cobrar'){
     const d=p.p_datos||{},g=groups.find(g=>g.id===d.grupo&&g.local_id===state.activeLocal);

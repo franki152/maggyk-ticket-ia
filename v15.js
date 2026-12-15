@@ -497,15 +497,51 @@ async function cargarAforoV15(){
   resumenPuertaV15=datos;pintarAforoV15();
  }catch(e){if(seq===seqPuertaMGK&&vigente()&&!el('puerta').hidden)v.textContent='No se pudo actualizar el resumen. Escanea con conexión.';}
 }
+// Solo se muestra la oferta devuelta al registrar este acceso. Leer la
+// entrada no canjea consumiciones ni requiere una segunda consulta.
+function valesPuertaMGK(r){
+ const saldo=typeof r.pendiente==='number'||(typeof r.pendiente==='string'&&r.pendiente.trim()!=='')?Number(r.pendiente):NaN;
+ const pagado=saldo===0&&(r.pago_confirmado===true||r.pago_confirmado===undefined);
+ const n=r.restantes,confirmado=Number.isSafeInteger(n)&&n>=0;
+ const tipo=r.tipo_consumo==='copas'?'copas':r.tipo_consumo==='bebidas'?'bebidas':'general';
+ const unidad=tipo==='copas'?(n===1?'COPA':'COPAS'):tipo==='bebidas'?(n===1?'BEBIDA':'BEBIDAS'):(n===1?'CONSUMICIÓN':'CONSUMICIONES');
+ const panel=nodoV15('div',undefined,'mgk-vales-puerta');
+ if(!pagado||!confirmado){
+  panel.dataset.estado='retener';
+  const motivo=!pagado?(Number.isFinite(saldo)&&saldo>0?'Pendiente '+eurosV15(saldo):'Pago sin confirmar'):'Cantidad sin confirmar';
+  panel.append(nodoV15('strong','NO ENTREGAR VALES','mgk-vales-aviso'),
+   nodoV15('span',motivo+(confirmado&&n>0?' · '+n+' '+unidad:''),'mgk-pago-pendiente'));
+ }else if(n===0){
+  panel.dataset.estado='sin-vales';
+  panel.append(nodoV15('strong','SIN CONSUMICIONES','mgk-vales-aviso'));
+ }else{
+  panel.dataset.estado='entregar';panel.dataset.tipo=tipo;
+  const oferta=nodoV15('strong',undefined,'mgk-vales-oferta');
+  oferta.append(nodoV15('span',String(n),'mgk-vales-cantidad'),' ',nodoV15('span',unidad,'mgk-vales-tipo'));
+  panel.append(nodoV15('span','PAGO COMPLETO · ENTREGAR VALES','mgk-vales-accion'),oferta);
+  if(tipo==='bebidas')panel.append(nodoV15('span','Cerveza · Tinto de verano · Refresco','mgk-vales-opciones'));
+ }
+ return panel;
+}
+function mostrarLecturaPuertaMGK(box){
+ if(document.activeElement===el('codigo'))el('codigo').blur();
+ const lectura=box.firstElementChild;
+ window.requestAnimationFrame?.(()=>{
+  if(!lectura||box.firstElementChild!==lectura||el('puerta').hidden||menu.hidden)return;
+  const inicio=el('puertaCamaraCompacta')||box;
+  if(inicio.getBoundingClientRect().top<0||box.getBoundingClientRect().bottom>window.innerHeight)inicio.scrollIntoView?.({block:'start'});
+ });
+}
 validar=async function(c){
  if(ocupado)return;const box=el('v15Puerta');box.classList.add('mgk-compact-puerta-resultado');box.replaceChildren();box.dataset.state='error';
- c=String(c||'').trim();if(!uuidV15(c)){box.append(nodoV15('h2','QR NO VÁLIDO'));return;}
+ c=String(c||'').trim();if(!uuidV15(c)){box.append(nodoV15('h2','QR NO VÁLIDO'));mostrarLecturaPuertaMGK(box);return;}
  const vigente=contextoPuertaMGK();if(!vigente())throw Error('Sesión no autorizada');
+ const visible=()=>vigente()&&!el('puerta').hidden&&document.body.dataset.mgkView!=='config';
  ocupado=true;++seqPuertaMGK;controlesPuertaMGK();box.dataset.state='validando';box.setAttribute('aria-busy','true');box.append(nodoV15('h2','VALIDANDO QR…','mgk-compact-acceso-estado'));aviso('');
  let actualizar=false;
  try{
   const r=await rpc('mgk_validar_auto',{p_codigo:c,p_accion:'entrada'});
-  if(!vigente())return;
+  if(!visible())return;
   if(!r||!r.estado)throw Error('No se pudo confirmar el acceso.');
   box.replaceChildren();
   box.dataset.state=r.estado==='VALIDA'?'VALIDA':r.estado==='PENDIENTE_PAGO'?'PENDIENTE_PAGO':'error';
@@ -517,16 +553,23 @@ validar=async function(c){
    if(reserva&&!mismo)box.append(nodoV15('p',evento,'mgk-compact-evento-secundario'));
   }
   box.append(nodoV15('h2',mensajes[r.estado]||'Operación rechazada','mgk-compact-acceso-estado'));
+  if(r.estado==='VALIDA'){
+   box.append(valesPuertaMGK(r));
+   const venta=Number.isSafeInteger(r.numero_venta_v251)&&r.numero_venta_v251>0;
+   const persona=numeroEntradaMGK(r)?tituloEntradaMGK(r,{nombre:r.reserva}):venta?
+    'Entrada '+String(r.numero_venta_v251).padStart(3,'0')+' · '+(r.cliente||'Venta directa'):
+    r.responsable?'RESPONSABLE DEL EVENTO · '+(r.reserva||r.cliente):r.cliente||'';
+   if(persona)box.append(nodoV15('p',persona,'mgk-compact-acceso-cliente'));
+  }
   if(r.total_reserva!=null){
    const completo=Number(r.total_reserva)>0&&Number(r.accesos_reserva)>=Number(r.total_reserva);
    const contador=nodoV15('div',undefined,'mgk-contador-puerta mgk-compact-contador');contador.dataset.completa=String(completo);
    contador.append(nodoV15('strong',r.accesos_reserva+' / '+r.total_reserva),nodoV15('p',completo?'RESERVA COMPLETA · Todos han entrado':'Faltan '+r.faltan_reserva+' personas'));box.append(contador);
   }
   if(r.estado==='PENDIENTE_PAGO')box.append(nodoV15('h3','Faltan '+eurosV15(r.pendiente)));
-  if(r.estado==='VALIDA'){box.append(nodoV15('p',numeroEntradaMGK(r)?tituloEntradaMGK(r,{nombre:r.reserva}):r.responsable?'RESPONSABLE DEL EVENTO · '+(r.reserva||r.cliente):r.cliente||'','mgk-compact-acceso-cliente'));const pago=nodoV15('h3',r.pendiente==null?'Pago sin confirmar · NO ENTREGAR VALES':Number(r.pendiente)>0?'Pendiente '+eurosV15(r.pendiente)+' · NO ENTREGAR VALES':'PAGO COMPLETO · ENTREGAR VALES');pago.className=Number(r.pendiente)>0||r.pendiente==null?'mgk-pago-pendiente':'mgk-pago-completo';box.append(pago);}
   el('codigo').value='';aviso('');actualizar=true;
- }catch(e){if(vigente()){box.dataset.state='error';box.replaceChildren(nodoV15('h2','ACCESO SIN CONFIRMAR'),nodoV15('p','Comprueba la conexión y revisa la entrada antes de dejar pasar.'));aviso(e.message||'Error de conexión');}}
- finally{ocupado=false;box.removeAttribute('aria-busy');controlesPuertaMGK();}
+ }catch(e){if(visible()){box.dataset.state='error';box.replaceChildren(nodoV15('h2','ACCESO SIN CONFIRMAR'),nodoV15('p','Comprueba la conexión y revisa la entrada antes de dejar pasar.'));aviso(e.message||'Error de conexión');}}
+ finally{ocupado=false;box.removeAttribute('aria-busy');controlesPuertaMGK();if(visible())mostrarLecturaPuertaMGK(box);}
  // El resumen no bloquea la siguiente entrada: el resultado anterior ya está confirmado.
  if(actualizar&&vigente())void cargarAforoV15();
 };

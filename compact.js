@@ -167,13 +167,16 @@
   const conectado=!window.mgkTransicionSesion&&!menu.hidden,publico=!!document.querySelector('main.panel');
   if(!conectado||rolActual!=='admin')configuracionAbierta=false;
   const vista=publico?'publico':!conectado?'login':configuracionAbierta?'config':!el('roperoReal').hidden?'ropero':!puerta.hidden?'puerta':'reservas';
+  if(document.body.dataset.mgkView==='puerta'&&vista!=='puerta'){
+   const resultado=el('v15Puerta');resultado.replaceChildren();resultado.dataset.state='esperando';
+  }
   if(document.body.dataset.mgkView!==vista)document.body.dataset.mgkView=vista;
   const staff=typeof puestoMGK==='string'?puestoMGK:'';document.body.dataset.mgkPuesto=staff||'';
   hidden(config,!conectado||!configuracionAbierta);hidden(abrirConfig,!conectado||rolActual!=='admin'||esPersonalMGK());
   const destino=rolActual==='admin'&&!esPersonalMGK()?salirAdmin:acciones;
   if(el('salir').parentElement!==destino)destino.append(el('salir'));
   hidden(el('salir'),!conectado);texto(el('salir'),staff?'Responsable':'Cerrar sesión');
-  if(conectado){const puesto=rolActual==='admin'?'JEFE':vista==='ropero'?'ROPERO':'PUERTA',local=window.localActualMGK?.nombre;texto(el('versionMGK'),puesto+(local?' · '+local:'')+' · V255');el('versionMGK').title=(local||puesto)+' · V255';}
+  if(conectado){const puesto=rolActual==='admin'?'JEFE':vista==='ropero'?'ROPERO':'PUERTA',local=window.localActualMGK?.nombre;texto(el('versionMGK'),puesto+(local?' · '+local:'')+' · V256');el('versionMGK').title=(local||puesto)+' · V256';}
   else if(publico)texto(el('versionMGK'),'ENTRADAS');
  }
  const observer=new MutationObserver(actualizarShell);
