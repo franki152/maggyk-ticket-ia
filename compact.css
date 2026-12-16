@@ -50,6 +50,10 @@
  .mgk-compact-rango label{font-size:12px;margin:0 0 7px}.mgk-compact-tabpanel label{margin:7px 0}
  .mgk-compact-tabpanel button,.mgk-compact-enlace,.v15-card a.whatsapp,button.instagram-mgk,a.instagram-mgk{min-height:42px;padding:10px!important;margin:6px 0!important;border-radius:8px!important;font-size:13px!important;line-height:1.25;font-weight:600;text-align:center}
  .mgk-compact-enlace{display:block;border:1px solid var(--mgk-line);background:#222a40;text-decoration:none}
+ .mgk-registro-pdf{border-top:1px solid var(--mgk-line);margin:9px 0 4px;padding-top:5px}
+ .mgk-registro-pdf .mgk-registro-descarga{background:#16332d;color:#c0f9dc;border-color:#76b59d;min-height:42px}
+ .mgk-registro-pdf .mgk-registro-descarga:hover{background:#20493f}
+ .mgk-registro-pdf .mgk-ayuda{font-size:12px;line-height:1.35;margin:1px 0 7px}
  .mgk-compact-tabpanel .mgk-compact-eliminar{color:#ffabb7;border-color:#81505b;background:#382032}
  .mgk-compact-tabpanel details p{font-size:12px;line-height:1.4}.mgk-compact-confirmacion{font-size:12px;color:var(--mgk-green);margin:4px 0 8px}
  .mgk-wizard-header{position:relative;margin:0 0 8px}.mgk-wizard-header h2{margin:6px 0 3px}

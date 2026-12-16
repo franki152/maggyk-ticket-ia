@@ -74,6 +74,10 @@
   }
   function numero(t){return moderno()?t.numero_paquete:t.numero_publico;}
   function nombre(t){return numero(t)?'Entrada '+String(numero(t)).padStart(3,'0'):'Entrada propia';}
+  function nombreRegistrado(t){
+   const escrito=aceptada(t)&&typeof t.invitado==='string'?t.invitado.trim():'';
+   return escrito?escrito+(t.responsable?' · Responsable':''):titularEntradaMGK(t,grupo);
+  }
   function fecha(value){return new Date(value).toLocaleString('es-ES',{timeZone:'Europe/Madrid',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
   function aceptar(r){if(!r||!Array.isArray(r.entradas)||(r.id||r.grupo)!==grupo.id)throw Error('No se pudo comprobar el listado. Actualiza.');datos=r;Object.assign(grupo,r);}
   async function cargar(silenciosa=false){
@@ -92,6 +96,7 @@
     const resumen=n('div',undefined,'mgk-envios-contadores');resumen.setAttribute('aria-label','Seguimiento del paquete');
     const repartidas=n('p'),recibidas=n('p');repartidas.append(n('strong',validas.filter(enviada).length+'/'+validas.length),n('span','Repartidas'));recibidas.append(n('strong',validas.filter(aceptada).length+'/'+validas.length),n('span','Aceptadas'));resumen.append(repartidas,recibidas);contenido.append(resumen);
    }
+   contenido.append(bloqueRegistroMGK(grupo.id));
    const filtros=n('div',undefined,'mgk-envios-filtros'),lf=n('label','Estado'),sel=document.createElement('select');sel.id='enviosFiltro';sel.append(new Option('Todas',''));
    for(const [k,l]of Object.entries(labels)){if(k==='recibida'&&!moderno())continue;const count=todas.filter(t=>coincide(t,k)).length;sel.append(new Option(l+' ('+count+')',k));}sel.value=filtro;lf.append(sel);
    const lb=n('label','Número o nombre'),search=document.createElement('input');search.id='enviosNumero';search.type='search';search.placeholder='Ej. 001';search.value=busqueda;lb.append(search);filtros.append(lf,lb);contenido.append(filtros);
@@ -99,13 +104,13 @@
    function buscar(t,term){
     if(!term)return true;
     if(moderno()&&/^\d+$/.test(term))return Number(numero(t))===Number(term);
-    return [nombre(t),nombreEntradaMGK(t,grupo),t.responsable?'responsable '+grupo.nombre:''].some(x=>String(x).toLocaleLowerCase('es').includes(term));
+    return [nombre(t),nombreRegistrado(t),t.responsable?'responsable '+grupo.nombre:''].some(x=>String(x).toLocaleLowerCase('es').includes(term));
    }
    function pintar(){
     const term=busqueda.trim().toLocaleLowerCase('es'),seleccion=todas.filter(t=>(!filtro||coincide(t,filtro))&&buscar(t,term));pagina=Math.max(0,Math.min(pagina,Math.ceil(seleccion.length/3)-1));rows.replaceChildren();
     for(const t of seleccion.slice(pagina*3,pagina*3+3)){
      const row=n('article',undefined,'mgk-envio-fila');row.dataset.envioId=t.id;row.dataset.estado=estadoEntrada(t);const info=n('div');
-     info.append(n('strong',nombre(t)),n('p',titularEntradaMGK(t,grupo)));
+     info.append(n('strong',nombre(t)),n('p',nombreRegistrado(t)));
      info.append(n('p',etiqueta(t),'mgk-envio-etiqueta'));row.append(info,boton('Revisar',()=>detalle(t),null));rows.append(row);
     }
     if(!seleccion.length)rows.append(n('p','No hay entradas con ese filtro.'));nav.replaceChildren(paginacionV15(seleccion.length,pagina,p=>{pagina=p;pintar();},'envios',3));
@@ -115,7 +120,7 @@
   }
   async function actualizarDetalle(id){const r=await pedir('ver');aceptar(r);const actual=filas().find(x=>x.id===id);actual?detalle(actual):lista();}
   function detalle(t){
-   vista='detalle';base(nombre(t),lista);contenido.append(n('h4',titularEntradaMGK(t,grupo)),n('p',etiqueta(t),'mgk-envio-etiqueta'));
+   vista='detalle';base(nombre(t),lista);contenido.append(n('h4',nombreRegistrado(t)),n('p',etiqueta(t),'mgk-envio-etiqueta'));
    const s=estadoEntrada(t),segura=!t.utilizada&&!t.anulada;contenido.dataset.estado=s;
    const mensajes={disponible:'Está disponible en el paquete para completar su entrega.',preparada:'Se abrieron las opciones. Todavía no hay confirmación de envío ni aceptación.',confirmada:'Quien repartió la entrada confirmó su envío. Aún no se ha registrado una aceptación.',recibida:'Se pulsó «Aceptar mi entrada» desde el enlace. La aplicación no comprueba la identidad de quien lo hizo.',anterior:'El sistema anterior no registró si llegó a enviarse. Puedes habilitar un nuevo envío si hace falta.',utilizada:'Ya registró un acceso. No se puede reactivar.',personal:'Puedes recuperar la entrada del responsable. Conserva su QR y solo admite un acceso.',anulada:'Esta entrada está anulada.'};
    contenido.append(n('p',mensajes[s]||'Actualiza para consultar el estado.','mgk-envios-ayuda'));

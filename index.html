@@ -140,7 +140,7 @@ body{background:radial-gradient(ellipse at top,#231533 0,#0a0910 55%);color:#f8f
 @media print{html,body,#impresion,#impresion *{color-scheme:only light!important;background:#fff!important;color:#000!important;filter:none!important;opacity:1!important;box-shadow:none!important;text-shadow:none!important}#impresion .vale-claro{border:1px solid #444!important;border-top:3px solid #946b28!important}#impresion .vale-bebida{border-top-color:#16695b!important}}
  .mgk-pago-pendiente{color:#ffd08a!important;font-weight:800;border:1px solid #d6a64c;padding:9px;border-radius:8px} .mgk-pago-completo{color:#a7f3b9!important;font-weight:800} @media print{#impresion .vale-nombre{font-size:12pt;font-weight:900}#impresion .vale-tipo{font-size:20pt}}button.instagram-mgk,a.instagram-mgk{background:#9e286f!important;color:#fff!important;border:1px solid #d65e9f!important;border-radius:10px;padding:13px 10px;font-weight:700;text-decoration:none;text-align:center;display:block;width:100%;box-sizing:border-box;margin:8px 0}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><style>#v15Puerta:not(:empty),#v15Aforo:not(:empty),.v15-card{border:1px solid #b89a5c;border-radius:12px;padding:14px;margin:12px 0}#v15Puerta[data-state="VALIDA"]{border:2px solid #6ee7a0;background:#103a23;color:#e5ffed}#v15Puerta[data-state="PENDIENTE_PAGO"]{border:2px solid #ffca62;background:#4a310a;color:#fff2c8}#v15Puerta[data-state="error"]{border:2px solid #ff7171;background:#481924;color:#ffe8e8}.v15-card p{overflow-wrap:anywhere}.v15-card h3{margin-top:0}.v15-card a.whatsapp{display:block;padding:14px;text-align:center;border-radius:10px;background:#168447;color:white;font-weight:bold;text-decoration:none;margin:10px 0}</style><link rel="stylesheet" href="compact.css?v=256">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><style>#v15Puerta:not(:empty),#v15Aforo:not(:empty),.v15-card{border:1px solid #b89a5c;border-radius:12px;padding:14px;margin:12px 0}#v15Puerta[data-state="VALIDA"]{border:2px solid #6ee7a0;background:#103a23;color:#e5ffed}#v15Puerta[data-state="PENDIENTE_PAGO"]{border:2px solid #ffca62;background:#4a310a;color:#fff2c8}#v15Puerta[data-state="error"]{border:2px solid #ff7171;background:#481924;color:#ffe8e8}.v15-card p{overflow-wrap:anywhere}.v15-card h3{margin-top:0}.v15-card a.whatsapp{display:block;padding:14px;text-align:center;border-radius:10px;background:#168447;color:white;font-weight:bold;text-decoration:none;margin:10px 0}</style><link rel="stylesheet" href="compact.css?v=257">
 <link rel="stylesheet" href="locales.css?v=200">
 <link rel="stylesheet" href="negocios.css?v=200">
 <link rel="stylesheet" href="reservas-editar.css?v=210">
@@ -167,7 +167,7 @@ html.mgk-cambio-sesion #login>:not(#mensaje):not(#reintentarCierreSesionMGK){dis
 
 <header>
     <h1>MAGGYK</h1>
-    <h2 id="versionMGK">TICKET IA · V256</h2>
+    <h2 id="versionMGK">TICKET IA · V257</h2>
     <p>Sistema inteligente de entradas</p><p id="empresaMovil">Reservas · Puerta · Ventas</p><section id="instalacionMovil" hidden><button id="instalarMovil">Instalar aplicación</button><p id="ayudaInstalar" role="status"></p></section>
 </header>
 
@@ -204,7 +204,7 @@ html.mgk-cambio-sesion #login>:not(#mensaje):not(#reintentarCierreSesionMGK){dis
 </div>
 
 <footer>
-    MAGGYK TICKET IA · V256<br>
+    MAGGYK TICKET IA · V257<br>
     Sistema de reservas, acceso y venta de entradas
 </footer>
 
@@ -562,10 +562,99 @@ function valesV16(items,contenido='completo'){
  }
  return tiras;
 }
+function pdfPaginasA4MGK(paginas){
+ const objs=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'],kids=[];
+ for(const stream of paginas){
+  const id=objs.length+1;kids.push(id+' 0 R');
+  objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream');
+ }
+ objs[1]='<< /Type /Pages /Count '+kids.length+' /Kids ['+kids.join(' ')+'] >>';
+ let pdf='%PDF-1.4\n',offsets=[0];for(let i=0;i<objs.length;i++){offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+objs[i]+'\nendobj\n';}
+ const pos=pdf.length;pdf+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+pos+'\n%%EOF';
+ return pdf;
+}
+// PDF A4 con texto seleccionable. Los nombres se ajustan sin recortar letras.
+function pdfRegistroMGK(lista){
+ const {esc,ancho,recortar}=textoPdfMGK;
+ const {registro,total,local,reserva,fecha}=lista;
+ const doble=registro.length>20,anchoCol=doble?258:535,anchoNombre=anchoCol-74;
+ const tinta='0.10 0.10 0.18',morado='0.35 0.22 0.65',gris='0.31 0.33 0.41';
+ const numero=n=>n?String(n).padStart(3,'0'):'S/N';
+ const columnas=[[]],limite=doble?Math.min(20,Math.ceil(registro.length/2)):20;
+ let alto=0;
+ for(const f of registro){
+  const lineas=[];let linea='';
+  for(const letra of (f.nombre||'Sin nombre registrado')){
+   if(ancho(linea+letra,10.5)>anchoNombre){
+    const corte=linea.lastIndexOf(' ');
+    if(corte>linea.length/2){lineas.push(linea.slice(0,corte));linea=linea.slice(corte+1);}
+    else{lineas.push(linea);linea='';}
+   }
+   linea+=letra;
+  }
+  if(linea.trim())lineas.push(linea.trim());
+  const h=Math.max(29.5,11+lineas.length*12);
+  if(alto+h>590||columnas.at(-1).length===limite){columnas.push([]);alto=0;}
+  columnas.at(-1).push({...f,lineas,h});alto+=h;
+ }
+ const paginas=[],porPagina=doble?2:1,cuantas=Math.ceil(columnas.length/porPagina);
+ const repetidos=registro.filter(f=>f.repetido);
+ for(let pag=0;pag<cuantas;pag++){
+  let stream='';
+  function rect(x,y,w,h,color){stream+=color+' rg '+x+' '+(842-y-h)+' '+w+' '+h+' re f\n';}
+  function texto(x,y,s,tam=10.5,bold=false,color=tinta){
+   if(/[^\x20-\x7e\xa0-\xff]/u.test(s)){
+    // Usar los tipos de letra del dispositivo para alfabetos ajenos a WinAnsi.
+    const lienzo=document.createElement('canvas'),escala=3;
+    lienzo.width=Math.ceil(ancho(s,tam)*escala)+6;lienzo.height=Math.ceil(tam*1.35*escala);
+    const ctx=lienzo.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,lienzo.width,lienzo.height);
+    ctx.font=(bold?'bold ':'')+(tam*escala)+'px sans-serif';ctx.fillStyle='#19192c';
+    ctx.fillText(s,0,tam*escala,lienzo.width-2);
+    const jpg=atob(lienzo.toDataURL('image/jpeg',.96).split(',')[1]);
+    const hex=Array.from(jpg,c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+    const original=s.split('').map(c=>c.charCodeAt(0).toString(16).padStart(4,'0')).join('');
+    stream+='/Span << /ActualText <FEFF'+original+'> >> BDC\nq '+(lienzo.width/escala)+' 0 0 '+(lienzo.height/escala)+' '+x+' '+(842-y-tam*.35)+' cm\nBI /W '+lienzo.width+' /H '+lienzo.height+' /CS /RGB /BPC 8 /F [/AHx /DCT] ID\n'+hex+'>\nEI\nQ\nEMC\n';
+    return;
+   }
+   stream+=color+' rg BT /F'+(bold?'1':'2')+' '+tam+' Tf '+x+' '+(842-y)+' Td ('+esc(s)+') Tj ET\n';
+  }
+  function derecha(y,t,tam,bold=false,color=gris){texto(565-ancho(t,tam),y,t,tam,bold,color);}
+  texto(30,39,recortar(local,14,350),14,true,morado);derecha(39,fecha,11,true);
+  rect(30,52,535,1,'0.85 0.85 0.9');
+  texto(30,86,'Registro de invitados',24,true);
+  texto(30,111,recortar('Reserva de '+reserva,14,385),14,false,gris);
+  derecha(86,registro.length+' de '+total,19,true,morado);derecha(109,'entradas aceptadas',10);
+  columnas.slice(pag*porPagina,(pag+1)*porPagina).forEach((filas,i)=>{
+   const x=30+277*i;
+   rect(x,134,anchoCol,26,'0.16 0.14 0.24');
+   texto(x+9,151,'ENTRADA',8.5,true,'1 1 1');texto(x+65,151,'NOMBRE REGISTRADO',8.5,true,'1 1 1');
+   let y=160;
+   filas.forEach((f,j)=>{
+    if(f.repetido||j%2)rect(x,y,anchoCol,f.h,f.repetido?'1 0.95 0.78':'0.965 0.965 0.98');
+    if(f.repetido)rect(x,y,2.4,f.h,'0.74 0.51 0.14');
+    const base=y+((f.h-12*f.lineas.length)/2)+10;
+    texto(x+18,base,numero(f.numero),10.2,true,morado);
+    f.lineas.forEach((s,k)=>texto(x+65,base+12*k,s,10.5,f.repetido));
+    y+=f.h;rect(x,y-.35,anchoCol,.35,'0.86 0.87 0.9');
+   });
+  });
+  if(repetidos.length){
+   rect(30,774,9,9,'1 0.95 0.78');
+   const nota=repetidos.length===2&&repetidos.every(f=>f.numero)?
+    'Las entradas '+repetidos.map(f=>numero(f.numero)).join(' y ')+' figuran con el mismo nombre.':
+    'Las filas resaltadas corresponden a nombres que aparecen en varias entradas.';
+   texto(46,782,nota,10,true);
+  }
+  texto(30,807,'Por orden alfabético  ·  '+new Date().toLocaleDateString('es-ES',{timeZone:'Europe/Madrid'}),9,false,gris);
+  derecha(807,(pag+1)+' / '+cuantas,9,true);
+  paginas.push(stream);
+ }
+ return pdfPaginasA4MGK(paginas);
+}
 function pdfValesV16(tiras){
  const {esc,ancho,recortar}=textoPdfMGK;
  const dosLineas=(s,size,max)=>{if(ancho(s,size)<=max)return [s];let corte=s.length;while(corte>0&&ancho(s.slice(0,corte),size)>max)corte--;const espacio=s.lastIndexOf(' ',corte);if(espacio>corte/2)corte=espacio;return [s.slice(0,corte).trim(),recortar(s.slice(corte).trim(),size,max)];};
- const objs=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'],kids=[];
+ const paginas=[];
  const soloRopero=tiras.every(t=>t.ropero&&!t.n),porPagina=soloRopero?12:6;
  for(let j=0;j<tiras.length;j+=porPagina){
   let stream='1 1 1 rg 0 0 595 842 re f\n';
@@ -601,13 +690,9 @@ function pdfValesV16(tiras){
     txt(izq,y+20,8,v.ref,false);txt(izq,y+8,8,'Entregar en barra',false);
    }
   }
-  const id=objs.length+1;kids.push(id+' 0 R');
-  objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream');
+  paginas.push(stream);
  }
- objs[1]='<< /Type /Pages /Count '+kids.length+' /Kids ['+kids.join(' ')+'] >>';
- let pdf='%PDF-1.4\n',offsets=[0];for(let i=0;i<objs.length;i++){offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+objs[i]+'\nendobj\n';}
- const pos=pdf.length;pdf+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+pos+'\n%%EOF';
- return pdf;
+ return pdfPaginasA4MGK(paginas);
 }
 el("imprimirGrupo").onclick=(modo="pdf",contenido="completo")=>{
  const tiras=valesV16(lote,contenido);if(!tiras.length)throw Error('No hay entradas para imprimir.');
@@ -659,12 +744,12 @@ let demoPagado=false;const pagoPanel=document.createElement("section");pagoPanel
 <script src="locales.js?v=200"></script>
 <script src="negocios.js?v=200"></script>
 <script src="recepcion.js?v=245"></script>
-<script src="v15.js?v=256"></script>
-<script src="mobile.js?v=256"></script>
-<script src="compact.js?v=256"></script>
+<script src="v15.js?v=257"></script>
+<script src="mobile.js?v=257"></script>
+<script src="compact.js?v=257"></script>
 <script src="reservas-editar.js?v=254"></script>
-<script src="envios.js?v=244"></script>
-<script src="ventas.js?v=256"></script>
+<script src="envios.js?v=257"></script>
+<script src="ventas.js?v=257"></script>
 <script src="grupo-link.js?v=253"></script>
 <div id="impresion" hidden></div></body>
 </html>

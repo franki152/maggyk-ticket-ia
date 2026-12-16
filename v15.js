@@ -188,6 +188,57 @@ function refrescarReservasAlVolverV242(){
 }
 window.addEventListener('focus',refrescarReservasAlVolverV242);
 document.addEventListener('visibilitychange',refrescarReservasAlVolverV242);
+// Lista completa de la reserva. El nombre escrito al aceptar tiene prioridad
+// incluso en la entrada 001, cuyo rótulo administrativo es el del grupo.
+function registroInvitadosMGK(g){
+ const limpiar=s=>typeof s==='string'?s.normalize('NFC').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/gu,' ').trim():'';
+ const activas=g.entradas.filter(t=>!t.anulada);
+ const registro=activas.filter(t=>t.recepcion_aceptada_en).map(t=>({
+  numero:numeroEntradaMGK(t),nombre:limpiar(t.invitado)
+ }));
+ if(!registro.length)throw Error('Todavía no hay entradas aceptadas en esta reserva.');
+ const repeticiones=new Map(),clave=f=>f.nombre.toLocaleLowerCase('es');
+ for(const f of registro)if(f.nombre)repeticiones.set(clave(f),(repeticiones.get(clave(f))||0)+1);
+ for(const f of registro)f.repetido=repeticiones.get(clave(f))>1;
+ const comparar=new Intl.Collator('es',{sensitivity:'base'}).compare;
+ registro.sort((a,b)=>Number(!a.nombre)-Number(!b.nombre)||comparar(a.nombre,b.nombre)||(a.numero||0)-(b.numero||0));
+ const fecha=g.evento?.fecha?new Date(g.evento.fecha):null;
+ return {registro,total:activas.length,local:limpiar(g.evento?.local_nombre)||'MAGGYK',reserva:limpiar(g.nombre),
+  fecha:fecha&&Number.isFinite(fecha.getTime())?fecha.toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',day:'2-digit',month:'2-digit',year:'numeric'}):''};
+}
+function bloqueRegistroMGK(id){
+ const bloque=nodoV15('div',undefined,'mgk-registro-pdf');
+ const estado=nodoV15('p','Nombres y números de todas las entradas aceptadas.','mgk-ayuda');
+ estado.setAttribute('role','status');
+ const btn=botonV15('Descargar lista de registrados (PDF)',async()=>{
+  const local=window.localActualMGK?.id,usuario=usuarioVistaMGK,revision=revisionSesionMGK;
+  const vigente=()=>!!local&&!!usuario&&usuarioVistaMGK===usuario&&revisionSesionMGK===revision&&rolActual==='admin'&&!esPersonalMGK()&&
+   !window.mgkCambiandoLocal&&!window.mgkTransicionSesion&&window.localActualMGK?.id===local&&!menu.hidden&&!location.hash&&
+   bloque.isConnected&&!bloque.closest('[hidden]')&&bloque.closest('[data-reserva]')?.dataset.reserva===id;
+  if(!vigente())return;
+  estado.textContent='Actualizando el registro…';
+  try{
+   const actual=await rpc('mgk_reserva_envios',{p_accion:'ver',p_datos:{grupo:id}});
+   if(!vigente())return;
+   if(actual?.id!==id||actual.evento?.activo===false||!Array.isArray(actual.entradas))throw Error('La reserva ha cambiado. Vuelve a abrirla.');
+   const lista=registroInvitadosMGK(actual);
+   const archivo=new Blob([pdfRegistroMGK(lista)],{type:'application/pdf'});
+   const partes=[lista.local,'Registro',lista.reserva,lista.fecha.replaceAll('/','-')];
+   const nombre=partes.filter(Boolean).map(s=>s.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,55)).join('-')+'.pdf';
+   if(!vigente())return;
+   if(typeof window.MaggykAndroid?.saveFile==='function')await window.MaggykAndroid.saveFile(archivo,nombre);
+   else{
+    const url=URL.createObjectURL(archivo),a=document.createElement('a');
+    a.href=url;a.download=nombre;document.body.append(a);
+    try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+   }
+   if(vigente())estado.textContent='PDF preparado con '+lista.registro.length+' de '+lista.total+' entradas. Ábrelo para imprimir o compartir.'+(lista.registro.some(f=>f.repetido)?' Hay nombres repetidos resaltados.':'');
+  }catch(e){if(vigente())estado.textContent=e.name==='AbortError'?'Descarga cancelada.':e.message||'No se pudo preparar el PDF. Vuelve a intentarlo.';}
+ },'mgk-registro-descarga');
+ btn.dataset.action='registro-pdf';
+ bloque.append(btn,estado);
+ return bloque;
+}
 function tarjetaAdminV15(g){
  const a=nodoV15('article',undefined,'v15-card mgk-reserva-detalle');a.dataset.reserva=g.id;
  const volver=botonV15('Volver a reservas',mostrarListaReservasV15,'secondary mgk-compact-volver');volver.dataset.action='volver-reservas';
@@ -363,6 +414,7 @@ function tarjetaAdminV15(g){
  const preparar=modo=>imprimirConsumosV15(g,modo,Number(desde.value),Number(cantidad.value),contenido.value);
  imprimir.append(rango,formato,detalleImpresion,botonV15('Imprimir tickets (sin QR)',()=>preparar('imprimir')),
  botonV15('Guardar tickets en PDF',()=>preparar('pdf')));
+ imprimir.append(bloqueRegistroMGK(g.id));
  const eliminar=botonV15('Eliminar reserva',async()=>{
   if(rolActual!=='admin')throw Error('Solo administración');
   if(!confirm('¿Eliminar la reserva '+g.nombre+'? Sus entradas quedarán anuladas y no podrán utilizarse. Los pagos y accesos se conservan; no se realiza ningún reembolso automático.'))return;
