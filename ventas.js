@@ -46,7 +46,7 @@
  #ventas249 button[disabled]{opacity:.5} #modoVentas249[aria-pressed=true]{background:var(--mgk-accent,#520bc4)!important}
  `);document.head.append(style);
  const title=node('h2','Venta de entradas');
- const version=node('p','V257 · Ventas e historial','mgk-ayuda');
+ const version=node('p','V258 · Ventas e historial','mgk-ayuda');
  const historyTabs=node('div',undefined,'venta-history-tabs');
  const activeTab=btn('Ventas actuales',()=>switchHistory(false)),historyTab=btn('Historial de ventas',()=>switchHistory(true));
  historyTabs.append(activeTab,historyTab);

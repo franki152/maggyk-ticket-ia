@@ -88,8 +88,12 @@
  const responsableLabel=node('label','Oferta del responsable (incluida)');const responsableSelect=document.createElement('select');responsableSelect.name='responsable_tipo';responsableSelect.append(new Option('Automática','auto'),new Option('Copas','copas'),new Option('Cerveza, tinto o refresco','bebidas'));responsableLabel.append(responsableSelect);
  mezcla.replaceChildren(node('legend','Reparto de personas'),ofertaCopas,ofertaBebidas,responsableLabel,reparto);pasos[1].append(mezcla);
  rotular('pc','Oferta de copas (€ / persona, sin IVA)');rotular('pr','Otras bebidas (€ / persona, sin IVA)');rotular('anticipo','Importe ya recibido (€)');
- const ivaLabel=node('label','IVA a añadir al precio');const ivaSelect=document.createElement('select');ivaSelect.name='iva_tipo';ivaSelect.required=true;ivaSelect.id='reservaIvaTipo';ivaSelect.append(new Option('Selecciona el IVA aplicable',''),new Option('10 % · IVA aparte','10'),new Option('21 % · IVA aparte','21'));ivaLabel.append(ivaSelect);
- const ivaAyuda=node('p','Los precios son sin IVA. El impuesto se suma al total. Elige el tipo que corresponda al servicio.','mgk-ayuda');
+ const ivaLabel=node('label','IVA (opcional)');
+ const ivaSelect=document.createElement('select');
+ ivaSelect.name='iva_tipo';ivaSelect.id='reservaIvaTipo';ivaSelect.autocomplete='off';
+ ivaSelect.append(new Option('Sin añadir IVA','',true,true),new Option('10 % · IVA aparte','10'),new Option('21 % · IVA aparte','21'));
+ ivaLabel.append(ivaSelect);
+ const ivaAyuda=node('p','Si eliges el 10 % o el 21 %, se sumará al precio.','mgk-ayuda');
  const avisoImpresion=node('p','En «Imprimir» tendrás los vales y dos resguardos de ropero por persona, uno para el cliente y otro para el personal.','mgk-ayuda');
  pasos[2].append(fila(etiqueta('pc'),etiqueta('pr')),ivaLabel,ivaAyuda,etiqueta('anticipo'),el('totalGrupo'),avisoImpresion);
  ivaSelect.addEventListener('change',()=>resumenGrupo());
@@ -176,7 +180,7 @@
   const destino=rolActual==='admin'&&!esPersonalMGK()?salirAdmin:acciones;
   if(el('salir').parentElement!==destino)destino.append(el('salir'));
   hidden(el('salir'),!conectado);texto(el('salir'),staff?'Responsable':'Cerrar sesión');
-  if(conectado){const puesto=rolActual==='admin'?'JEFE':vista==='ropero'?'ROPERO':'PUERTA',local=window.localActualMGK?.nombre;texto(el('versionMGK'),puesto+(local?' · '+local:'')+' · V257');el('versionMGK').title=(local||puesto)+' · V257';}
+  if(conectado){const puesto=rolActual==='admin'?'JEFE':vista==='ropero'?'ROPERO':'PUERTA',local=window.localActualMGK?.nombre;texto(el('versionMGK'),puesto+(local?' · '+local:'')+' · V258');el('versionMGK').title=(local||puesto)+' · V258';}
   else if(publico)texto(el('versionMGK'),'ENTRADAS');
  }
  const observer=new MutationObserver(actualizarShell);

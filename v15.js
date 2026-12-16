@@ -442,7 +442,12 @@ fg.addEventListener('submit',async e=>{
   if(!/^\d{2}:\d{2}$/.test(datos.inicio)||!/^\d{2}:\d{2}$/.test(datos.fin))throw Error('Introduce el horario en Precio, pago y horario.');
   const importesNecesarios=['anticipo',...(copas>0?['pc']:[]),...(bebidas>0?['pr']:[])];
   if(importesNecesarios.some(n=>f.get(n)==null||String(f.get(n)).trim()==='')||![datos.precio_copas,datos.precio_bebidas,datos.anticipo].every(x=>Number.isFinite(x)&&x>=0&&Math.abs(x*100-Math.round(x*100))<1e-6))throw Error('Revisa los importes en Precio, pago y horario.');
-  if(f.has('iva_tipo')){const iva=Number(f.get('iva_tipo'));if(![10,21].includes(iva))throw Error('Selecciona el IVA aplicable del 10 % o 21 %.');datos.iva_tipo=iva;}
+  // El servidor aplica IVA solo si se envía el campo con un porcentaje válido.
+  const iva=f.get('iva_tipo');
+  if(iva!==null&&iva!==''){
+   if(!['10','21'].includes(iva))throw Error('Tipo de IVA no válido.');
+   datos.iva_tipo=Number(iva);
+  }
   const baseCentimos=datos.copas*Math.round(datos.precio_copas*100)+datos.bebidas*Math.round(datos.precio_bebidas*100);
   const total=totalReservaIvaMGK(baseCentimos,datos.iva_tipo)/100;
   if(datos.anticipo>total+1e-6)throw Error('El importe recibido no puede superar el total.');

@@ -167,7 +167,7 @@ html.mgk-cambio-sesion #login>:not(#mensaje):not(#reintentarCierreSesionMGK){dis
 
 <header>
     <h1>MAGGYK</h1>
-    <h2 id="versionMGK">TICKET IA · V257</h2>
+    <h2 id="versionMGK">TICKET IA · V258</h2>
     <p>Sistema inteligente de entradas</p><p id="empresaMovil">Reservas · Puerta · Ventas</p><section id="instalacionMovil" hidden><button id="instalarMovil">Instalar aplicación</button><p id="ayudaInstalar" role="status"></p></section>
 </header>
 
@@ -204,7 +204,7 @@ html.mgk-cambio-sesion #login>:not(#mensaje):not(#reintentarCierreSesionMGK){dis
 </div>
 
 <footer>
-    MAGGYK TICKET IA · V257<br>
+    MAGGYK TICKET IA · V258<br>
     Sistema de reservas, acceso y venta de entradas
 </footer>
 
@@ -503,7 +503,10 @@ function resumenGrupo(){const f=fg.elements,n=Number(f.personas.value),valido=Nu
  const caja=el("totalGrupo");if(!valido){caja.textContent="Introduce entre 1 y 100 personas.";return;}
  const base=a*Math.round(Number(f.pc.value)*100)+b*Math.round(Number(f.pr.value)*100),tipo=Number(f.iva_tipo?.value),recibido=Math.round(Number(f.anticipo.value)*100),total=totalReservaIvaMGK(base,tipo),euro=x=>(x/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'}),detalle=n+" entradas · "+a+" de "+f.num_copas.value+" copas · "+b+" de "+f.num_bebidas.value+" consumiciones";
  caja.style.whiteSpace='pre-line';
- caja.textContent=detalle+"\nBase imponible (sin IVA): "+euro(base)+(f.iva_tipo?([10,21].includes(tipo)?"\nIVA ("+tipo+" %): "+euro(total-base)+"\nTOTAL CON IVA: "+euro(total):"\nSelecciona el IVA aplicable (10 % o 21 %)."):"\nTotal: "+euro(total))+"\nRecibido: "+euro(recibido)+([10,21].includes(tipo)?"\nPendiente: "+euro(total-recibido):"")+"\nHorario "+f.inicio.value+"–"+f.fin.value;}
+ const importe=[10,21].includes(tipo)
+  ?"Base imponible (sin IVA): "+euro(base)+"\nIVA ("+tipo+" %): "+euro(total-base)+"\nTOTAL CON IVA: "+euro(total)
+  :"Total: "+euro(total);
+ caja.textContent=[detalle,importe,"Recibido: "+euro(recibido),"Pendiente: "+euro(total-recibido),"Horario "+f.inicio.value+"–"+f.fin.value].join("\n");}
 
 fg.oninput=e=>{const f=fg.elements;if(e.target===f.bebidasVisibles){const n=Number(f.personas.value),b=Number(f.bebidasVisibles.value);if(Number.isInteger(n)&&n>=1&&n<=100)f.mixto.value=String(n-Math.max(0,Math.min(n,Number.isInteger(b)?b:0)));}resumenGrupo();};resumenGrupo();
 function mostrarLote(){mostrarEnlaces();const lista=el("listaGrupo");lista.replaceChildren();for(const item of lote){const a=document.createElement("article"),p=document.createElement("p");p.textContent=tituloEntradaMGK(item.t,item.evento)+" · "+item.tipo+(item.t.ropero?" + ropero":"");a.append(p);const tel=document.createElement("input");tel.type="tel";tel.placeholder="WhatsApp del invitado (+34)";a.append(tel);const directo=document.createElement("button");directo.className="whatsapp";directo.textContent="Enviar QR a este número";directo.onclick=()=>{try{const n=telefonoWhatsApp(tel.value);location.href="https://wa.me/"+n+"?text="+encodeURIComponent("Tu entrada de "+nombreNegocioMGK(item.evento)+": "+enlaceEntradas([item]));}catch(e){aviso(e.message);}};a.append(directo);const b=document.createElement("button");b.textContent="Compartir imagen QR";b.className="whatsapp";b.onclick=async()=>{try{dibujarEntrada(item.t,item.evento,item.tipo);const blob=await new Promise(r=>el("qr").toBlob(r));const file=new File([blob],archivoNegocioMGK(item.evento)+"-"+item.t.codigo+".png",{type:"image/png"});if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],text:nombreNegocioMGK(item.evento)+" · "+tituloEntradaMGK(item.t,item.evento)+" · "+item.tipo});else{const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}}catch(e){aviso("No se completó el envío");}};a.append(b);lista.append(a);}el("imprimirGrupo").hidden=!lote.length;}
@@ -744,12 +747,12 @@ let demoPagado=false;const pagoPanel=document.createElement("section");pagoPanel
 <script src="locales.js?v=200"></script>
 <script src="negocios.js?v=200"></script>
 <script src="recepcion.js?v=245"></script>
-<script src="v15.js?v=257"></script>
-<script src="mobile.js?v=257"></script>
-<script src="compact.js?v=257"></script>
+<script src="v15.js?v=258"></script>
+<script src="mobile.js?v=258"></script>
+<script src="compact.js?v=258"></script>
 <script src="reservas-editar.js?v=254"></script>
 <script src="envios.js?v=257"></script>
-<script src="ventas.js?v=257"></script>
+<script src="ventas.js?v=258"></script>
 <script src="grupo-link.js?v=253"></script>
 <div id="impresion" hidden></div></body>
 </html>

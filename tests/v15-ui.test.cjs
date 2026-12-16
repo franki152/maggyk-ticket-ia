@@ -373,14 +373,17 @@ function setup(hash='',role='admin',perfil,fixture={}){
  assert.equal(form.elements.bebidasVisibles.value,'20');
  form.dispatchEvent(new directo.window.Event('submit',{cancelable:true}));await delay();
  assert.equal(form.dataset.paso,'3');assert.equal(ultimaReserva,null);
- assert.equal(form.elements.iva_tipo.required,true);
+ assert.equal(form.elements.iva_tipo.required,false);
  assert.equal(form.elements.iva_tipo.value,'');
- form.dispatchEvent(new directo.window.Event('submit',{cancelable:true}));await delay();
- assert.equal(ultimaReserva,null,'No crear sin seleccionar IVA');
+ assert.equal(form.elements.iva_tipo.selectedOptions[0].textContent,'Sin añadir IVA');
+ assert.match(dd.querySelector('#totalGrupo').textContent,/Total: 600,00/);
  form.elements.iva_tipo.value='10';form.elements.iva_tipo.dispatchEvent(new directo.window.Event('change',{bubbles:true}));
- assert.match(dd.querySelector('#totalGrupo').textContent,/IVA \(10 %\)/);
+ assert.match(dd.querySelector('#totalGrupo').textContent,/IVA \(10 %\): 60,00.*TOTAL CON IVA: 660,00/s);
+ form.elements.iva_tipo.value='';form.elements.iva_tipo.dispatchEvent(new directo.window.Event('change',{bubbles:true}));
+ assert.match(dd.querySelector('#totalGrupo').textContent,/Total: 600,00/);
+ assert.doesNotMatch(dd.querySelector('#totalGrupo').textContent,/IVA/);
  form.elements.iva_tipo.value='21';form.elements.iva_tipo.dispatchEvent(new directo.window.Event('change',{bubbles:true}));
- assert.match(dd.querySelector('#totalGrupo').textContent,/IVA \(21 %\)/);
+ assert.match(dd.querySelector('#totalGrupo').textContent,/IVA \(21 %\): 126,00.*TOTAL CON IVA: 726,00/s);
  form.elements.anticipo.value='99999';form.dispatchEvent(new directo.window.Event('submit',{cancelable:true}));await delay();
  assert.match(dd.querySelector('#estadoGeneracion').textContent,/superar el total/);assert.equal(ultimaReserva,null);
  form.elements.anticipo.value='0';
@@ -389,6 +392,7 @@ function setup(hash='',role='admin',perfil,fixture={}){
  assert.equal(ultimaReserva.iva_tipo,21);assert.equal(ultimaReserva.nombre,'Eva');assert.equal(ultimaReserva.fecha,'2099-12-12');assert.equal(ultimaReserva.copas,10);assert.equal(ultimaReserva.bebidas,20);assert.equal(ultimaReserva.ropero,false);assert.equal(ultimaReserva.num_copas,3);assert.equal(ultimaReserva.num_bebidas,2);
  assert.match(dd.querySelector('#resultado').textContent,/30 QR guardados/);
  assert.match(dd.querySelector('#estadoGeneracion').textContent,/30 QR guardados/);
+ assert.equal(form.elements.iva_tipo.value,'','La siguiente reserva empieza sin añadir IVA');
  assert.equal(dd.querySelector('#reservaResultado').hidden,false);
  assert.ok([...dd.querySelectorAll('#reservaResultado a')].some(a=>/Enviar las 30 entradas/.test(a.textContent)));
  assert.ok([...dd.querySelectorAll('#reservaResultado button')].some(b=>b.textContent==='Imprimir tickets (sin QR)'));
@@ -601,6 +605,33 @@ function setup(hash='',role='admin',perfil,fixture={}){
  responsablePage.window.close();
  assert.equal(ultimaReserva.responsable_tipo,'copas');
  console.log('OK: entrada propia separada y 29 invitados repartibles');
+ {
+  const reserva=setup('','admin',null,{groups:[]});await delay();
+  const w=reserva.window,d=w.document,f=d.querySelector('#formGrupo').elements;
+  const escribir=(campo,valor)=>{f[campo].value=valor;f[campo].dispatchEvent(new w.Event('input',{bubbles:true}));};
+  ultimaReserva=null;
+  d.querySelector('#crearReservaCompacta').click();
+  escribir('nombre','Grupo de prueba');escribir('fecha','2099-12-12');escribir('personas','19');
+  await d.querySelector('#reservaSiguiente').onclick();
+  escribir('mixto','0');escribir('num_bebidas','2');
+  await d.querySelector('#reservaSiguiente').onclick();
+  escribir('pr','27');escribir('anticipo','513.01');
+  d.querySelector('#generarReserva').click();await delay();
+  assert.equal(ultimaReserva,null);
+  assert.match(d.querySelector('#estadoGeneracion').textContent,/superar el total/);
+  escribir('anticipo','301.50');
+  const resumen=d.querySelector('#totalGrupo').textContent;
+  assert.match(resumen,/Total: 513,00.*Recibido: 301,50.*Pendiente: 211,50/s);
+  assert.doesNotMatch(resumen,/IVA/);
+  d.querySelector('#generarReserva').click();await delay();
+  assert.ok(ultimaReserva,'Generar QR sin tocar el selector de IVA');
+  assert.equal(Object.hasOwn(ultimaReserva,'iva_tipo'),false);
+  assert.equal(ultimaReserva.bebidas,19);assert.equal(ultimaReserva.precio_bebidas,27);
+  assert.equal(ultimaReserva.anticipo,301.5);
+  assert.match(d.querySelector('#estadoGeneracion').textContent,/19 QR guardados/);
+  w.close();
+  console.log('OK: IVA opcional, 19 QR con anticipo y saldo sin recargo');
+ }
  for(const soloCopas of [false,true]){
   const solo=setup('','admin',null,{groups:[]});await delay();
   const sw=solo.window,sd=sw.document,sf=sd.querySelector('#formGrupo');
