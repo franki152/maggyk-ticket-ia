@@ -61,6 +61,65 @@
  function saveCanvas(canvas,filename){const a=node('a');a.download=filename;a.href=canvas.toDataURL('image/png');a.click();}
  async function shareUrl(url,title){if(navigator.share){try{await navigator.share({title,text:'Abre este enlace y consigue tu entrada individual.',url});return;}catch(e){if(e.name==='AbortError')return;}}await copy(url);}
  async function copy(value){if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(value);return;}catch{}}if(typeof copiarInstagramV16==='function')return copiarInstagramV16(value);throw Error('Copia el enlace manualmente.');}
+ // A correction link can be opened in a different browser. It never uses the
+ // common group link, consumes a free place or changes the existing device claim.
+ if(location.hash.startsWith('#nombre=')){
+  login.hidden=true;menu.hidden=true;
+  const token=new URLSearchParams(location.hash.slice(1)).get('nombre');
+  const panel=node('main',undefined,'panel');panel.id='mgkGrupoInvitado250';
+  document.body.insertBefore(panel,document.querySelector('footer'));
+  const box=node('section',undefined,'mgk-grupo250'),heading=node('h2','Cambiar nombre');
+  const status=node('p','Consultando la entrada…','mgk-grupo250-status');status.setAttribute('role','status');
+  const contents=node('div');box.append(heading,status,contents);panel.append(box);
+  if(!uuid(token)){status.textContent='Enlace no válido.';return;}
+  let client;
+  try{client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});}
+  catch{status.textContent='No hay conexión. Recarga esta página.';return;}
+  const key='mgk_recibo_nombre_'+token;
+  let receipt=null,busy=false;
+  try{receipt=sessionStorage.getItem(key);}catch{}
+  if(!uuid(receipt))receipt=null;
+  async function consultar(accion,nombre=null){
+   if(busy)return;busy=true;
+   const submit=contents.querySelector('button[type=submit]');
+   if(submit)submit.disabled=true;
+   try{
+    if(accion==='guardar'){
+     status.textContent='Guardando tu nombre…';
+     if(!receipt){receipt=crypto.randomUUID();try{sessionStorage.setItem(key,receipt);}catch{}}
+    }
+    const {data:d,error}=await client.rpc('mgk_nombre_invitado_v259',{p_token:token,p_accion:accion,p_nombre:nombre,p_solicitud:receipt});
+    if(error)throw error;
+    if(!d?.numero||!['pendiente','guardado'].includes(d.estado))throw Error('No se pudo comprobar la entrada.');
+    const numero=String(d.numero).padStart(3,'0');
+    heading.textContent='Entrada '+numero;
+    status.textContent=(d.local_nombre||'MAGGYK')+' · '+date(d.fecha);
+    if(d.estado==='guardado'){
+     const t=d.ticket,c=node('canvas');c.setAttribute('aria-label','Tu entrada actualizada');
+     window.mgkPintarTicket250(c,{...t,marca:d.local_nombre,evento:d.reserva,fecha:d.fecha,numero:d.numero});
+     contents.replaceChildren(node('h3','Nombre guardado'),node('p',t.nombre),
+      button('Descargar mi entrada QR',()=>saveCanvas(c,'MAGGYK-entrada-'+numero+'.png'),true),
+      c,node('p','Guarda esta copia con tu nombre. Tu QR permite un solo acceso.','mgk-grupo250-note'));
+     return;
+    }
+    const form=node('form'),label=node('label','Tu nombre y apellidos'),input=node('input');
+    input.autocomplete='name';input.maxLength=120;input.required=true;input.placeholder='Nombre y apellidos';
+    const save=node('button','Guardar nombre y ver mi QR');save.type='submit';label.append(input);
+    form.append(label,node('p','Comprueba el número de entrada y tu nombre antes de guardar. Solo podrás hacerlo una vez.','mgk-grupo250-note'),save);
+    form.onsubmit=e=>{
+     e.preventDefault();if(busy)return;
+     const nuevo=input.value.trim().replace(/\s+/gu,' ');
+     if(!nuevo){status.textContent='Escribe tu nombre y apellidos.';input.focus();return;}
+     if(confirm('¿Guardar «'+nuevo+'» en la entrada '+numero+'?'))consultar('guardar',nuevo);
+    };
+    contents.replaceChildren(form);
+   }catch(e){
+    status.textContent=e.code==='P0001'?e.message:'No se pudo comprobar la entrada. Reintenta en esta misma pestaña.';
+    if(!contents.querySelector('form')||e.message?.includes('ya no está disponible'))contents.replaceChildren(button('Volver a comprobar',()=>consultar('ver')));
+   }finally{busy=false;if(submit)submit.disabled=false;}
+  }
+  consultar('ver');return;
+ }
  // Public route: no staff login, no group administration token, no list of other guests.
  const hash=location.hash.startsWith('#grupo-link=')?new URLSearchParams(location.hash.slice(1)):null;
  if(hash){

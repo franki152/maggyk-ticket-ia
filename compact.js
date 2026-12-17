@@ -180,7 +180,7 @@
   const destino=rolActual==='admin'&&!esPersonalMGK()?salirAdmin:acciones;
   if(el('salir').parentElement!==destino)destino.append(el('salir'));
   hidden(el('salir'),!conectado);texto(el('salir'),staff?'Responsable':'Cerrar sesión');
-  if(conectado){const puesto=rolActual==='admin'?'JEFE':vista==='ropero'?'ROPERO':'PUERTA',local=window.localActualMGK?.nombre;texto(el('versionMGK'),puesto+(local?' · '+local:'')+' · V258');el('versionMGK').title=(local||puesto)+' · V258';}
+  if(conectado){const puesto=rolActual==='admin'?'JEFE':vista==='ropero'?'ROPERO':'PUERTA',local=window.localActualMGK?.nombre;texto(el('versionMGK'),puesto+(local?' · '+local:'')+' · V259');el('versionMGK').title=(local||puesto)+' · V259';}
   else if(publico)texto(el('versionMGK'),'ENTRADAS');
  }
  const observer=new MutationObserver(actualizarShell);

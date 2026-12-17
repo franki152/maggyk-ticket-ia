@@ -747,5 +747,8 @@ function prepararTarjetaEnvioV22({t,token,a,datos,contar,contenido,tarjetas}){
 }
 const hashV15=location.hash.match(/^#(grupo|entrada)=([^&]+)(?:&(.*))?$/);
 if(hashV15){const opciones=new URLSearchParams(hashV15[3]||'');abrirPublicoV15(hashV15[1],hashV15[2],{entrega:opciones.get('entrega'),vista:opciones.get('vista')}).catch(e=>{const p=document.querySelector('main.panel');if(p)p.append(nodoV15('p','Conexión no disponible. Recarga la página.'));});}
-else if(!location.hash.startsWith("#grupo-link=")&&!location.hash.startsWith("#resguardo=")&&!abrirAvisoSalida()&&!abrirRoperoPublico()&&!abrirEntradasPublicas())iniciar();
+else if(!location.hash.startsWith("#grupo-link=")&&!location.hash.startsWith("#nombre=")&&!location.hash.startsWith("#resguardo=")&&!abrirAvisoSalida()&&!abrirRoperoPublico()&&!abrirEntradasPublicas())iniciar();
+window.addEventListener('hashchange',e=>{
+ if(location.hash.startsWith('#nombre=')||e.oldURL?.includes('#nombre='))location.reload();
+});
 
