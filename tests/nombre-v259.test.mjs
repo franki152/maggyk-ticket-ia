@@ -13,7 +13,8 @@ const role=async (name='authenticated',uid=admin,local=null)=>{
 const call=async (name,...args)=>(await db.query('select public.'+name+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') r',args)).rows[0].r;
 const one=(g,num)=>g.entradas.find(t=>t.numero_paquete===num);
 try{
- for(const f of readdirSync(migrations).filter(v=>v.endsWith('.sql')&&v>'20261210134501_locales_aislados_v190.sql').sort())await db.exec(readFileSync(new URL(f,migrations),'utf8'));
+ const v260=readdirSync(migrations).find(x=>x.endsWith('_nombre_enlace_original_v260.sql'));
+ for(const f of readdirSync(migrations).filter(v=>v.endsWith('.sql')&&v<v260&&v>'20261210134501_locales_aislados_v190.sql').sort())await db.exec(readFileSync(new URL(f,migrations),'utf8'));
  await role();
  const g=await call('mgk_v15_admin','crear_fecha',JSON.stringify({nombre:'Grupo de prueba',fecha:'2099-12-12',inicio:'18:00',fin:'22:00',copas:4,bebidas:0,precio_copas:20,precio_bebidas:0,num_copas:2,num_bebidas:2,anticipo:10,responsable_tipo:'copas',solicitud:id()}));
  const fresh=()=>call('mgk_reserva_envios','ver',JSON.stringify({grupo:g.id}));
@@ -80,4 +81,95 @@ try{
  await db.exec('reset role');await db.query('update public.entradas set anulada=true where id=$1',[b.id]);
  await role('anon','');await assert.rejects(guest(cancel.token,'Otro',id()),/disponible/);
  console.log('OK: cambio de nombre privado, una sola vez, mismo QR y un solo acceso');
+ // Group invitation tables predate this change on hosted installations.
+ // Keep the isolated fixture independent of any production invitations.
+ await db.exec('reset role');
+ await db.exec(`
+ create table if not exists mgk_private.grupo_enlace_v250(grupo_id uuid primary key,token uuid unique not null,cupo int not null,abierto boolean default true);
+ create table if not exists mgk_private.grupo_reclamo_v250(grupo_id uuid,secreto uuid,entrada_id uuid,entrega uuid,primary key(grupo_id,secreto),unique(entrada_id,entrega));
+ `);
+ await role();
+ const pack=await call('mgk_v15_admin','crear_fecha',JSON.stringify({nombre:'Grupo completo',fecha:'2099-12-13',inicio:'18:00',fin:'22:00',copas:0,bebidas:40,precio_copas:0,precio_bebidas:15,num_copas:3,num_bebidas:2,anticipo:150,responsable_tipo:'bebidas',solicitud:id()}));
+ const shared=id(),device=Array.from({length:41},()=>id());
+ const listing=()=>call('mgk_reserva_envios','ver',JSON.stringify({grupo:pack.id}));
+ await db.exec('reset role');
+ await db.query('insert into mgk_private.grupo_enlace_v250(grupo_id,token,cupo,abierto) values($1,$2,40,true)',[pack.id,shared]);
+ for(const x of pack.entradas){
+  await db.query('update mgk_private.entrega_actual_v240 set aceptada_en=now() where entrada_id=$1',[x.id]);
+  await db.query("update public.entradas set invitado_v15='Invitado de prueba' where id=$1",[x.id]);
+  await db.query('insert into mgk_private.grupo_reclamo_v250(grupo_id,secreto,entrada_id,entrega) select $1,$2,entrada_id,entrega from mgk_private.entrega_actual_v240 where entrada_id=$3',[pack.id,device[x.numero_paquete],x.id]);
+ }
+ const all=async()=>{await db.exec('reset role');return (await db.query('select t.*,d.entrega,d.aceptada_en from public.entradas t join mgk_private.entrega_actual_v240 d on d.entrada_id=t.id where grupo_v15=$1 order by id',[pack.id])).rows;};
+ const savedRows=await all();
+ await role();
+ const old=one(pack,13);
+ const already=await call('mgk_nombre_admin_v259',pack.id,old.id,old.envio_revision,'abrir',null);
+ await db.exec('reset role');
+ await db.exec(readFileSync(new URL(v260,migrations),'utf8'));
+ const panel=(tickets,action='abrir',turno=null)=>call('mgk_nombre_panel_v260',pack.id,action,JSON.stringify(tickets.map(t=>({entrada:t.id,revision:t.envio_revision,numero:t.numero_paquete,turno}))));
+ const pins={};
+ const view=(secret,number=null,token=shared,pin=pins[number]||null)=>call('mgk_nombre_original_v260','grupo',token,secret,'ver',number,null,null,null,pin);
+ const save=(secret,number,turno,name,pin=pins[number]||null)=>call('mgk_nombre_original_v260','grupo',shared,secret,'guardar',number,turno,name,id(),pin);
+ const stranger=id(),otherDevice=id();
+ await role('anon','');
+ await assert.rejects(guest(already.token),/permission denied/i);
+ await assert.rejects(panel([old]),/permission denied/i);
+ await role('authenticated',door);await assert.rejects(panel([old]),/jefe/);
+ await role();
+ await assert.rejects(panel([one(pack,37),{...one(pack,4),envio_revision:id()}]),/cambiado/);
+ assert.equal((await panel([one(pack,37)],'ver'))[0].turno,null);
+ const targets=await panel([old,one(pack,37)]);
+ assert.equal(targets.length,2);assert.ok(targets.every(x=>x.grupo&&x.turno&&!x.token));
+ for(const x of targets){assert.match(x.pin,/^[1-9]\d{3}$/);pins[x.numero]=x.pin;}
+ assert.equal((await panel([old],'ver'))[0].pin,pins[13]);
+ assert.deepEqual(await all(),savedRows);
+ await role('anon','');
+ assert.deepEqual(await view(stranger),{estado:'buscar'});
+ assert.deepEqual(await view(device[3]),{estado:'sin_cambio'});
+ assert.deepEqual(await view(device[3],13),{estado:'sin_cambio'});
+ assert.deepEqual(await view(stranger,3),{estado:'sin_cambio'});
+ assert.deepEqual(await view(stranger,13,id()),{estado:'sin_cambio'});
+ assert.deepEqual(await view(stranger,1),{estado:'sin_cambio'});
+ assert.deepEqual(await view(stranger,13,shared,null),{estado:'sin_cambio'});
+ for(let i=0;i<5;i++)assert.deepEqual(await view(id(),13,shared,'0000'),{estado:'sin_cambio'});
+ assert.deepEqual(await view(stranger,13),{estado:'sin_cambio'});
+ assert.equal((await view(otherDevice,37)).numero,37);
+ assert.equal((await view(device[13])).numero,13);
+ await db.exec('reset role');await db.query("update mgk_private.cambios_nombre_v259 set pausa_v260=now()-interval '1 minute' where entrada_id=$1",[old.id]);
+ await role('anon','');
+ const first=await view(stranger,13),next=await view(device[37]);
+ assert.ok(first.nueva&&first.turno&&next.turno&&!next.nueva);
+ assert.equal(first.numero,13);assert.equal(next.numero,37);
+ assert.deepEqual(Object.keys(first).sort(),['estado','nueva','numero','turno']);
+ assert.equal((await save(stranger,13,next.turno,'Cruce')).estado,'sin_cambio');
+ assert.equal((await save(device[3],13,first.turno,'Cruce')).estado,'sin_cambio');
+ assert.equal((await save(stranger,13,first.turno,'Sin PIN',null)).estado,'sin_cambio');
+ assert.equal((await save(stranger,13,first.turno,'PIN incorrecto','0000')).estado,'sin_cambio');
+ assert.equal((await save(stranger,13,first.turno,'Nueva persona')).estado,'guardado');
+ assert.equal((await save(otherDevice,13,first.turno,'Otro móvil')).estado,'sin_cambio');
+ assert.equal((await view(stranger,37)).estado,'sin_cambio');
+ assert.equal((await view(device[13])).estado,'sin_cambio');
+ assert.equal((await view(otherDevice,37)).numero,37);
+ assert.equal((await save(device[37],37,next.turno,'Nombre correcto',null)).estado,'guardado');
+ assert.equal((await view(otherDevice)).estado,'sin_cambio');
+ const finalRows=await all(),row=(rows,n)=>rows.find(x=>x.id===one(pack,n).id);
+ for(let i=1;i<=40;i++)if(i!==13&&i!==37)assert.deepEqual(row(savedRows,i),row(finalRows,i));
+ assert.notEqual(row(savedRows,13).codigo,row(finalRows,13).codigo);
+ assert.notEqual(row(savedRows,13).entrega,row(finalRows,13).entrega);
+ assert.equal(row(savedRows,37).codigo,row(finalRows,37).codigo);
+ assert.equal(row(savedRows,37).entrega,row(finalRows,37).entrega);
+ assert.ok(finalRows.every(x=>x.aceptada_en));
+ for(const n of [13,37])for(const field of ['id','consumiciones','precio','pagada','utilizada','anulada','ropero','tipo_consumo_v16'])assert.equal(row(savedRows,n)[field],row(finalRows,n)[field]);
+ const devices=(await db.query('select c.secreto from mgk_private.grupo_reclamo_v250 c join mgk_private.entrega_actual_v240 d on d.entrada_id=c.entrada_id and d.entrega=c.entrega where c.grupo_id=$1',[pack.id])).rows.map(c=>c.secreto);
+ assert.equal(devices.length,40);assert.ok(devices.includes(stranger)&&!devices.includes(device[13]));
+ await role();const done=await listing();
+ assert.equal(one(done,13).invitado,'Nueva persona');assert.equal(one(done,37).invitado,'Nombre correcto');
+ for(const k of ['total','abonado','pendiente'])assert.equal(done[k],pack[k]);
+ assert.equal((await call('mgk_validar_auto',row(savedRows,13).codigo,'entrada')).estado,'NO_EXISTE');
+ assert.equal((await call('mgk_validar_auto',row(finalRows,13).codigo,'entrada')).estado,'VALIDA');
+ assert.equal((await call('mgk_validar_auto',row(finalRows,13).codigo,'entrada')).estado,'DUPLICADA');
+ const again=(await panel([one(done,37)]))[0];
+ await panel([one(done,37)],'cerrar',again.turno);
+ await role('anon','');assert.equal((await view(device[37])).estado,'sin_cambio');
+ console.log('OK: enlace único, lote selectivo en grupo completo, 38 intactas, cambios independientes, transferencia y un solo acceso');
 }finally{await db.close();}

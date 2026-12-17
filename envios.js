@@ -96,6 +96,7 @@
     const resumen=n('div',undefined,'mgk-envios-contadores');resumen.setAttribute('aria-label','Seguimiento del paquete');
     const repartidas=n('p'),recibidas=n('p');repartidas.append(n('strong',validas.filter(enviada).length+'/'+validas.length),n('span','Repartidas'));recibidas.append(n('strong',validas.filter(aceptada).length+'/'+validas.length),n('span','Aceptadas'));resumen.append(repartidas,recibidas);contenido.append(resumen);
    }
+   if(moderno()&&validas.some(aceptada))contenido.append(boton('Reactivar nombres',elegirNombres,'enviosNombres'));
    contenido.append(bloqueRegistroMGK(grupo.id));
    const filtros=n('div',undefined,'mgk-envios-filtros'),lf=n('label','Estado'),sel=document.createElement('select');sel.id='enviosFiltro';sel.append(new Option('Todas',''));
    for(const [k,l]of Object.entries(labels)){if(k==='recibida'&&!moderno())continue;const count=todas.filter(t=>coincide(t,k)).length;sel.append(new Option(l+' ('+count+')',k));}sel.value=filtro;lf.append(sel);
@@ -129,14 +130,14 @@
    if(t.qr_guardado_en)contenido.append(n('p','Guardar QR pulsado: '+fecha(t.qr_guardado_en)+'. No confirma la descarga.','mgk-envios-fecha'));
    if(t.responsable)contenido.append(n('p','Es la entrada del responsable; no se puede eliminar individualmente.','mgk-envios-ayuda'));
    if(segura&&moderno()&&aceptada(t)&&numero(t)&&uuidV15(t.envio_revision)){
-    const abrir=boton('Reactivar nombre',()=>gestionarNombre(t,'abrir'),'enviosNombre','');
-    const ayuda=n('p','Crea un enlace privado para que el invitado escriba su nombre de nuevo. Mantiene su número, QR y consumiciones.','mgk-envios-ayuda');
+    const abrir=boton('Reactivar nombre',()=>gestionarNombre([t],abrir.dataset.activo?'ver':'abrir'),'enviosNombre','');
+    const ayuda=n('p','Permite cambiar este nombre una vez desde el enlace original, sin liberar la plaza.','mgk-envios-ayuda');
     contenido.append(abrir,ayuda);
     const v=version;
-    pedirNombre(t,'ver').then(r=>{
-     if(v!==version||!vigente()||!abrir.isConnected||!uuidV15(r.token))return;
-     abrir.textContent='Ver enlace de cambio de nombre';
-     ayuda.textContent='Nombre pendiente de confirmar. Puedes volver a compartir el enlace o cancelarlo.';
+    pedirNombres([t],'ver').then(([r])=>{
+     if(v!==version||!vigente()||!abrir.isConnected||!uuidV15(r.turno))return;
+     abrir.dataset.activo='1';abrir.textContent='Nombre reactivado · Ver estado';
+     ayuda.textContent=(r.pin?'PIN para otro móvil · '+r.pin+'. ':'')+'El cambio sigue disponible en el mismo enlace hasta el '+fecha(r.vence)+'.';
     }).catch(()=>{/* La acción comprueba otra vez el estado al pulsar. */});
    }
    if(segura&&esPersonal(t)&&uuidV15(t.invitacion))contenido.append(boton('Recuperar entrada personal',()=>recuperarPersonal(t),'enviosRecuperarPersonal',''));
@@ -145,36 +146,64 @@
    if(!t.anulada&&!t.responsable)contenido.append(boton('Eliminar entrada',()=>prepararEliminacion(t),'enviosEliminarEntrada','secondary mgk-eliminar-entrada'));
    contenido.append(boton('Actualizar estado',()=>actualizarDetalle(t.id),'enviosActualizarEntrada'));
   }
-  async function pedirNombre(t,accion,token=null){
+  async function pedirNombres(seleccion,accion,turno=null){
    permiso();window.mgkPeticionesLocal=(window.mgkPeticionesLocal||0)+1;
    try{
-    const r=await rpc('mgk_nombre_admin_v259',{p_grupo:grupo.id,p_entrada:t.id,p_revision:t.envio_revision,p_accion:accion,p_token:token});
+    const peticion=seleccion.map(t=>({entrada:t.id,numero:Number(numero(t)),revision:t.envio_revision,turno}));
+    const respuesta=await rpc('mgk_nombre_panel_v260',{p_grupo:grupo.id,p_accion:accion,p_datos:peticion});
     permiso();
-    if(r?.entrada!==t.id||Number(r.numero)!==Number(numero(t))||(accion==='abrir'&&!uuidV15(r.token)))throw Error('Actualiza la entrada para comprobar su número.');
-    return r;
+    if(!Array.isArray(respuesta)||respuesta.length!==seleccion.length)throw Error('Actualiza la reserva para comprobar el estado.');
+    return peticion.map(p=>{
+     const r=respuesta.find(x=>x.entrada===p.entrada&&Number(x.numero)===p.numero);
+     if(!r||(accion==='abrir'&&!uuidV15(r.turno)))throw Error('Actualiza la entrada para comprobar su número.');
+     return r;
+    });
    }finally{window.mgkPeticionesLocal--;}
   }
-  async function gestionarNombre(t,accion,token=null){
-   const v=version;
-   ocupado=true;estado.textContent='Comprobando la entrada…';
-   try{
-    const r=await pedirNombre(t,accion,token);
-    if(v!==version||!vigente())return;
-    if(accion==='cerrar'){
-     detalle(t);estado.textContent='Enlace cancelado. La entrada conserva su nombre y su QR.';return;
+  function elegirNombres(){
+   vista='nombres';base('Reactivar nombres',lista);
+   const etiqueta=n('label','Números de entrada'),campo=n('input');campo.type='text';campo.placeholder='Ej. 13, 37';campo.autocomplete='off';campo.id='enviosNumerosNombre';etiqueta.append(campo);
+   const ayuda=n('p','Separa los números con comas. Solo se habilita un cambio por entrada. El resto del grupo sigue igual.','mgk-envios-ayuda');
+   const preview=n('p',undefined,'mgk-envios-aviso');
+   let seleccion=[];
+   const activar=boton('Reactivar selección',()=>gestionarNombre(seleccion,'abrir'),'enviosActivarSeleccion','');
+   const revisar=()=>{
+    seleccion=[];activar.disabled=true;preview.hidden=!campo.value.trim();if(preview.hidden)return;
+    const partes=campo.value.trim().split(/[,;\s]+/);
+    if(!partes.every(x=>/^\d{1,5}$/.test(x)&&Number(x)>0)){preview.textContent='Escribe los números completos.';return;}
+    const entradas=filas();
+    for(const num of new Set(partes.map(Number))){
+     const t=entradas.find(x=>Number(numero(x))===num);
+     if(!t||t.anulada||t.utilizada||!aceptada(t)||!uuidV15(t.envio_revision)){
+      preview.textContent='Revisa la entrada '+num+'. Debe estar aceptada, activa y sin usar.';return;
+     }
+     seleccion.push(t);
     }
-    const url=location.origin+location.pathname+'?v=259#nombre='+r.token;
-    const mensaje=nombreNegocioMGK(grupo.evento)+' · '+nombre(t)+'\nEscribe tu nombre y apellidos y descarga tu entrada actualizada. Este enlace es personal y solo permite guardar el nombre una vez.\n'+url;
-    vista='nombre';base(nombre(t)+' · Cambiar nombre',()=>actualizarDetalle(t.id));
-    contenido.append(n('h4',nombreRegistrado(t)),n('p','Envía este enlace en privado a quien vaya a usar la '+nombre(t).toLowerCase()+'. Solo permite un cambio y caduca el '+fecha(r.vence)+'.','mgk-envios-ayuda'));
-    const campo=n('input');campo.type='url';campo.readOnly=true;campo.value=url;campo.setAttribute('aria-label','Enlace privado de la '+nombre(t).toLowerCase());campo.onclick=()=>campo.select();
-    const wa=whatsappV15(mensaje);wa.textContent='Enviar por WhatsApp';
-    contenido.append(campo,boton('Copiar enlace',async()=>{
-     await copiarInstagramV16(url);if(campo.isConnected&&vigente())estado.textContent='Enlace copiado · '+nombre(t);
-    },'enviosCopiarNombre',''),wa);
-    contenido.append(n('p','El QR sigue siendo el mismo. Las copias anteriores también sirven para ese único acceso.','mgk-envios-aviso'));
-    contenido.append(boton('Comprobar nombre',()=>actualizarDetalle(t.id),'enviosVerNombre'),
-     boton('Cancelar enlace',()=>gestionarNombre(t,'cerrar',r.token),'enviosCancelarNombre'));
+    preview.textContent=seleccion.map(t=>nombre(t)+' · '+nombreRegistrado(t)).join('\n');preview.style.whiteSpace='pre-line';
+    activar.disabled=false;
+   };
+   campo.oninput=revisar;revisar();
+   contenido.append(etiqueta,ayuda,preview,activar,boton('Cancelar',lista));campo.focus();
+  }
+  async function gestionarNombre(seleccion,accion,turno=null){
+   const v=version;ocupado=true;estado.textContent='Comprobando las entradas…';
+   try{
+    const actual=await pedirNombres(seleccion,accion,turno);
+    if(v!==version||!vigente())return;
+    if(accion==='cerrar'||(accion==='ver'&&!actual[0].turno)){
+     await actualizarDetalle(seleccion[0].id);
+     estado.textContent=accion==='cerrar'?'Cambio cancelado. La entrada sigue activa.':'El cambio ya se completó o dejó de estar disponible.';return;
+    }
+    const una=actual.length===1;
+    vista='nombre';base(una?'Nombre reactivado':'Nombres reactivados',una?()=>actualizarDetalle(seleccion[0].id):()=>cargar());
+    actual.forEach((r,i)=>contenido.append(n('h4',nombre(seleccion[i])+(r.pin?' · PIN '+r.pin:''))));
+    contenido.append(n('p','Cada invitado puede corregir su nombre una vez desde el mismo enlace, en el navegador en el que aceptó su entrada.','mgk-envios-ayuda'));
+    if(actual.some(r=>r.pin))contenido.append(n('p','Si viene otra persona, pásale en privado solo su número y su PIN. En el enlace del grupo podrá buscar su entrada y poner su nombre. Al guardar se anulará el QR anterior.','mgk-envios-aviso'));
+    if(una){
+     contenido.append(n('p','Disponible hasta el '+fecha(actual[0].vence)+'.','mgk-envios-fecha'),
+      boton('Comprobar nombre',()=>actualizarDetalle(seleccion[0].id),'enviosVerNombre'),
+      boton('Cancelar cambio',()=>gestionarNombre(seleccion,'cerrar',actual[0].turno),'enviosCancelarNombre'));
+    }else contenido.append(boton('Volver a las entradas',()=>cargar()));
    }finally{ocupado=false;}
   }
   async function editarEntrada(accion,extra){

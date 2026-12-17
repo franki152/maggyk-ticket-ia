@@ -16,6 +16,75 @@
  function ficha(t){return numero(t)?'Entrada '+num(numero(t)):'Entrada';}
  function errorEn(host,error){host.textContent=error?.message||'No se pudo completar. Comprueba la conexión e inténtalo otra vez.';host.setAttribute('role','alert');}
 
+ // Only the original invitation or the existing group link is used. No public
+ // directory of eligible tickets, names, prices, or access codes.
+ window.mgkCambiarNombre260=async function({host,modo,token,clave,consultar,alGuardar,alternativa}){
+  if(!uuidV15(token)||!uuidV15(clave))return;
+  const pedir=(accion,extra={})=>consultar({p_modo:modo,p_token:token,p_clave:clave,p_accion:accion,...extra});
+  const vivo=()=>host.isConnected;
+  const aviso=node('p',undefined,'mgk-grupo250-status');aviso.setAttribute('role','status');
+  let ocupado=false;
+  function buscar(){
+   const form=node('form'),label=node('label','Número de entrada'),campo=node('input');
+   campo.required=true;campo.type='text';campo.inputMode='numeric';campo.autocomplete='off';campo.maxLength=5;campo.placeholder='Número que te han indicado';label.append(campo);
+   const claveLabel=node('label','PIN de 4 cifras'),pin=node('input');
+   pin.required=true;pin.type='password';pin.inputMode='numeric';pin.autocomplete='off';pin.maxLength=4;pin.placeholder='PIN';claveLabel.append(pin);
+   const submit=node('button','Buscar mi entrada');submit.type='submit';form.append(label,claveLabel,submit);
+   aviso.textContent='';
+   host.replaceChildren(node('h3','Entrada reactivada'),node('p','Escribe el número y el PIN que te han dado por privado.','mgk-grupo250-note'),form,aviso);
+   form.onsubmit=async e=>{
+    e.preventDefault();if(ocupado)return;
+    const raw=campo.value.trim();
+    if(!/^\d{1,5}$/.test(raw)||Number(raw)<1){aviso.textContent='Introduce el número de tu entrada.';return;}
+    const codigo=pin.value;
+    if(!/^\d{4}$/.test(codigo)){aviso.textContent='Escribe las cuatro cifras de tu PIN.';return;}
+    ocupado=true;submit.disabled=true;aviso.textContent='Comprobando…';
+    try{
+     const r=await pedir('ver',{p_numero:Number(raw),p_pin:codigo});if(!vivo())return;
+     pin.value='';
+     if(r?.estado==='pendiente'&&Number(r.numero)===Number(raw)&&uuidV15(r.turno))editar(r,codigo);
+     else aviso.textContent='No se pudo abrir la entrada. Revisa el número y el PIN. Tras cinco intentos fallidos, espera 10 minutos.';
+    }catch{aviso.textContent='No se pudo comprobar. Inténtalo otra vez.';}
+    finally{ocupado=false;submit.disabled=false;}
+   };
+  }
+  function editar(r,pin=null){
+   const form=node('form'),label=node('label','Tu nombre y apellidos'),input=node('input'),solicitud=crypto.randomUUID();
+   input.required=true;input.maxLength=120;input.autocomplete='name';input.placeholder='Nombre y apellidos';label.append(input);
+   const submit=node('button','Guardar nombre y ver mi QR');submit.type='submit';form.append(label,submit);
+   aviso.textContent='';
+   host.replaceChildren(node('h3','Entrada '+num(r.numero)+' · Cambiar nombre'),
+    node('p',r.nueva?'Al guardar, recibirás tu QR y el anterior dejará de funcionar.':'Puedes corregir tu nombre una vez. Mantendrás tu mismo QR.','mgk-grupo250-note'),form,aviso);
+   if(r.nueva)host.append(button('Cambiar número','otro-numero',()=>{if(!ocupado)buscar();}));
+   form.onsubmit=async e=>{
+    e.preventDefault();if(ocupado)return;
+    const nombre=input.value.trim().replace(/\s+/gu,' ');
+    if(!nombre){aviso.textContent='Escribe tu nombre y apellidos.';input.focus();return;}
+    if(!confirm('¿Guardar «'+nombre+'» en la entrada '+num(r.numero)+'?'))return;
+    ocupado=true;submit.disabled=true;input.disabled=true;aviso.textContent='Guardando…';
+    try{
+     const res=await pedir('guardar',{p_numero:r.numero,p_turno:r.turno,p_nombre:nombre,p_solicitud:solicitud,p_pin:pin});
+     if(!vivo())return;
+     if(res?.estado!=='guardado'||Number(res.numero)!==Number(r.numero)){
+      host.replaceChildren(node('p','El cambio ya no está disponible. Actualiza la página para ver el estado de tu entrada.'));return;
+     }
+     host.replaceChildren(node('p','Nombre guardado. Actualizando la entrada…'));
+     await alGuardar(res);
+    }catch(e){aviso.textContent=e.code==='P0001'?e.message:'No se pudo comprobar el cambio. Vuelve a abrir este mismo enlace.';}
+    finally{ocupado=false;submit.disabled=false;input.disabled=false;}
+   };
+  }
+  try{
+   const r=await pedir('ver');
+   if(!vivo())return;
+   if(r?.estado==='buscar'&&modo==='grupo')buscar();
+   else if(r?.estado==='pendiente'&&r.numero&&uuidV15(r.turno))editar(r);
+   else return;
+   if(alternativa)alternativa.hidden=true;
+   host.hidden=false;
+  }catch{ /* The ordinary ticket and the original registration form stay usable. */ }
+ };
+
  async function individual({token,datos,opciones,panel,contenido,status,recargar}){
   panel.classList.add('mgk-entrada-individual','mgk-recepcion-individual');
   const titulo=node('h3',tituloEntradaMGK(datos,datos.evento));
@@ -47,7 +116,11 @@
    controles.replaceChildren();aviso.setAttribute('role','status');
    if(previa){aviso.textContent='Vista previa · No confirma la recepción';aviso.dataset.estado='previa';mostrarQR();return;}
    if(info.estado==='aceptada'){
-    aviso.textContent='✓ Entrada aceptada';aviso.dataset.estado='recibida';mostrarQR();return;
+    aviso.textContent='✓ Entrada aceptada';aviso.dataset.estado='recibida';mostrarQR();
+    const cambio=node('section');cambio.hidden=true;controles.append(cambio);
+    window.mgkCambiarNombre260({host:cambio,modo:'entrada',token,clave:info.entrega,
+     consultar:p=>rpc('mgk_nombre_original_v260',p),alGuardar:recargar});
+    return;
    }
    if(info.estado==='enlace_anterior'||!info.puede_aceptar||!uuidV15(info.entrega)){
     aviso.textContent='Este enlace es de un envío anterior. Pide a la persona responsable el enlace habilitado para confirmar la recepción.';aviso.dataset.estado='anterior';mostrarQR();return;
