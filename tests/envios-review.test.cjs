@@ -123,7 +123,7 @@ function noPublicPayments(data){
   await card().querySelector('[data-action=confirmar-envio]').onclick();
   const confirmed=app.calls.filter(c=>c.params.p_accion==='confirmar_envio').at(-1);
   assert.equal((await row(target.id)).envio_confirmacion,'manual_publico');
-  assert.match(app.panel.textContent,/1 envíos confirmados/);
+  assert.match(app.panel.textContent,/1 envío confirmado/);
   const retry=await publicCall(confirmed.name,confirmed.params);assert.equal(retry.estado,'confirmada');assert.ok(!('invitacion' in retry));
   await owner('mgk_reserva_envios',{p_accion:'reactivar',p_datos:reset});
   assert.equal((await row(target.id)).envio_estado,'confirmada','Replaying the earlier reset request cannot reset a later confirmation');
@@ -136,7 +136,7 @@ function noPublicPayments(data){
   await assert.rejects(mutate('reactivar',target.id),/utiliz/);
   assert.equal((await owner('mgk_validar_auto',{p_codigo:targetCode,p_accion:'entrada'})).estado,'DUPLICADA');
   await button(app.panel,'Actualizar estado').onclick();
-  assert.match(app.panel.textContent,/1 envíos confirmados/,'Entering the venue does not erase manual-send history');
+  assert.match(app.panel.textContent,/1 envío confirmado/,'Entering the venue does not erase manual-send history');
   assert.equal((await row(target.id)).envio_confirmacion,'manual_publico');
   assert.equal((await rawTickets([target.id]))[0].codigo,initialIdentity[0].codigo);
   assert.equal((await rawTickets([target.id]))[0].invitacion_v15,initialIdentity[0].invitacion);

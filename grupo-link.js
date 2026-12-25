@@ -3,7 +3,7 @@
  'use strict';
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
  const money=n=>Number(n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
- const date=t=>t?new Date(t).toLocaleString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'long',timeStyle:'short'}):'';
+ const date=fechaEntradaMGK;
  function labelTipo(tipo,n,minutos){
   const duracion=duracionBarraMGK(minutos);
   if(duracion)return 'BARRA LIBRE · '+duracion;
@@ -154,7 +154,7 @@
    const inscripcion=node('div');
    if(!esResponsable)cambioNombre(null,inscripcion);
    contents.append(inscripcion);
-   inscripcion.append(node('p',d.disponibles+' plazas pendientes de aceptar','mgk-grupo250-available'));
+   inscripcion.append(node('p',cantidadMGK(d.disponibles,'plaza pendiente','plazas pendientes')+' de aceptar','mgk-grupo250-available'));
    if(esResponsable)inscripcion.append(node('h3','Entrada 001 · Responsable'),node('p','Tu plaza está incluida en el total de la reserva. Acepta y descarga primero tu entrada y después comparte este mismo enlace con tus invitados.','mgk-grupo250-note'));
    const f=node('form'),l=node('label','Tu nombre y apellidos');const name=node('input');name.required=true;name.maxLength=120;name.autocomplete='name';name.placeholder='Nombre y apellidos';l.append(name);f.append(l);
    let select=null;
@@ -215,8 +215,8 @@
    // No separate organizer link is needed in the common-link flow.
    const form=node('form');const label=node('label','Cambiar cupo de acceso');const input=node('input');input.type='number';input.required=true;input.min=String(Math.max(1,Number(d.accesos)));input.max=String(d.stock);input.step='1';input.value=String(d.cupo);label.append(input);
    const update=node('button','Guardar cupo');update.type='submit';form.append(label,update);
-   form.onsubmit=e=>{e.preventDefault();if(busy||!valid()||!form.reportValidity())return;const n=Number(input.value);if(n<Number(d.asignadas)&&!confirm('Ya hay '+d.asignadas+' entradas asignadas. Si reduces el cupo a '+n+', cuando se alcance ese número en puerta no pasarán más personas. ¿Confirmas?'))return;request('cupo',n);};
-   body.append(form,node('p','Para superar las '+d.stock+' entradas contratadas, añade personas primero en Modificar. Cambiar el cupo no ajusta el precio ni los pagos.','mgk-grupo250-note'));
+   form.onsubmit=e=>{e.preventDefault();if(busy||!valid()||!form.reportValidity())return;const n=Number(input.value);if(n<Number(d.asignadas)&&!confirm('Ya hay '+cantidadMGK(d.asignadas,'entrada asignada','entradas asignadas')+'. Si reduces el cupo a '+n+', cuando se alcance ese número en puerta no pasarán más personas. ¿Confirmas?'))return;request('cupo',n);};
+   body.append(form,node('p','Para superar '+(Number(d.stock)===1?'la entrada contratada':'las '+d.stock+' entradas contratadas')+', añade personas primero en Modificar. Cambiar el cupo no ajusta el precio ni los pagos.','mgk-grupo250-note'));
    const bottom=node('div',undefined,'mgk-grupo250-actions');bottom.append(button(d.abierto?'Cerrar enlace':'Reabrir enlace',()=>{if(d.abierto&&!confirm('¿Cerrar nuevas aceptaciones? No se anulan entradas ya aceptadas.'))return;request(d.abierto?'cerrar':'abrir');}),button('Actualizar',()=>request('ver')));body.append(bottom);
   }
   body.append(button('Consultar enlace',()=>request('ver')));

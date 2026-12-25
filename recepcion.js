@@ -151,7 +151,7 @@
   const todas=ordenarEntradasMGK(datos.entradas);
   const propias=uuidV15(datos.entrada_propia)?datos.entrada_propia:todas.find(t=>t.responsable&&!t.anulada)?.id;
   const titulo=node('h3',datos.nombre),resumen=node('p','','mgk-recepcion-resumen');resumen.setAttribute('aria-live','polite');
-  const contar=()=>{const activas=todas.filter(t=>!t.anulada);resumen.textContent=activas.length+' entradas · '+activas.filter(repartida).length+' repartidas · '+activas.filter(aceptada).length+' aceptadas';};
+  const contar=()=>{const activas=todas.filter(t=>!t.anulada);resumen.textContent=cantidadMGK(activas.length,'entrada')+' · '+cantidadMGK(activas.filter(repartida).length,'repartida')+' · '+cantidadMGK(activas.filter(aceptada).length,'aceptada');};
   contar();contenido.append(titulo,resumen);
   const filtros=node('div',undefined,'mgk-recepcion-filtros'),label=node('label','Ver'),sel=document.createElement('select');sel.dataset.action='filtrar-entradas';
   for(const [v,t]of [['','Todas'],['disponible','Por repartir'],['confirmada','Enviadas sin aceptar'],['recibida','Aceptadas'],['anterior','Anteriores sin confirmar']])sel.append(new Option(t,v));sel.value=ui.filtro;label.append(sel);

@@ -221,13 +221,13 @@ function setup(hash='',role='admin',perfil,fixture={}){
  igAdmin.window.document.querySelector('#v15Reservas [data-action="abrir-reserva"]').click();
  let igTexto='';
  Object.defineProperty(igAdmin.window.navigator,'clipboard',{value:{writeText:async t=>{igTexto=t;}}});
- const igReserva=[...igAdmin.window.document.querySelectorAll('#v15Reservas button')].find(x=>/entradas por Instagram/.test(x.textContent));
+ const igReserva=[...igAdmin.window.document.querySelectorAll('#v15Reservas button')].find(x=>/Enviar la entrada por Instagram/.test(x.textContent));
  assert.ok(igReserva);await igReserva.onclick();
  assert.ok(igTexto.includes('#grupo='+G));assert.ok(igAdmin.window.document.querySelector('#v15Reservas a[href="https://www.instagram.com/direct/inbox/"]'));
  igAdmin.window.close();
  const d2=setup('#grupo='+G);await delay();
  const p=d2.window.document.querySelector('main.panel');
- assert.match(p.textContent,/1 entradas · 0 envíos confirmados/);
+ assert.match(p.textContent,/1 entrada · 0 envíos confirmados/);
  assert.equal(p.querySelector('input[type=tel]'),null);
  assert.equal(p.querySelector('input[placeholder="Nombre del invitado"]'),null);
  const preparar=[...p.querySelectorAll('button')].find(x=>x.textContent==='Preparar envío');
@@ -577,7 +577,7 @@ function setup(hash='',role='admin',perfil,fixture={}){
  const cancelPublic={publicGroup:{...grupo,entradas:[1,2,3].map(n=>({...entrada,id:uid(8800+n),numero_paquete:n,cliente:'Invitado '+n,responsable:n===1,anulada:n===2,envio:n===2?'confirmado':'pendiente',envio_confirmacion:n===2?'manual_publico':null,utilizada:false}))}};
  const cancelledPackage=setup('#grupo='+G,'admin',null,cancelPublic);await delay();const cpd=cancelledPackage.window.document.querySelector('main.panel');
  assert.match(cpd.querySelector('.mgk-compact-reparto-resumen').textContent,/2 entradas · 0 envíos confirmados/);
- assert.match(cpd.textContent,/1 entradas de invitados/);assert.match(cpd.textContent,/Entrada 002.*Entrada anulada/);assert.match(cpd.textContent,/Entrada 003/);cancelledPackage.window.close();
+ assert.match(cpd.textContent,/1 entrada de invitado/);assert.match(cpd.textContent,/Entrada 002.*Entrada anulada/);assert.match(cpd.textContent,/Entrada 003/);cancelledPackage.window.close();
 
  const publicFixture={publicGroup:{...grupo,entradas:Array.from({length:5},(_,i)=>({...entrada,id:uid(900+i),invitacion:uid(1000+i),cliente:'Invitado '+(i+1),envio:'pendiente',utilizada:false}))}};
  const shares=setup('#grupo='+G,'admin',null,publicFixture);await delay();const sh=shares.window.document.querySelector('main.panel');

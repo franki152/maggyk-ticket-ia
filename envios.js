@@ -90,8 +90,8 @@
   function lista(){
    vista='lista';const head=base('Estado de entradas'),acciones=n('div',undefined,'mgk-envios-head-acciones');acciones.append(boton('Leer QR',leerQR,'enviosLeerQR'),boton('Actualizar',()=>cargar(),'enviosActualizar'));head.append(acciones);
    const todas=filas(),validas=todas.filter(t=>!t.anulada),personales=validas.filter(esPersonal).length;
-   const resumenPersonal=moderno()?(personales===1&&validas.some(t=>t.responsable)?'Responsable incluida':personales+' personales incluidas'):personales+' personales';
-   contenido.append(n('p',(todas.length===validas.length?todas.length+' entradas':validas.length+' activas · '+(todas.length-validas.length)+' anulada'+(todas.length-validas.length===1?'':'s'))+' · '+resumenPersonal,'mgk-envios-resumen'));
+   const resumenPersonal=moderno()?(personales===1&&validas.some(t=>t.responsable)?'Entrada del responsable incluida':cantidadMGK(personales,'personal incluida','personales incluidas')):cantidadMGK(personales,'personal','personales');
+   contenido.append(n('p',(todas.length===validas.length?cantidadMGK(todas.length,'entrada'):cantidadMGK(validas.length,'activa')+' · '+cantidadMGK(todas.length-validas.length,'anulada'))+' · '+resumenPersonal,'mgk-envios-resumen'));
    if(moderno()){
     const resumen=n('div',undefined,'mgk-envios-contadores');resumen.setAttribute('aria-label','Seguimiento del paquete');
     const repartidas=n('p'),recibidas=n('p');repartidas.append(n('strong',validas.filter(enviada).length+'/'+validas.length),n('span','Repartidas'));recibidas.append(n('strong',validas.filter(aceptada).length+'/'+validas.length),n('span','Aceptadas'));resumen.append(repartidas,recibidas);contenido.append(resumen);

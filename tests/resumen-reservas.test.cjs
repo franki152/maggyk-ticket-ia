@@ -40,7 +40,7 @@ async function run(){
  assert.equal(w.resumenReservaV242(state.groups[2]).aceptadas,null,'Legacy rows without receipt fields must not pretend to have zero acceptances');
  assert.equal(doc.querySelectorAll('.mgk-compact-reserva-resumen').length,3);
  const lucia=doc.querySelector('[data-reserva="'+state.groups[0].id+'"]');
- assert.match(lucia.textContent,/6 entradas/);assert.match(lucia.textContent,/2 aceptadas · 1 accesos/);
+ assert.match(lucia.textContent,/6 entradas/);assert.equal(lucia.querySelector('.mgk-reservas-progreso').textContent,'2 aceptadas · 1 acceso');
  assert.match(doc.querySelector('[data-reserva="'+state.groups[2].id+'"]').textContent,/Aceptación sin datos/);
  assert.match(doc.querySelector('#alcanceReservasMGK').textContent,/4 de 4 reservas · 10 entradas/);
  const buscar=doc.querySelector('#buscarReservasMGK');buscar.focus();buscar.value='lucia';buscar.setSelectionRange(2,2);buscar.dispatchEvent(new w.Event('input'));
@@ -64,11 +64,11 @@ async function run(){
  const last=doc.querySelector('[data-reservas-sync]').textContent;
  state.reply=async()=>{throw Error('Network failed');};
  assert.equal(await w.cargarGruposV15(),null);
- assert.match(doc.querySelector('[data-reservas-sync]').textContent,/No se pudo actualizar\. Datos de las/);
+ assert.match(doc.querySelector('[data-reservas-sync]').textContent,/No se pudo actualizar\. Datos de (?:la 1:|las \d\d:)/);
  assert.equal(doc.querySelector('[data-reservas-sync]').getAttribute('role'),'alert');
  assert.equal(doc.querySelectorAll('.mgk-compact-reserva-resumen').length,1,'Failed refresh retains the last complete list');
  assert.equal(doc.querySelector('[data-action="actualizar-reservas"]').disabled,false);
- state.reply=null;await w.cargarGruposV15();assert.match(doc.querySelector('[data-reservas-sync]').textContent,/Actualizado a las/);assert.ok(last);
+ state.reply=null;await w.cargarGruposV15();assert.match(doc.querySelector('[data-reservas-sync]').textContent,/Actualizado a (?:la 1:|las \d\d:)/);assert.ok(last);
 
  // A late response cannot overwrite a more recent response.
  const older=defer(),newer=defer();let n=0;state.reply=()=>++n===1?older.promise:newer.promise;

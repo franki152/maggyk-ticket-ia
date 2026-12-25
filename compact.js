@@ -141,10 +141,10 @@
   texto(avisoImpresion,activa?'En «Imprimir» tendrás un ticket de barra libre por persona, sin vales individuales.':'En «Imprimir» tendrás los vales y dos resguardos de ropero por persona, uno para el cliente y otro para el personal.');
   if(!activa)return;
   const m=Number(campo('barra_libre_minutos').value),inicio=campo('inicio').value;
-  const limite=minutosEventoMGK(inicio,campo('fin').value);
+  const limite=minutosEventoMGK(inicio,campo('fin').value,campo('fecha').value);
   const valida=Number.isInteger(m)&&m>0&&m<=limite;
   ayudaBarra.classList.toggle('mgk-barra-aviso',!valida);
-  texto(ayudaBarra,valida?'Desde las '+inicio+' durante '+duracionBarraMGK(m)+'. No se descuentan consumiciones.':m>limite?'La barra libre no puede superar la duración del evento ('+duracionBarraMGK(limite)+').':'Indica una duración válida en minutos.');
+  texto(ayudaBarra,valida?'Desde '+horaConArticuloMGK(inicio)+' durante '+duracionBarraMGK(m)+'. No se descuentan consumiciones.':m>limite?'La barra libre no puede superar la duración del evento ('+duracionBarraMGK(limite)+').':'Indica una duración válida en minutos.');
  }
  function actualizarReparto(){
   actualizarBarra();
@@ -166,9 +166,13 @@
  function validarPaso(n){
   const inputs=[...pasos[n].querySelectorAll('input,select')];
   for(const input of inputs){if(!input.checkValidity()||(input.name==='nombre'&&!input.value.trim())){estadoGeneracion.textContent=input.name==='nombre'?'Escribe el nombre del evento.':'Revisa el campo «'+input.closest('label').childNodes[0].textContent+'».';estadoGeneracion.setAttribute('role','alert');input.focus();return false;}}
+  if(n===0&&!Number.isFinite(minutosEventoMGK(campo('inicio').value,campo('fin').value,campo('fecha').value))){
+   estadoGeneracion.textContent='Revisa el horario. La hora debe existir en Madrid para esa fecha.';
+   estadoGeneracion.setAttribute('role','alert');campo('inicio').focus();return false;
+  }
   if(n===1&&libre.checked){
    const minutos=campo('barra_libre_minutos');
-   if(Number(minutos.value)>minutosEventoMGK(campo('inicio').value,campo('fin').value)){
+   if(Number(minutos.value)>minutosEventoMGK(campo('inicio').value,campo('fin').value,campo('fecha').value)){
     estadoGeneracion.textContent='Reduce la duración de la barra libre o amplía el horario del evento.';
     estadoGeneracion.setAttribute('role','alert');minutos.focus();return false;
    }
@@ -233,7 +237,7 @@
   const destino=rolActual==='admin'&&!esPersonalMGK()?salirAdmin:acciones;
   if(el('salir').parentElement!==destino)destino.append(el('salir'));
   hidden(el('salir'),!conectado);texto(el('salir'),staff?'Responsable':'Cerrar sesión');
-  if(conectado){const puesto=rolActual==='admin'?'JEFE':vista==='ropero'?'ROPERO':'PUERTA',local=window.localActualMGK?.nombre;texto(el('versionMGK'),puesto+(local?' · '+local:'')+' · V261');el('versionMGK').title=(local||puesto)+' · V261';}
+  if(conectado){const puesto=rolActual==='admin'?'JEFE':vista==='ropero'?'ROPERO':'PUERTA',local=window.localActualMGK?.nombre;texto(el('versionMGK'),puesto+(local?' · '+local:'')+' · V262');el('versionMGK').title=(local||puesto)+' · V262';}
   else if(publico)texto(el('versionMGK'),'ENTRADAS');
  }
  const observer=new MutationObserver(actualizarShell);

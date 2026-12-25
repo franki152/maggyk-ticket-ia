@@ -14,7 +14,7 @@ const evento={nombre:'Grupo de prueba',fecha:'2099-12-30T22:00:00Z',local_nombre
 const reserva={nombre:evento.nombre,evento,entradas:[{...ticket,numero_paquete:12,anulada:true},ticket]};
 const wait=()=>new Promise(r=>setImmediate(r));
 
-async function setup(t,hash='#grupo-link='+token){
+async function setup(t,hash='#grupo-link='+token,datosGrupo={}){
  const errors=[],virtualConsole=new VirtualConsole();
  virtualConsole.on('jsdomError',e=>errors.push(e.message));
  const {window:w}=new JSDOM(html,{url:'https://example.test/'+hash,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
@@ -36,7 +36,7 @@ async function setup(t,hash='#grupo-link='+token){
    if(name==='mgk_nombre_original_v260')return {data:{estado:'sin_cambio'}};
    if(name!=='mgk_grupo253_publico')return prev(name,p);
    calls.push(p);
-   const data={...evento,estado:'disponible',cupo:20,disponibles:3,abierto:true,barra_libre_minutos:180,tipos:[{tipo:'bebidas',consumiciones:0}]};
+   const data={...evento,estado:'disponible',cupo:20,disponibles:3,abierto:true,barra_libre_minutos:180,tipos:[{tipo:'bebidas',consumiciones:0}],...datosGrupo};
    if(p.p_accion==='aceptar'){
     data.estado='aceptada';
     data.ticket={tipo:'bebidas',tipo_consumo:'barra_libre',barra_libre_minutos:180,consumiciones:0,numero:13,nombre:p.p_nombre,codigo:ticket.codigo};
@@ -109,5 +109,44 @@ test('Puerta muestra duración, horario y pago. Solo entrega el pase con pago co
   const bloqueado=w.valesPuertaMGK({...info,...cambio});
   assert.equal(bloqueado.dataset.estado,'retener');
   assert.match(bloqueado.textContent,/NO ENTREGAR PASE|FINALIZADA/);
+ }
+});
+
+test('El enlace, la etiqueta accesible y la imagen del QR indican la misma hora de Madrid',async t=>{
+ const {doc,words,codes}=await setup(t,undefined,{fecha:'2027-01-01T00:00:00Z',disponibles:1});
+ const panel=doc.querySelector('#mgkGrupoInvitado250');
+ const fecha='1 de enero de 2027 a la 1:00';
+ assert.ok(panel.textContent.includes(fecha));
+ assert.ok(panel.textContent.includes('1 plaza pendiente de aceptar'));
+ panel.querySelector('form input').value='Invitada';panel.querySelector('form button').click();await wait();
+ assert.ok(panel.querySelector('canvas').getAttribute('aria-label').includes(fecha));
+ assert.ok(words.includes(fecha));
+ assert.deepEqual(codes,[ticket.codigo]);
+});
+
+test('El artículo de la hora solo cambia a la una, con las mismas claves de acceso',async t=>{
+ const {w,doc,words,codes}=await setup(t,'?configurar=jefe');
+ const canvas=doc.createElement('canvas');
+ for(const [fecha,esperada] of [
+  ['2026-12-31T23:00:00Z','1 de enero de 2027 a las 00:00'],
+  ['2027-01-01T00:00:00Z','1 de enero de 2027 a la 1:00'],
+  ['2027-01-01T00:30:00Z','1 de enero de 2027 a la 1:30'],
+  ['2027-01-01T01:00:00Z','1 de enero de 2027 a las 02:00'],
+  ['2027-01-01T10:00:00Z','1 de enero de 2027 a las 11:00'],
+  ['2027-01-01T12:00:00Z','1 de enero de 2027 a las 13:00'],
+  ['2027-06-30T23:15:00Z','1 de julio de 2027 a la 1:15']
+ ]){
+  for(const extra of [{barra_libre_minutos:180},{tipo:'copas',consumiciones:1},{venta:true,precio:15,consumiciones:1}]){
+   words.length=codes.length=0;
+   w.mgkPintarTicket250(canvas,{codigo:ticket.codigo,fecha,...extra});
+   assert.ok(words.includes(esperada),words.join(' '));
+   assert.deepEqual(codes,[ticket.codigo]);
+  }
+ }
+ for(const [tipo_consumo,rotulo] of [['copas','1 COPA'],['bebidas','1 CONSUMICIÓN']]){
+  words.length=codes.length=0;
+  w.dibujarEntrada({...ticket,tipo_consumo,consumiciones:1,barra_libre_minutos:null},evento);
+  assert.ok(words.includes('ENTRADA · '+rotulo),words.join(' '));
+  assert.deepEqual(codes,[ticket.codigo]);
  }
 });

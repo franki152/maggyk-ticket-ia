@@ -1,5 +1,20 @@
 /* MAGGYK TICKET IA V15. Las decisiones de pago y acceso son del servidor. */
 'use strict';
+function cantidadMGK(n,singular,plural=singular+'s'){
+ return n+' '+(Number(n)===1?singular:plural);
+}
+function horaConArticuloMGK(hora){
+ return /^0?1:/.test(hora)?'la '+hora.replace(/^0/,''):'las '+hora;
+}
+// La combinación automática de fecha y hora usa «a las» incluso para la una.
+function fechaEntradaMGK(valor){
+ if(!valor)return '';
+ const fecha=new Date(valor),timeZone='Europe/Madrid';
+ if(!Number.isFinite(fecha.getTime()))return '';
+ const dia=fecha.toLocaleDateString('es-ES',{timeZone,dateStyle:'long'});
+ const hora=fecha.toLocaleTimeString('es-ES',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ return dia+' a '+horaConArticuloMGK(hora);
+}
 // Normaliza números españoles e internacionales sin aceptar letras ni extensiones.
 function telefonoWhatsApp(valor){
  const raw=String(valor??'').trim();
@@ -75,8 +90,8 @@ function reservasFiltradasV242(){
 function estadoLecturaReservasV242(actualizado=estadoReservasV242.actualizado){
  const hora=actualizado?.toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',second:'2-digit'});
  if(estadoReservasV242.cargando)return 'Actualizando…'+(hora?' · última lectura '+hora:'');
- if(estadoReservasV242.error)return 'No se pudo actualizar. '+(hora?'Datos de las '+hora+'.':'Pulsa Actualizar para reintentar.');
- return hora?'Actualizado a las '+hora:'Pulsa Actualizar para consultar las reservas.';
+ if(estadoReservasV242.error)return 'No se pudo actualizar. '+(hora?'Datos de '+horaConArticuloMGK(hora)+'.':'Pulsa Actualizar para reintentar.');
+ return hora?'Actualizado a '+horaConArticuloMGK(hora):'Pulsa Actualizar para consultar las reservas.';
 }
 function sincronizacionReservasV242(detalle=false){
  const estado=nodoV15('p',estadoLecturaReservasV242(),'mgk-reservas-sincronizacion'+(estadoReservasV242.error?' mgk-compact-error':''));
@@ -137,7 +152,7 @@ function pintarGruposV15(){
   const filtradas=reservasFiltradasV242(),totalEntradas=filtradas.reduce((n,g)=>n+resumenReservaV242(g).total,0);
   paginaGruposV15=Math.max(0,Math.min(paginaGruposV15,Math.ceil(filtradas.length/tamPaginaV15)-1));lista.replaceChildren();
   alcance.hidden=!estadoReservasV242.actualizado&&!gruposGuardadosV15.length;
-  alcance.textContent=filtradas.length+' de '+gruposGuardadosV15.length+' reservas · '+totalEntradas+' entradas';
+  alcance.textContent=filtradas.length+' de '+cantidadMGK(gruposGuardadosV15.length,'reserva')+' · '+cantidadMGK(totalEntradas,'entrada');
   if(!filtradas.length){
    const mensaje=!gruposGuardadosV15.length?(estadoReservasV242.cargando?'Consultando reservas…':estadoReservasV242.error?'Sin listado disponible. Reintenta la consulta.':'Aún no hay reservas activas.'):'No hay reservas con estos filtros.';
    lista.append(nodoV15('p',mensaje,'mgk-reservas-vacio'));
@@ -146,7 +161,7 @@ function pintarGruposV15(){
    const a=nodoV15('article',undefined,'mgk-compact-reserva-resumen');a.dataset.reserva=g.id;
    const info=nodoV15('div',undefined,'mgk-compact-reserva-info'),r=resumenReservaV242(g);
    const fecha=g.evento?.fecha?new Date(g.evento.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',day:'numeric',month:'short'}):'';
-   info.append(nodoV15('h3',g.nombre),nodoV15('p',(fecha?fecha+' · ':'')+r.total+' entradas'),nodoV15('p',(r.aceptadas===null?'Aceptación sin datos':r.aceptadas+' aceptadas')+' · '+r.accesos+' accesos','mgk-reservas-progreso'));
+   info.append(nodoV15('h3',g.nombre),nodoV15('p',(fecha?fecha+' · ':'')+cantidadMGK(r.total,'entrada')),nodoV15('p',(r.aceptadas===null?'Aceptación sin datos':cantidadMGK(r.aceptadas,'aceptada'))+' · '+cantidadMGK(r.accesos,'acceso'),'mgk-reservas-progreso'));
    if(esBarraMGK(g))info.append(nodoV15('p',rotuloBarraMGK(g),'mgk-pago-completo'));
    const pago=nodoV15('p',Number(g.pendiente)>0?'PENDIENTE '+eurosV15(g.pendiente):'PAGO COMPLETO',Number(g.pendiente)>0?'mgk-compact-saldo-pendiente':'mgk-compact-saldo-completo');info.append(pago);
    const abrir=botonV15('Abrir',()=>abrirReservaV15(g));abrir.dataset.action='abrir-reserva';abrir.setAttribute('aria-label','Abrir reserva '+g.nombre);a.append(info,abrir);lista.append(a);
@@ -235,7 +250,7 @@ function bloqueRegistroMGK(id){
     a.href=url;a.download=nombre;document.body.append(a);
     try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
    }
-   if(vigente())estado.textContent='PDF preparado con '+lista.registro.length+' de '+lista.total+' entradas. Ábrelo para imprimir o compartir.'+(lista.registro.some(f=>f.repetido)?' Hay nombres repetidos resaltados.':'');
+   if(vigente())estado.textContent='PDF preparado con '+lista.registro.length+' de '+cantidadMGK(lista.total,'entrada')+'. Ábrelo para imprimir o compartir.'+(lista.registro.some(f=>f.repetido)?' Hay nombres repetidos resaltados.':'');
   }catch(e){if(vigente())estado.textContent=e.name==='AbortError'?'Descarga cancelada.':e.message||'No se pudo preparar el PDF. Vuelve a intentarlo.';}
  },'mgk-registro-descarga');
  btn.dataset.action='registro-pdf';
@@ -248,7 +263,7 @@ function tarjetaAdminV15(g){
  const cabecera=nodoV15('div',undefined,'mgk-compact-detalle-cabecera'),r=resumenReservaV242(g);
  const titulo=nodoV15('div',undefined,'mgk-reservas-detalle-titulo');titulo.append(nodoV15('h3',g.nombre),botonActualizarReservasV242());
  const fecha=g.evento?.fecha?new Date(g.evento.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'medium'})+' · ':'';
- cabecera.append(titulo,nodoV15('p',fecha+r.total+' entradas'),sincronizacionReservasV242(true));
+ cabecera.append(titulo,nodoV15('p',fecha+cantidadMGK(r.total,'entrada')),sincronizacionReservasV242(true));
  const contadores=nodoV15('div',undefined,'mgk-reservas-contadores');contadores.setAttribute('aria-label','Resumen de entradas activas');
  for(const [nombre,valor]of [['Repartidas',r.repartidas],['Aceptadas',r.aceptadas],['Accesos',r.accesos]]){const c=nodoV15('p');c.append(nodoV15('strong',valor===null?'Sin datos':String(valor)),nodoV15('span',nombre));contadores.append(c);}
  cabecera.append(contadores);
@@ -386,11 +401,12 @@ function tarjetaAdminV15(g){
  else {const posibles=g.entradas.filter(t=>!t.anulada&&!t.utilizada&&t.envio==='pendiente');if(posibles.length){const l=nodoV15('label','Identificar responsable (reserva existente)'),sel=document.createElement('select');for(const t of posibles)sel.append(new Option(tituloEntradaMGK(t,g)+' · '+tipoV15(t),t.id));l.append(sel);mas.append(l,botonV15('Asignar entrada al responsable',async()=>{if(!confirm('¿Reservar esta entrada para '+g.nombre+'? No cambia el total ni el precio.'))return;const x=await adminV15('asignar_responsable',{grupo:g.id,entrada:sel.value});mostrarResultadoReservaV15(x,'Responsable identificado');await cargarGruposV15();}));}}
 
  enviar.append(nodoV15('p','Envía este enlace únicamente al responsable de la reserva. Contiene todas las entradas individuales.'));
- const instruccionesPaquete=Number(g.seguimiento_version)>=240?'Tu entrada 001, de responsable, está incluida en el total. Quédate con ella y reparte un enlace distinto a cada invitado. Cada persona debe abrir su enlace y pulsar «Aceptar mi entrada».\n':'Reparte las entradas individualmente desde tu enlace privado:\n';
- const aWA=whatsappV15(nombreNegocioMGK(g.evento)+' · '+g.nombre+'\n'+instruccionesPaquete+u);aWA.textContent='Enviar las '+r.total+' entradas por WhatsApp';enviar.append(aWA);
+ const individual=Number(r.total)===1,paquete=individual?'la entrada':'las '+r.total+' entradas';
+ const instruccionesPaquete=individual?'Abre el enlace para ver tu entrada.\n':Number(g.seguimiento_version)>=240?'Tu entrada 001, de responsable, está incluida en el total. Quédate con ella y reparte un enlace distinto a cada invitado. Cada persona debe abrir su enlace y pulsar «Aceptar mi entrada».\n':'Reparte las entradas individualmente desde tu enlace privado:\n';
+ const aWA=whatsappV15(nombreNegocioMGK(g.evento)+' · '+g.nombre+'\n'+instruccionesPaquete+u);aWA.textContent='Enviar '+paquete+' por WhatsApp';enviar.append(aWA);
  const igEstado=nodoV15('div');igEstado.setAttribute('role','status');
- enviar.append(botonV15('Enviar las '+r.total+' entradas por Instagram',async()=>{try{await copiarInstagramV16(nombreNegocioMGK(g.evento)+' · '+g.nombre+'\nTus '+r.total+' entradas. '+instruccionesPaquete+u);enlaceInstagramV16(igEstado);}catch(e){igEstado.textContent=e.message;}},'instagram-mgk'),igEstado);
- const ver=nodoV15('a','Ver las '+r.total+' entradas QR','mgk-compact-enlace');ver.href=u;ver.target='_blank';ver.rel='noopener noreferrer';enviar.append(ver);
+ enviar.append(botonV15('Enviar '+paquete+' por Instagram',async()=>{try{await copiarInstagramV16(nombreNegocioMGK(g.evento)+' · '+g.nombre+'\n'+(individual?'Tu entrada. ':'Tus '+r.total+' entradas. ')+instruccionesPaquete+u);enlaceInstagramV16(igEstado);}catch(e){igEstado.textContent=e.message;}},'instagram-mgk'),igEstado);
+ const ver=nodoV15('a','Ver '+paquete+' QR','mgk-compact-enlace');ver.href=u;ver.target='_blank';ver.rel='noopener noreferrer';enviar.append(ver);
  const recuperables=g.entradas.filter(t=>!t.responsable&&t.envio==='confirmado'&&!t.anulada&&!t.utilizada&&uuidV15(t.invitacion));
  if(recuperables.length&&Number(g.seguimiento_version||0)<240){
   const recuperar=nodoV15('details'),titulo=nodoV15('summary','Recuperar enlace de una entrada (solo jefe)');recuperar.append(titulo,nodoV15('p','Úsalo solo si un envío quedó interrumpido. El código QR no cambia y sigue permitiendo un solo acceso.'));
@@ -402,7 +418,7 @@ function tarjetaAdminV15(g){
  const copas=validas.filter(esCopaV16).reduce((n,t)=>n+Number(t.consumiciones),0),bebidas=validas.filter(t=>!esCopaV16(t)).reduce((n,t)=>n+Number(t.consumiciones),0);
  if(esBarra)imprimir.append(nodoV15('p',rotuloBarraMGK(g)+' · '+validas.length+(validas.length===1?' pase':' pases')),
   nodoV15('p',Number(g.pendiente)>0?'Puedes imprimir los pases. Entrégalos cuando se complete el pago.':'Un pase por persona, sin vales individuales.'));
- else imprimir.append(nodoV15('p',Number(g.pendiente)>0?'Puedes imprimir y preparar los vales, pero NO entregarlos hasta cobrar todo.':'Pago completo: puedes entregar los vales.'),nodoV15('p',copas+' vales de copa · '+bebidas+' vales de cerveza, tinto de verano o refresco · Total '+(copas+bebidas)+' vales'));
+ else imprimir.append(nodoV15('p',Number(g.pendiente)>0?'Puedes imprimir y preparar los vales, pero NO entregarlos hasta cobrar todo.':'Pago completo: puedes entregar los vales.'),nodoV15('p',cantidadMGK(copas,'vale')+' de copa · '+cantidadMGK(bebidas,'vale')+' de cerveza, tinto de verano o refresco · Total '+cantidadMGK(copas+bebidas,'vale')));
  const paraImprimir=consumosParaImprimirMGK(g),imprimibles=paraImprimir.length,numeros=g.entradas.every(numeroEntradaMGK)?paraImprimir.map(x=>x.persona):paraImprimir.map((_,i)=>i+1);
  const desde=document.createElement('input'),cantidad=document.createElement('input');desde.type=cantidad.type='number';desde.min=String(numeros[0]||1);cantidad.min='1';desde.max=String(numeros.at(-1)||1);cantidad.max=String(imprimibles);desde.step=cantidad.step='1';desde.value=String(numeros[0]||1);cantidad.value=String(imprimibles);
  const ld=nodoV15('label','Desde el ticket número');ld.append(desde);const lc=nodoV15('label','Cuántos tickets de persona imprimir');lc.append(cantidad);
@@ -448,8 +464,8 @@ fg.addEventListener('submit',async e=>{
   if(!datos.nombre||datos.nombre.length>120)throw Error('Escribe el nombre de la reserva.');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(datos.fecha))throw Error('Selecciona la fecha de la reserva.');
   if(!Number.isInteger(personas)||personas<1||personas>100)throw Error('Introduce entre 1 y 100 personas.');
-  const horario=minutosEventoMGK(datos.inicio,datos.fin);
-  if(!Number.isFinite(horario))throw Error('Introduce el horario del evento.');
+  const horario=minutosEventoMGK(datos.inicio,datos.fin,datos.fecha);
+  if(!Number.isFinite(horario))throw Error('Revisa el horario del evento. La hora debe existir en Madrid para esa fecha.');
   const importe=campo=>{
    const valor=f.get(campo),n=Number(valor);
    if(valor==null||!String(valor).trim()||!Number.isFinite(n)||n<0||Math.abs(n*100-Math.round(n*100))>1e-6)throw Error('Revisa los importes de la reserva.');
@@ -478,14 +494,14 @@ fg.addEventListener('submit',async e=>{
   const baseCentimos=baseReservaCentimosMGK(fg.elements);
   const total=totalReservaIvaMGK(baseCentimos,datos.iva_tipo)/100;
   if(datos.anticipo>total+1e-6)throw Error('El importe recibido no puede superar el total.');
-  boton.disabled=true;boton.textContent='GENERANDO…';informar('Guardando '+personas+' entradas y preparando consumiciones…');
+  boton.disabled=true;boton.textContent='GENERANDO…';informar('Guardando '+cantidadMGK(personas,'entrada')+' y preparando consumiciones…');
   const k='mgk_v15_grupo_'+JSON.stringify(datos);
   const g=await adminV15(barra?'crear_barra':'crear_fecha',{...datos,solicitud:claveV15(k)});
   if(!g||!uuidV15(g.token)||!Array.isArray(g.entradas)||g.entradas.length!==personas||(barra&&g.barra_libre_minutos!==datos.barra_libre_minutos))throw Error('No se pudo confirmar la creación. Revisa Reservas guardadas antes de repetir.');
   mostrarResultadoReservaV15(g,'Reserva creada correctamente');
   borrarClaveV15(k);fg.reset();resumenGrupo();
-  informar(personas+' QR guardados. Ya puedes enviarlos e imprimir las consumiciones y los resguardos de ropero.');
-  aviso('Reserva creada · '+g.entradas.length+' QR guardados.');
+  informar(cantidadMGK(personas,'QR guardado','QR guardados')+'. Ya puedes '+(personas===1?'enviarlo':'enviarlos')+' e imprimir las consumiciones y los resguardos de ropero.');
+  aviso('Reserva creada · '+cantidadMGK(g.entradas.length,'QR guardado','QR guardados')+'.');
   try{await cargarEventos();if(g.evento?.id){el('eventos').value=g.evento.id;await cargarAforoV15();}}catch{}
   resultado.scrollIntoView?.({behavior:'smooth',block:'start'});
  }catch(err){informar(err?.message||'No se pudo crear la reserva. Comprueba la conexión e inténtalo de nuevo.',true);}
@@ -559,9 +575,9 @@ function pintarAforoV15(){
  for(const r of visibles.slice(paginaPuertaV15*tam,(paginaPuertaV15+1)*tam)){
   const completo=Number(r.accesos)>=Number(r.total)&&Number(r.total)>0;
   const a=nodoV15('article',undefined,'mgk-reserva-puerta mgk-compact-puerta-reserva');a.dataset.completa=String(completo);a.dataset.reserva=r.id;
-  const fila=nodoV15('div',undefined,'mgk-compact-puerta-fila');fila.append(nodoV15('h3',r.reserva),nodoV15('strong',r.accesos+' / '+r.total+' personas'));
+  const fila=nodoV15('div',undefined,'mgk-compact-puerta-fila');fila.append(nodoV15('h3',r.reserva),nodoV15('strong',r.accesos+' / '+cantidadMGK(r.total,'persona')));
   const estadoFila=nodoV15('div',undefined,'mgk-compact-puerta-estado-fila'),estadoInfo=nodoV15('div',undefined,'mgk-compact-puerta-estado-info');
-  estadoInfo.append(nodoV15('p',completo?'COMPLETA':'PENDIENTES: '+Math.max(0,r.total-r.accesos),'mgk-compact-puerta-pendientes'));
+  estadoInfo.append(nodoV15('p',completo?'COMPLETA':r.total-r.accesos===1?'PENDIENTE: 1':'PENDIENTES: '+Math.max(0,r.total-r.accesos),'mgk-compact-puerta-pendientes'));
   const pago=nodoV15('p',r.pendiente==null?'Pago sin confirmar · NO ENTREGAR VALES NI PASES':Number(r.pendiente)>0?'Pendiente '+eurosV15(r.pendiente)+' · NO ENTREGAR VALES NI PASES':'PAGO COMPLETO · Consulta la oferta al escanear el QR');pago.className=Number(r.pendiente)>0||r.pendiente==null?'mgk-pago-pendiente':'mgk-pago-completo';estadoInfo.append(pago);estadoFila.append(estadoInfo);
   if(completo){const btn=botonV15('Retirar',async()=>{if(!confirm('¿Retirar esta reserva completa de la lista de este móvil? No se borrarán los accesos ni los pagos.'))return;ocultasMGK[r.id]=true;guardarOcultasMGK();pintarAforoV15();await cargarAforoV15();},'secondary mgk-compact-retirar');btn.setAttribute('aria-label','Retirar de puerta la reserva '+r.reserva);estadoFila.append(btn);}
   a.append(fila,estadoFila);
@@ -657,9 +673,9 @@ validar=async function(c){
   if(r.total_reserva!=null){
    const completo=Number(r.total_reserva)>0&&Number(r.accesos_reserva)>=Number(r.total_reserva);
    const contador=nodoV15('div',undefined,'mgk-contador-puerta mgk-compact-contador');contador.dataset.completa=String(completo);
-   contador.append(nodoV15('strong',r.accesos_reserva+' / '+r.total_reserva),nodoV15('p',completo?'RESERVA COMPLETA · Todos han entrado':'Faltan '+r.faltan_reserva+' personas'));box.append(contador);
+   contador.append(nodoV15('strong',r.accesos_reserva+' / '+r.total_reserva),nodoV15('p',completo?(Number(r.total_reserva)===1?'RESERVA COMPLETA':'RESERVA COMPLETA · Todos han entrado'):Number(r.faltan_reserva)===1?'Falta 1 persona':'Faltan '+r.faltan_reserva+' personas'));box.append(contador);
   }
-  if(r.estado==='PENDIENTE_PAGO')box.append(nodoV15('h3','Faltan '+eurosV15(r.pendiente)));
+  if(r.estado==='PENDIENTE_PAGO')box.append(nodoV15('h3','Pendiente de pago: '+eurosV15(r.pendiente)));
   el('codigo').value='';aviso('');actualizar=true;
  }catch(e){if(visible()){box.dataset.state='error';box.replaceChildren(nodoV15('h2','ACCESO SIN CONFIRMAR'),nodoV15('p','Comprueba la conexión y revisa la entrada antes de dejar pasar.'));aviso(e.message||'Error de conexión');}}
  finally{ocupado=false;box.removeAttribute('aria-busy');controlesPuertaMGK();if(visible())mostrarLecturaPuertaMGK(box);}
@@ -714,9 +730,13 @@ async function abrirPublicoV15(tipo,token,opciones={}){
    panel.classList.add('mgk-compact-publico-grupo');
    const resumen=nodoV15('p','','mgk-compact-reparto-resumen');
    const responsable=uuidV15(datos.entrada_propia)?datos.entradas.find(t=>t.id===datos.entrada_propia&&!t.anulada):datos.entradas.find(t=>t.responsable&&!t.anulada),invitados=datos.entradas.filter(t=>t.id!==responsable?.id),tamPublico=responsable?2:tamPaginaV15;
-   const contar=()=>{resumen.textContent=datos.entradas.filter(t=>!t.anulada).length+' entradas · '+invitados.filter(t=>!t.anulada&&confirmacionManualEnvioV22(t)).length+' envíos confirmados · '+datos.entradas.filter(t=>!t.anulada&&t.utilizada).length+' utilizadas';};
+   const contar=()=>{resumen.textContent=[
+    cantidadMGK(datos.entradas.filter(t=>!t.anulada).length,'entrada'),
+    cantidadMGK(invitados.filter(t=>!t.anulada&&confirmacionManualEnvioV22(t)).length,'envío confirmado','envíos confirmados'),
+    cantidadMGK(datos.entradas.filter(t=>!t.anulada&&t.utilizada).length,'utilizada')
+   ].join(' · ');};
    contenido.append(nodoV15('h3',datos.nombre),resumen,nodoV15('p','Prepara una entrada para cada persona. Marca «Ya la he enviado» después de enviarla.','mgk-reparto-instruccion'));contar();
-   if(responsable){const propia=nodoV15('article',undefined,'v15-card mgk-compact-entrada');propia.append(nodoV15('h3','Tu entrada'+(responsable.responsable?' · RESPONSABLE':'')),nodoV15('p',tipoV15(responsable)+' · Incluida en la reserva'));if(responsable.utilizada)propia.append(nodoV15('p','QR YA UTILIZADO'));else propia.append(botonV15('Ver mi QR',async()=>{const r=await repartoV15(token,'mi_entrada');if(!uuidV15(r?.invitacion))throw Error('Entrada no disponible');location.href=linkV15('entrada',r.invitacion);location.reload();}));contenido.append(propia,nodoV15('p',invitados.filter(t=>!t.anulada).length+' entradas de invitados'));}
+   if(responsable){const propia=nodoV15('article',undefined,'v15-card mgk-compact-entrada');propia.append(nodoV15('h3','Tu entrada'+(responsable.responsable?' · RESPONSABLE':'')),nodoV15('p',tipoV15(responsable)+' · Incluida en la reserva'));if(responsable.utilizada)propia.append(nodoV15('p','QR YA UTILIZADO'));else propia.append(botonV15('Ver mi QR',async()=>{const r=await repartoV15(token,'mi_entrada');if(!uuidV15(r?.invitacion))throw Error('Entrada no disponible');location.href=linkV15('entrada',r.invitacion);location.reload();}));contenido.append(propia,nodoV15('p',cantidadMGK(invitados.filter(t=>!t.anulada).length,'entrada de invitado','entradas de invitados')));}
    const tarjetas=[],listaEntradas=nodoV15('div',undefined,'mgk-compact-entradas'),paginas=nodoV15('div',undefined,'mgk-compact-entradas-paginas');contenido.append(listaEntradas,paginas);
    function pintarEntradas(){
     paginaPublicaV15=Math.max(0,Math.min(paginaPublicaV15,Math.ceil(tarjetas.length/tamPublico)-1));

@@ -46,7 +46,7 @@
  #ventas249 button[disabled]{opacity:.5} #modoVentas249[aria-pressed=true]{background:var(--mgk-accent,#520bc4)!important}
  `);document.head.append(style);
  const title=node('h2','Venta de entradas');
- const version=node('p','V261 · Ventas e historial','mgk-ayuda');
+ const version=node('p','V262 · Ventas e historial','mgk-ayuda');
  const historyTabs=node('div',undefined,'venta-history-tabs');
  const activeTab=btn('Ventas actuales',()=>switchHistory(false)),historyTab=btn('Historial de ventas',()=>switchHistory(true));
  historyTabs.append(activeTab,historyTab);
@@ -63,8 +63,8 @@
  const createForm=node('form');
  function field(form,label,name,type,opts={}){const l=node('label',label),i=node('input');i.name=name;i.type=type;Object.assign(i,opts);l.append(i);form.append(l);return i;}
  const sessionName=field(createForm,'Nombre de la sesión','nombre','text',{required:true,maxLength:110,placeholder:'Ej. Sábado · venta directa'});
- const start=field(createForm,'Fecha y hora de apertura','inicio','datetime-local',{required:true});
- const end=field(createForm,'Fecha y hora de cierre','fin','datetime-local',{required:true});
+ const start=field(createForm,'Fecha y hora de apertura (Madrid)','inicio','datetime-local',{required:true});
+ const end=field(createForm,'Fecha y hora de cierre (Madrid)','fin','datetime-local',{required:true});
  const capacity=field(createForm,'Cupo máximo de entradas para esta sesión','aforo','number',{required:true,min:'1',max:'10000',step:'1',value:'300'});
  const sessionPrice=field(createForm,'Precio habitual (€)','precio','number',{required:true,min:'0',max:'99999',step:'0.01',value:'12'});
  const sessionButton=node('button','Abrir sesión');sessionButton.type='submit';createForm.append(sessionButton);create.append(createForm);
@@ -167,11 +167,14 @@
   if(!pendingBox.hidden){statusText('Confirma primero la venta pendiente.');return;}
   if(rows.length>300){statusText('Selecciona un máximo de 300 sesiones.');return;}
   const c=ctx();
-  const question=archive?'¿Archivar '+rows.length+' sesión(es) de venta? Se retirarán de Ventas actuales y dejarán de admitir ventas nuevas. Los QR ya emitidos y el historial se conservan.':'¿Recuperar '+rows.length+' sesión(es) del historial?';
+  const sesiones=cantidadMGK(rows.length,'sesión','sesiones'),una=rows.length===1;
+  const question=archive?'¿Archivar '+sesiones+' de venta? '+(una?'Se retirará de Ventas actuales y dejará':'Se retirarán de Ventas actuales y dejarán')+' de admitir ventas nuevas. Los QR ya emitidos y el historial se conservan.':'¿Recuperar '+sesiones+' del historial?';
   if(!confirm(question))return;
   lock(true);statusText('Actualizando historial…');
   try{const result=await rpc('mgk_venta252_archivar',{p_eventos:rows.map(x=>x.id),p_archivar:archive});if(result?.estado!=='confirmada')throw Error('No se confirmó el cambio.');if(!same(c)||panel.hidden)return;
-   archiveBox.open=false;await loadSessions();statusText(archive?'Sesión(es) archivada(s). Puedes recuperarlas en Historial de ventas.':'Sesión recuperada. Aparece en Ventas actuales.');
+   archiveBox.open=false;await loadSessions();
+   if(archive)statusText(una?'Sesión archivada. Puedes recuperarla en Historial de ventas.':'Sesiones archivadas. Puedes recuperarlas en Historial de ventas.');
+   else statusText(una?'Sesión recuperada. Aparece en Ventas actuales.':'Sesiones recuperadas. Aparecen en Ventas actuales.');
   }catch(e){if(same(c))statusText('No se confirmó el cambio. Actualiza el historial antes de repetir. '+(e.message||''));}finally{lock(false);if(same(c))pendingState();}
  }
  async function cancelTickets(rows){
@@ -179,14 +182,15 @@
   if(!pendingBox.hidden){statusText('Confirma primero la venta pendiente.');return;}
   if(rows.length>300||rows.some(t=>t.evento_id!==ev.id||t.anulada||t.utilizada||t.pagada!==true)){statusText('Selecciona hasta 300 entradas pagadas y sin utilizar.');return;}
   const c=ctx(),amount=rows.reduce((v,t)=>v+Number(t.precio),0);
-  const reason=prompt('Vas a anular '+rows.length+' entrada(s) de '+money(amount)+'. Sus QR dejarán de funcionar. Indica el motivo (por ejemplo, venta de prueba).');
+  const entradas=cantidadMGK(rows.length,'entrada');
+  const reason=prompt('Vas a anular '+entradas+' por un total de '+money(amount)+'. '+(rows.length===1?'Su QR dejará':'Sus QR dejarán')+' de funcionar. Indica el motivo (por ejemplo, venta de prueba).');
   if(reason===null)return;
   if(reason.trim().length<3||reason.trim().length>300){statusText('Escribe un motivo de entre 3 y 300 caracteres.');return;}
-  if(!confirm('¿Confirmas anular '+rows.length+' entrada(s)? No se devolverá dinero automáticamente.'))return;
+  if(!confirm('¿Confirmas anular '+entradas+'? No se devolverá dinero automáticamente.'))return;
   lock(true);statusText('Anulando ventas…');
   try{const result=await rpc('mgk_venta252_anular',{p_evento:ev.id,p_entradas:rows.map(t=>t.id),p_motivo:reason.trim()});if(result?.estado!=='confirmada')throw Error('No se confirmó la anulación.');if(!same(c)||panel.hidden)return;
    receipt.hidden=true;lastTicket=null;receiptTickets=[];receiptSession=null;cancelBox.open=false;
-   await refreshSummary();statusText('Anuladas: '+result.anuladas+' · Importe anulado: '+money(result.importe)+'. Historial conservado; no se ha realizado ningún reembolso.');
+   await refreshSummary();statusText('Anuladas: '+result.anuladas+' · Importe anulado: '+money(result.importe)+'. El historial se conserva. No se ha realizado ningún reembolso.');
   }catch(e){if(same(c)){receipt.hidden=true;lastTicket=null;receiptTickets=[];receiptSession=null;await refreshSummary();statusText(e.message||'No se confirmó. Comprueba el historial antes de repetir.');}}finally{lock(false);if(same(c))pendingState();}
  }
  async function refreshSummary(){
@@ -199,16 +203,18 @@
    for(const [label,value] of [['Vendidas',String(paid.length)],['Cobrado vigente',money(paid.reduce((a,t)=>a+Number(t.precio),0))],['Anuladas',String(voided.length)],['Importe anulado',money(voided.reduce((a,t)=>a+Number(t.precio),0))],['Con ropero',String(paid.filter(t=>t.ropero===true).length)],['Accesos',String(active.filter(t=>t.utilizada===true).length)],['Disponibles',String(Math.max(0,Number(s.aforo)-count))]]){const box=node('div');box.append(node('span',label),node('strong',value));summary.append(box);}
    records.append(node('h3','Últimas entradas'));
    if(!paid.length)records.append(node('p','Todavía no hay ventas confirmadas.','mgk-ayuda'));
-   for(const t of [...paid].reverse().slice(0,15)){const row=node('div',undefined,'venta-registro'),label=node('span','Nº '+num(t)+' · '+money(t.precio)+(t.ropero?' · Ropero':'')+(t.utilizada?' · Utilizada':''));row.append(label);if(!t.utilizada){const actions=node('div',undefined,'venta-registro-acciones');actions.append(btn('Ver / imprimir',()=>{if(same(c)&&session()?.id===s.id&&!busy)showTickets([t],s);}),btn('Anular',()=>{if(same(c)&&session()?.id===s.id)cancelTickets([t]);},'venta-danger'));row.append(actions);}records.append(row);}if(voided.length){const h=node('details');h.append(node('summary','Historial de anuladas ('+voided.length+')'));for(const t of voided.slice(0,300))h.append(node('p','Nº '+num(t)+' · '+money(t.precio)+' · Anulada','mgk-ayuda'));records.append(h);}
+   for(const t of [...paid].reverse().slice(0,15)){const row=node('div',undefined,'venta-registro'),label=node('span','N.º '+num(t)+' · '+money(t.precio)+(t.ropero?' · Ropero':'')+(t.utilizada?' · Utilizada':''));row.append(label);if(!t.utilizada){const actions=node('div',undefined,'venta-registro-acciones');actions.append(btn('Ver / imprimir',()=>{if(same(c)&&session()?.id===s.id&&!busy)showTickets([t],s);}),btn('Anular',()=>{if(same(c)&&session()?.id===s.id)cancelTickets([t]);},'venta-danger'));row.append(actions);}records.append(row);}if(voided.length){const h=node('details');h.append(node('summary','Historial de anuladas ('+voided.length+')'));for(const t of voided.slice(0,300))h.append(node('p','N.º '+num(t)+' · '+money(t.precio)+' · Anulada','mgk-ayuda'));records.append(h);}
   }catch(e){if(same(c)&&n===summarySeq&&!panel.hidden)summary.append(node('p','No se pudo actualizar el resumen. No se muestran importes sin confirmar.'));}
  }
  createForm.onsubmit=async e=>{
   e.preventDefault();if(!admin()||busy||!createForm.reportValidity())return;
   const c=ctx();let p;try{
-   const a=new Date(start.value),b=new Date(end.value);if(!Number.isFinite(+a)||!Number.isFinite(+b)||b<=a||b<=new Date())throw Error('El cierre debe ser posterior a la apertura y a la hora actual.');
+   const saved=read(eventKey(c));
+   const a=instanteFormularioMGK(start.value,saved?.data.fecha),b=instanteFormularioMGK(end.value,saved?.data.fecha_fin);
+   if(b<=a||b<=new Date())throw Error('El cierre debe ser posterior a la apertura y a la hora actual.');
    const name=sessionName.value.trim();if(!name)throw Error('Escribe el nombre de la sesión.');
    const data={nombre:'Venta · '+name,fecha:a.toISOString(),fecha_fin:b.toISOString(),aforo:Number(capacity.value),precio:Number(sessionPrice.value),descripcion:marker,activo:true,local_id:c.local};
-   const saved=read(eventKey(c));if(saved&&JSON.stringify(saved.data)!==JSON.stringify(data))throw Error('Hay una apertura pendiente. Repite los mismos datos para comprobarla antes de cambiar el formulario.');
+   if(saved&&JSON.stringify(saved.data)!==JSON.stringify(data))throw Error('Hay una apertura pendiente. Repite los mismos datos para comprobarla antes de cambiar el formulario.');
    p=saved||{id:crypto.randomUUID(),data};persist(eventKey(c),p);
   }catch(err){statusText(err.message);return;}
   lock(true);statusText('Abriendo sesión…');
@@ -226,14 +232,14 @@
   lastTicket=t;ticketPicker.value=t.id;
   receiptChoice.label.hidden=t.ropero!==true;
   receiptChoice.input.checked=false;
- qrTitle.textContent='Entrada Nº '+num(t)+(receiptTickets.length>1?' · '+receiptTickets.length+' entradas':'');
+ qrTitle.textContent='Entrada n.º '+num(t)+(receiptTickets.length>1?' · '+receiptTickets.length+' entradas':'');
  if(typeof window.mgkPintarTicket250==='function'){window.mgkPintarTicket250(canvas,{codigo:t.codigo,marca:nombreNegocioMGK(),evento:s.nombre,fecha:s.fecha,nombre:t.cliente||'Venta directa',precio:t.precio,consumiciones:t.consumiciones,tipo:'bebidas',venta:true,ropero:t.ropero===true,numero:t.numero_venta_v251});receipt.hidden=false;return;}
   const q=qrcode(0,'M');q.addData(t.codigo);q.make();const g=canvas.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,640,810);g.fillStyle='#151020';g.textAlign='center';
   const text=(v,y,size,bold=false)=>{g.font=(bold?'bold ':'')+size+'px Arial';g.fillText(String(v),320,y,600);};
-  text(nombreNegocioMGK(),65,48,true);text('ENTRADA · VENTA DIRECTA',105,25,true);text(s.nombre,146,24);text(fecha(s.fecha),176,21);text(money(t.precio)+' · '+t.consumiciones+' consumición(es)',212,23,true);
+  text(nombreNegocioMGK(),65,48,true);text('ENTRADA · VENTA DIRECTA',105,25,true);text(s.nombre,146,24);text(fecha(s.fecha),176,21);text(money(t.precio)+' · '+cantidadMGK(t.consumiciones,'consumición','consumiciones'),212,23,true);
   const n=q.getModuleCount(),z=Math.floor(440/(n+8)),w=z*(n+8),x=Math.floor((640-w)/2),y=242;
   for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(q.isDark(i,j))g.fillRect(x+(j+4)*z,y+(i+4)*z,z,z);
-  text('Nº '+num(t)+(t.ropero?' · Incluye ropero':''),710,23,true);text('Pagada · QR de un solo acceso',735,25,true);text('Presenta esta entrada en puerta',775,22);receipt.hidden=false;
+  text('N.º '+num(t)+(t.ropero?' · Incluye ropero':''),710,23,true);text('Pagada · QR de un solo acceso',735,25,true);text('Presenta esta entrada en puerta',775,22);receipt.hidden=false;
  }
  saleForm.onsubmit=async e=>{
   e.preventDefault();const s=session(),c=ctx();if(!admin()||busy||!sellable(s)||!saleForm.reportValidity())return;
@@ -241,7 +247,7 @@
    if(read(pendingKey(c)))return pendingState();
    const amount=Number(price.value),n=Number(drinks.value),qty=Number(quantity.value);if(!Number.isFinite(amount)||amount<0||!Number.isInteger(n)||n<0||n>99||!Number.isInteger(qty)||qty<1||qty>300)throw Error('Revisa el precio, la cantidad y las consumiciones.');
    const due=Math.round(amount*100)*qty/100;
-   if(!confirm('¿Confirmas que ya has recibido '+money(due)+' por '+qty+' entrada(s)? '+money(amount)+' por persona · '+n+' consumición(es)'+(ropero.checked?' + ropero':'')+'. La aplicación no realiza el cobro.'))return;
+   if(!confirm('¿Confirmas que ya has recibido '+money(due)+' por '+cantidadMGK(qty,'entrada')+'? '+money(amount)+' por persona · '+cantidadMGK(n,'consumición','consumiciones')+(ropero.checked?' + ropero':'')+'. La aplicación no realiza el cobro.'))return;
    const p={p_evento:s.id,p_cliente:customer.value.trim()||'Venta directa',p_precio:amount,p_consumiciones:n,p_ropero:ropero.checked,p_cantidad:qty,p_solicitud:crypto.randomUUID()};
    persist(pendingKey(c),{p,s});receipt.hidden=true;pendingState();await submitPending();
   }catch(err){statusText(err.message||'No se pudo preparar la venta.');}
@@ -252,7 +258,7 @@
   try{
    const rows=await recoverSale(saved,'emitir');if(!rows.length)throw Error('Respuesta no confirmada');
    clear(pendingKey(c));if(!same(c)||panel.hidden)return;
-   selector.value=saved.s.id;customer.value='';quantity.value='1';updateTotal();pendingState();statusText('Cobro registrado. '+rows.length+' entrada(s) generada(s).');try{showTickets(rows,saved.s);}catch{statusText('Cobro registrado. Recupera las entradas desde el historial.');}await refreshSummary();
+   selector.value=saved.s.id;customer.value='';quantity.value='1';updateTotal();pendingState();statusText('Cobro registrado. '+cantidadMGK(rows.length,'entrada generada','entradas generadas')+'.');try{showTickets(rows,saved.s);}catch{statusText('Cobro registrado. Recupera las entradas desde el historial.');}await refreshSummary();
   }catch(e){if(same(c))statusText('Venta sin confirmar. NO vuelvas a cobrar. Comprueba o reintenta esta misma operación. '+(e.message||''));}
   finally{lock(false);if(same(c))pendingState();}
  }
@@ -280,7 +286,7 @@
   return rows;
  }
  function num(t){return String(t.numero_venta_v251??'').padStart(3,'0');}
- function showTickets(rows,s){receiptTickets=rows.filter(t=>!t.anulada&&!t.utilizada);receiptSession=s;if(!receiptTickets.length){receipt.hidden=true;return;}ticketPicker.replaceChildren(...receiptTickets.map(t=>new Option('Entrada Nº '+num(t),t.id)));ticketPicker.hidden=receiptTickets.length===1;printAll.hidden=receiptTickets.length===1;drawTicket(receiptTickets[0],s);}
+ function showTickets(rows,s){receiptTickets=rows.filter(t=>!t.anulada&&!t.utilizada);receiptSession=s;if(!receiptTickets.length){receipt.hidden=true;return;}ticketPicker.replaceChildren(...receiptTickets.map(t=>new Option('Entrada n.º '+num(t),t.id)));ticketPicker.hidden=receiptTickets.length===1;printAll.hidden=receiptTickets.length===1;drawTicket(receiptTickets[0],s);}
 
  const previousMode=modo;modo=function(p){close();return previousMode(p);};
  function open(){if(!admin()||busy)return;modo(false);detener();cerrarVistaRopero();$('emision').hidden=true;$('puerta').hidden=true;$('admin').hidden=true;$('modoEmitir').setAttribute('aria-pressed','false');$('modoPuerta').setAttribute('aria-pressed','false');tab.setAttribute('aria-pressed','true');panel.hidden=false;localContext=ctx();showHistory=false;dateFilter.value='';activeTab.setAttribute('aria-pressed','true');historyTab.setAttribute('aria-pressed','false');resetView();pendingState();restoreSessionForm();loadSessions();panel.scrollIntoView?.({block:'start'});}
@@ -291,22 +297,22 @@ function salePair(t,s,brand){
 }
 function buildPDF(tickets,session,brand){
  const W=595.28,H=841.89,margin=24,boxW=W-margin*2,boxH=150,gap=8,perPage=5;
- const sanitize=v=>String(v??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/€/g,' EUR').replace(/[^\x20-\x7e]/g,' ').replace(/([\\()])/g,'\\$1');
+ const sanitize=v=>textoPdfMGK.esc(String(v??'').replace(/€/g,' EUR'));
  const fmt=n=>Number(n.toFixed(2)).toString();
  let objs=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'],kids=[];
  function makePage(items,pno){
   let out='0 g 0 G 0.8 w\n';
   function rect(x,y,w,h,fill=false){out+=[x,y,w,h].map(fmt).join(' ')+' re '+(fill?'f':'S')+'\n';}
   function txt(x,y,size,v,bold=false,max=200){const z=textoPdfMGK.recortar(String(v??''),size,max);out+='BT /F'+(bold?'2':'1')+' '+fmt(size)+' Tf 1 0 0 1 '+fmt(x)+' '+fmt(y)+' Tm ('+sanitize(z)+') Tj ET\n';}
-  txt(margin,H-15,8,brand+' | Entradas de venta directa',true,350);txt(W-70,H-15,8,'Pag. '+pno);
+  txt(margin,H-15,8,brand+' | Entradas de venta directa',true,350);txt(W-70,H-15,8,'Pág. '+pno);
   items.forEach((t,i)=>{
    const y=H-24-boxH-i*(boxH+gap),x=margin,stub=t.ropero===true?188:0,mainW=boxW-stub,number=String(t.numero_venta_v251).padStart(3,'0'),qrX=x+mainW-108,qrY=y+24;
    rect(x,y,boxW,boxH);
    if(stub)out+=pdfParRoperoMGK(salePair(t,session,brand),x+mainW,y,stub,boxH,'F2');
    const tx=x+10,mw=mainW-124;
    txt(tx,y+boxH-20,18,brand,true,mw);txt(tx,y+boxH-34,9,'ENTRADA DE VENTA DIRECTA',true,mw);
-   txt(tx,y+boxH-56,18,'Nº '+number,true,mw);
-   const n=Number(t.consumiciones)||0,descr=n===0?'ENTRADA':('ENTRADA + '+n+' CONSUMICION'+(n===1?'':'ES'));
+   txt(tx,y+boxH-56,18,'N.º '+number,true,mw);
+   const n=Number(t.consumiciones)||0,descr=n===0?'ENTRADA':'ENTRADA + '+cantidadMGK(n,'CONSUMICIÓN','CONSUMICIONES');
    txt(tx,y+boxH-72,11,descr,true,mw);
    if(t.ropero)txt(tx,y+boxH-86,11,'INCLUYE ROPERO',true,mw);
    txt(tx,y+44,10,Number(t.precio).toFixed(2)+' EUR - PAGADA',true,mw);
@@ -338,10 +344,10 @@ function printTickets(tickets,s,onlyCoats=false){
   const url=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));const a=node('a');
   a.href=url;a.download=(onlyCoats?'MAGGYK-ropero-':'MAGGYK-entradas-')+num(ordered[0])+'-'+num(ordered[ordered.length-1])+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
   const info=coats.length?'Ropero · '+coats.length+' para clientes + '+coats.length+' para el personal. ':'';
-  statusText((onlyCoats?'':'PDF de '+ordered.length+' entrada(s). ')+info+'Ábrelo en Descargas y pulsa Imprimir.');
+  statusText((onlyCoats?'':'PDF de '+cantidadMGK(ordered.length,'entrada')+'. ')+info+'Ábrelo en Descargas y pulsa Imprimir.');
  }catch(e){statusText(e.message||'No se pudo preparar la impresión.');}
 }
- function restoreSessionForm(){try{const p=read(eventKey(ctx()));if(!p)return;const local=t=>{const d=new Date(t);return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};sessionName.value=p.data.nombre.replace(/^Venta · /,'');start.value=local(p.data.fecha);end.value=local(p.data.fecha_fin);capacity.value=p.data.aforo;sessionPrice.value=p.data.precio;create.open=true;}catch{}}
+ function restoreSessionForm(){try{const p=read(eventKey(ctx()));if(!p)return;sessionName.value=p.data.nombre.replace(/^Venta · /,'');start.value=fechaFormularioMGK(p.data.fecha);end.value=fechaFormularioMGK(p.data.fecha_fin);capacity.value=p.data.aforo;sessionPrice.value=p.data.precio;create.open=true;}catch{}}
  // No se borran registros ni accesos existentes de ropero. Se retiran sus opciones de la interfaz.
  for(const id of ['activarPuesto','altaPuesto']){const select=$(id);if(select){for(const option of [...select.options])if(option.value==='ropero')option.remove();}}
  const selectorStaff=$('selectorPuestoMGK');if(selectorStaff)for(const b of selectorStaff.querySelectorAll('button'))if(/ROPERO/i.test(b.textContent))b.remove();
