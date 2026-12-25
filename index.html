@@ -96,6 +96,9 @@ body{background:radial-gradient(ellipse at top,#231533 0,#0a0910 55%);color:#f8f
 #listaGrupo article{border-top:1px solid #ffffff25;padding:12px 0}#listaGrupo button{padding:10px;font-size:14px}#grupo{margin-bottom:20px} @media print{@page{size:A4 portrait;margin:8mm}body{margin:0!important;padding:0!important;background:white!important}body>*{display:none!important}body>#impresion{display:block!important;color:#111;background:white;font-family:Arial,sans-serif}#impresion article{display:flex;align-items:stretch;border:1px solid #222;border-radius:2mm;margin:0 0 3mm;padding:0;min-height:31mm;break-inside:avoid;page-break-inside:avoid;text-align:center;overflow:hidden}#impresion .cab{flex:1.35;min-width:0;padding:2mm;display:flex;flex-direction:column;justify-content:center;gap:1mm}#impresion .marca{font-size:15pt;font-weight:900;letter-spacing:1.5px}#impresion .sub{font-size:7pt;letter-spacing:1px}#impresion .nombre{font-size:9pt;font-weight:bold;overflow-wrap:anywhere}#impresion .ref{font-size:8pt;font-family:monospace}#impresion .cupon{flex:1;min-width:0;border-left:1px dashed #555;padding:2mm 1mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm}#impresion .numero{font-size:16pt;font-weight:900}#impresion .tipo{font-size:9pt;font-weight:900;line-height:1.1}#impresion .nota{font-size:7pt;line-height:1.15}#impresion .ropa{border-left:2px dashed #333}#impresion .corte{font-size:8pt;color:#333} }@media print{#impresion article{border:1px solid #a68a48;min-height:34mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}#impresion .cab{background:linear-gradient(145deg,#19112d,#512a85);color:white;border-right:2px solid #c5a45d}#impresion .marca{color:#f5d68b}#impresion .cupon{background:linear-gradient(180deg,#eee5fa 0%,white 48%);color:#39205d;border-left:1px dashed #967bb5}#impresion .bebidas .cab{background:linear-gradient(145deg,#073b49,#087e89)}#impresion .bebidas .cupon{background:linear-gradient(180deg,#d6f5f4,white 48%);color:#07545d}#impresion .cupon.ropa{background:linear-gradient(180deg,#f6e8c7,white 55%);color:#654a19;border-left:2px dashed #a68a48}#impresion .pictograma{width:9mm;height:9mm;display:block;margin:auto}#impresion .corte{font-size:7pt}#impresion .numero{font-size:13pt}#impresion .ref{font-size:7pt}}@media print{#impresion article{border:1.5px solid #c5a15b;min-height:40mm}#impresion .cab,#impresion .bebidas .cab{background:#fff;color:#222;border-right:2px solid #c5a15b}#impresion .marca{color:#222;font-size:19pt}#impresion .copas .cupon{background:linear-gradient(180deg,#ffd0c7,#fff 75%);color:#982b26;border-top:4px solid #ff6656}#impresion .bebidas .cupon{background:linear-gradient(180deg,#b9f4ed,#fff 75%);color:#075b58;border-top:4px solid #13c5b6}#impresion .tipo{font-size:14pt;font-weight:900}#impresion .pictograma{width:13mm;height:13mm}#impresion .numero{font-size:11pt}#impresion .nota{font-size:8pt}#impresion .ref{font-size:8pt}}/* V12.2: administración simplificada, conservar controles internos */
 #admin,#abrirGrupo,#emitir,#recuperarRosa + label ~ #unused{display:none!important} #menu .step{display:none!important} #menu:has(#puerta:not([hidden])) .step{display:block!important} #grupo>h3{display:none} #grupo #imprimirGrupo{display:none!important}
 @media print {
+ #impresion .pase-barra{flex:2;display:flex;flex-direction:column;justify-content:center;gap:2mm;padding:2mm}
+ #impresion .pase-barra strong{font-size:16pt}
+ #impresion .pase-barra span{font-size:10pt}
 #impresion, #impresion article {color-scheme:light!important;background:#fff!important;color:#111!important;}
 #impresion article {border:1.5px solid #222!important;box-shadow:none!important;}
 #impresion article .cab {background:#fff!important;color:#111!important;border-right:2px dashed #333!important;}
@@ -140,7 +143,7 @@ body{background:radial-gradient(ellipse at top,#231533 0,#0a0910 55%);color:#f8f
 @media print{html,body,#impresion,#impresion *{color-scheme:only light!important;background:#fff!important;color:#000!important;filter:none!important;opacity:1!important;box-shadow:none!important;text-shadow:none!important}#impresion .vale-claro{border:1px solid #444!important;border-top:3px solid #946b28!important}#impresion .vale-bebida{border-top-color:#16695b!important}}
  .mgk-pago-pendiente{color:#ffd08a!important;font-weight:800;border:1px solid #d6a64c;padding:9px;border-radius:8px} .mgk-pago-completo{color:#a7f3b9!important;font-weight:800} @media print{#impresion .vale-nombre{font-size:12pt;font-weight:900}#impresion .vale-tipo{font-size:20pt}}button.instagram-mgk,a.instagram-mgk{background:#9e286f!important;color:#fff!important;border:1px solid #d65e9f!important;border-radius:10px;padding:13px 10px;font-weight:700;text-decoration:none;text-align:center;display:block;width:100%;box-sizing:border-box;margin:8px 0}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><style>#v15Puerta:not(:empty),#v15Aforo:not(:empty),.v15-card{border:1px solid #b89a5c;border-radius:12px;padding:14px;margin:12px 0}#v15Puerta[data-state="VALIDA"]{border:2px solid #6ee7a0;background:#103a23;color:#e5ffed}#v15Puerta[data-state="PENDIENTE_PAGO"]{border:2px solid #ffca62;background:#4a310a;color:#fff2c8}#v15Puerta[data-state="error"]{border:2px solid #ff7171;background:#481924;color:#ffe8e8}.v15-card p{overflow-wrap:anywhere}.v15-card h3{margin-top:0}.v15-card a.whatsapp{display:block;padding:14px;text-align:center;border-radius:10px;background:#168447;color:white;font-weight:bold;text-decoration:none;margin:10px 0}</style><link rel="stylesheet" href="compact.css?v=257">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><style>#v15Puerta:not(:empty),#v15Aforo:not(:empty),.v15-card{border:1px solid #b89a5c;border-radius:12px;padding:14px;margin:12px 0}#v15Puerta[data-state="VALIDA"]{border:2px solid #6ee7a0;background:#103a23;color:#e5ffed}#v15Puerta[data-state="PENDIENTE_PAGO"]{border:2px solid #ffca62;background:#4a310a;color:#fff2c8}#v15Puerta[data-state="error"]{border:2px solid #ff7171;background:#481924;color:#ffe8e8}.v15-card p{overflow-wrap:anywhere}.v15-card h3{margin-top:0}.v15-card a.whatsapp{display:block;padding:14px;text-align:center;border-radius:10px;background:#168447;color:white;font-weight:bold;text-decoration:none;margin:10px 0}</style><link rel="stylesheet" href="compact.css?v=261">
 <link rel="stylesheet" href="locales.css?v=200">
 <link rel="stylesheet" href="negocios.css?v=200">
 <link rel="stylesheet" href="reservas-editar.css?v=210">
@@ -167,7 +170,7 @@ html.mgk-cambio-sesion #login>:not(#mensaje):not(#reintentarCierreSesionMGK){dis
 
 <header>
     <h1>MAGGYK</h1>
-    <h2 id="versionMGK">TICKET IA · V260</h2>
+    <h2 id="versionMGK">TICKET IA · V261</h2>
     <p>Sistema inteligente de entradas</p><p id="empresaMovil">Reservas · Puerta · Ventas</p><section id="instalacionMovil" hidden><button id="instalarMovil">Instalar aplicación</button><p id="ayudaInstalar" role="status"></p></section>
 </header>
 
@@ -204,7 +207,7 @@ html.mgk-cambio-sesion #login>:not(#mensaje):not(#reintentarCierreSesionMGK){dis
 </div>
 
 <footer>
-    MAGGYK TICKET IA · V260<br>
+    MAGGYK TICKET IA · V261<br>
     Sistema de reservas, acceso y venta de entradas
 </footer>
 
@@ -463,7 +466,73 @@ function marcaPublicaNegocioMGK(info){
  window.marcaPublicaMGK={nombre:info?.local_nombre||'MAGGYK',tema:info?.local_tema||'noche'};
  if(typeof aplicarMarcaNegocioMGK==='function')aplicarMarcaNegocioMGK(window.marcaPublicaMGK);
 }
+function duracionBarraMGK(minutos){
+ const n=Number(minutos);
+ if(!Number.isSafeInteger(n)||n<=0)return '';
+ const h=Math.floor(n/60),m=n%60;
+ return m?(h?h+' h ':'')+m+' min':h+(h===1?' hora':' horas');
+}
+// Mismo diseño para el enlace único y para las entradas individuales.
+function dibujarBarraMGK(canvas,info){
+ const qr=qrcode(0,'M');qr.addData(info.codigo);qr.make();
+ canvas.width=900;canvas.height=1320;
+ const g=canvas.getContext('2d');
+ const texto=(t,y,tam,peso=400,color='#fff',x=450,max=745)=>{
+  g.font=peso+' '+tam+'px Arial, sans-serif';g.fillStyle=color;g.fillText(String(t),x,y,max);
+ };
+ g.textAlign='center';g.textBaseline='middle';
+ g.fillStyle='#070619';g.fillRect(0,0,900,1320);
+ const fondo=g.createLinearGradient(0,24,0,1296);
+ fondo.addColorStop(0,'#2b0a4b');fondo.addColorStop(.15,'#5b128b');
+ fondo.addColorStop(.17,'#140c2c');fondo.addColorStop(.52,'#09051c');fondo.addColorStop(1,'#140825');
+ g.strokeStyle='#dca0ff';g.lineWidth=3;g.fillStyle=fondo;
+ g.beginPath();g.moveTo(62,24);g.lineTo(838,24);
+ g.arc(876,24,38,Math.PI,Math.PI/2,true);g.lineTo(876,224);
+ g.arc(876,246,22,-Math.PI/2,Math.PI/2,true);g.lineTo(876,1128);
+ g.arc(876,1150,22,-Math.PI/2,Math.PI/2,true);g.lineTo(876,1258);
+ g.arc(876,1296,38,-Math.PI/2,-Math.PI,true);g.lineTo(62,1296);
+ g.arc(24,1296,38,0,-Math.PI/2,true);g.lineTo(24,1172);
+ g.arc(24,1150,22,Math.PI/2,-Math.PI/2,true);g.lineTo(24,268);
+ g.arc(24,246,22,Math.PI/2,-Math.PI/2,true);g.lineTo(24,62);
+ g.arc(24,24,38,Math.PI/2,0,true);g.closePath();g.fill();g.stroke();
+ g.save();
+ for(const lado of [-1,1]){
+  g.strokeStyle='#ce84ff99';g.shadowColor='#f264ff';g.shadowBlur=15;
+  for(const [x,y,ancho] of [[292,39,4],[404,74,2],[406,156,5],[235,38,2]]){
+   g.lineWidth=ancho;g.beginPath();g.moveTo(450+lado*x,y);g.lineTo(450+lado*207,221);g.stroke();
+  }
+ }
+ g.restore();
+ texto(info.marca||'MAGGYK',110,80,900);
+ texto('DISCOTECA  ·  KARAOKE',181,28,600,'#f3dbff');
+ texto(info.evento||'Evento',291,44,700);
+ if(info.fecha)texto(new Date(info.fecha).toLocaleString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'long',timeStyle:'short'}),348,31,400,'#eadcf7');
+ const numero=info.numero?'Entrada '+String(info.numero).padStart(3,'0')+' · ':'';
+ texto(numero+(info.nombre||'Entrada personal')+(info.responsable?' · Responsable':''),404,32,700);
+ const banda=g.createLinearGradient(90,455,810,607);
+ banda.addColorStop(0,'#39115f');banda.addColorStop(.6,'#240a48');banda.addColorStop(1,'#47135b');
+ g.beginPath();g.moveTo(112,455);g.lineTo(788,455);g.quadraticCurveTo(810,455,810,477);
+ g.lineTo(810,585);g.quadraticCurveTo(810,607,788,607);g.lineTo(112,607);
+ g.quadraticCurveTo(90,607,90,585);g.lineTo(90,477);g.quadraticCurveTo(90,455,112,455);
+ g.fillStyle=banda;g.fill();g.lineWidth=4;g.strokeStyle='#e976ff';g.stroke();
+ g.beginPath();g.moveTo(226,531);
+ g.bezierCurveTo(130,405,130,657,226,531);g.bezierCurveTo(322,405,322,657,226,531);
+ g.strokeStyle='#fff';g.lineWidth=13;g.stroke();
+ texto('BARRA LIBRE',505,54,900,'#fff',541,428);
+ texto('Duración: '+duracionBarraMGK(info.barra_libre_minutos),566,32,400,'#f5e1ff',541,428);
+ // Zona blanca de al menos cuatro módulos alrededor del QR original.
+ const n=qr.getModuleCount(),z=Math.floor(470/(n+8)),w=(n+8)*z,x=Math.floor((900-w)/2),y=Math.floor(877-w/2);
+ g.fillStyle='#fff';g.fillRect(x-6,y-6,w+12,w+12);g.fillStyle='#08070e';
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(qr.isDark(i,j))g.fillRect(x+(j+4)*z,y+(i+4)*z,z,z);
+ g.strokeStyle='#dca0ff';g.lineWidth=2;g.setLineDash([6,9]);g.beginPath();g.moveTo(63,1150);g.lineTo(837,1150);g.stroke();g.setLineDash([]);
+ texto('Presenta este QR en puerta',1204,35,700);
+ texto('Entrada personal · Un solo acceso',1251,28,400,'#eadcf7');
+}
 function dibujarEntrada(t,eventoInfo,tipo){
+ if(duracionBarraMGK(t.barra_libre_minutos)){
+  return dibujarBarraMGK(el('qr'),{codigo:t.codigo,marca:nombreNegocioMGK(eventoInfo),evento:eventoInfo?.nombre,
+   fecha:eventoInfo?.fecha,nombre:titularEntradaMGK(t,eventoInfo),numero:numeroEntradaMGK(t),barra_libre_minutos:t.barra_libre_minutos});
+ }
  const q=qrcode(0,'M');q.addData(t.codigo);q.make();
  const c=el('qr'),n=q.getModuleCount();c.width=900;c.height=1320;const g=c.getContext('2d');
  const copas=esCopaV16(t),tema=eventoInfo?.local_tema||window.localActualMGK?.tema||'noche';
@@ -499,9 +568,21 @@ el("camara").onclick=async()=>{if(lector)return;el("camara").disabled=true;try{l
 const fg=el("formGrupo");let lote=[],planGrupo=null;
 el("abrirGrupo").onclick=()=>{el("grupo").hidden=false;el("emitir").hidden=true;};
 function totalReservaIvaMGK(baseCentimos,tipo){return baseCentimos+Math.round(baseCentimos*Number(tipo||0)/100);}
+function minutosEventoMGK(inicio,fin){
+ const minutos=hora=>/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)?Number(hora.slice(0,2))*60+Number(hora.slice(3)):NaN;
+ const diferencia=minutos(fin)-minutos(inicio);
+ return diferencia<=0?diferencia+1440:diferencia;
+}
+function baseReservaCentimosMGK(f){
+ if(f.barra_libre?.checked)return Number(f.personas.value)*Math.round(Number(f.precio_barra_libre.value)*100);
+ return Number(f.mixto.value)*Math.round(Number(f.pc.value)*100)+Number(f.bebidasVisibles.value)*Math.round(Number(f.pr.value)*100);
+}
 function resumenGrupo(){const f=fg.elements,n=Number(f.personas.value),valido=Number.isInteger(n)&&n>=1&&n<=100;const limite=valido?n:100;f.mixto.max=f.bebidasVisibles.max=String(limite);const bruto=Number(f.mixto.value),a=Math.max(0,Math.min(limite,Number.isInteger(bruto)?bruto:0)),b=valido?n-a:0;f.mixto.value=String(a);f.bebidasVisibles.value=String(b);f.copas.value=String(a);f.refrescos.value=String(b);
  const caja=el("totalGrupo");if(!valido){caja.textContent="Introduce entre 1 y 100 personas.";return;}
- const base=a*Math.round(Number(f.pc.value)*100)+b*Math.round(Number(f.pr.value)*100),tipo=Number(f.iva_tipo?.value),recibido=Math.round(Number(f.anticipo.value)*100),total=totalReservaIvaMGK(base,tipo),euro=x=>(x/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'}),detalle=n+" entradas · "+a+" de "+f.num_copas.value+" copas · "+b+" de "+f.num_bebidas.value+" consumiciones";
+ const base=baseReservaCentimosMGK(f),tipo=Number(f.iva_tipo?.value),recibido=Math.round(Number(f.anticipo.value)*100),total=totalReservaIvaMGK(base,tipo),euro=x=>(x/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+ const detalle=f.barra_libre?.checked
+  ?"Barra libre · "+duracionBarraMGK(Number(f.barra_libre_minutos.value))+"\n"+n+(n===1?" persona":" personas")+" × "+euro(Math.round(Number(f.precio_barra_libre.value)*100))
+  :n+" entradas · "+a+" de "+f.num_copas.value+" copas · "+b+" de "+f.num_bebidas.value+" consumiciones";
  caja.style.whiteSpace='pre-line';
  const importe=[10,21].includes(tipo)
   ?"Base imponible (sin IVA): "+euro(base)+"\nIVA ("+tipo+" %): "+euro(total-base)+"\nTOTAL CON IVA: "+euro(total)
@@ -554,14 +635,19 @@ function pdfParRoperoMGK(par,x,y,w,h,fuente,conSeparador=true){
 function valesV16(items,contenido='completo'){
  const tiras=[];
  for(const [idx,x] of items.entries()){
-  const n=Number(x.t.consumiciones);
-  if(x.t.anulada||![1,2,3].includes(n))continue;
+  const n=Number(x.t.consumiciones),duracion=duracionBarraMGK(x.t.barra_libre_minutos);
+  if(x.t.anulada||(!duracion&&![1,2,3].includes(n)))continue;
   const fecha=x.evento?.fecha?new Date(x.evento.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid'}):'';
   const local=String(x.evento?.local_nombre||window.localActualMGK?.nombre||'MAGGYK');
   const evento=String(x.reserva||x.evento?.nombre||x.t.cliente||'Reserva');
   const persona=numeroEntradaMGK(x.t)||x.persona||idx+1;
   const ropero=contenido==='consumos'?null:parRoperoMGK(x.t,persona,local,evento,fecha,'R');
-  tiras.push({local,evento,fecha,ropero,copa:esCopaV16(x.t),n:contenido==='ropero'?0:n,persona,total:x.total||items.length,ocultarTotal:!!x.ocultarTotal,ref:String(x.t.id||'').slice(0,8).toUpperCase()});
+  const tira={local,evento,fecha,ropero,copa:esCopaV16(x.t),n:contenido==='ropero'||duracion?0:n,persona,total:x.total||items.length,ocultarTotal:!!x.ocultarTotal,ref:String(x.t.id||'').slice(0,8).toUpperCase()};
+  if(duracion&&contenido!=='ropero'){
+   tira.barra=duracion;
+   tira.inicio=x.evento?.fecha?new Date(x.evento.fecha).toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'}):'';
+  }
+  tiras.push(tira);
  }
  return tiras;
 }
@@ -658,7 +744,7 @@ function pdfValesV16(tiras){
  const {esc,ancho,recortar}=textoPdfMGK;
  const dosLineas=(s,size,max)=>{if(ancho(s,size)<=max)return [s];let corte=s.length;while(corte>0&&ancho(s.slice(0,corte),size)>max)corte--;const espacio=s.lastIndexOf(' ',corte);if(espacio>corte/2)corte=espacio;return [s.slice(0,corte).trim(),recortar(s.slice(corte).trim(),size,max)];};
  const paginas=[];
- const soloRopero=tiras.every(t=>t.ropero&&!t.n),porPagina=soloRopero?12:6;
+ const soloRopero=tiras.every(t=>t.ropero&&!t.n&&!t.barra),porPagina=soloRopero?12:6;
  for(let j=0;j<tiras.length;j+=porPagina){
   let stream='1 1 1 rg 0 0 595 842 re f\n';
   const txt=(x,y,size,t,bold=true)=>{stream+='0 0 0 rg BT /F'+(bold?1:2)+' '+size+' Tf '+x+' '+y+' Td ('+esc(t)+') Tj ET\n';};
@@ -667,19 +753,27 @@ function pdfValesV16(tiras){
    const x=24+(soloRopero?k%2*279:0),y=718-(soloRopero?Math.floor(k/2):k)*120;
    const cab=v.ropero?135:178,papel=soloRopero?w:v.ropero?172:0;
    const bebidas=w-cab-papel;
-   if(!soloRopero)stream+=(v.copa?'0.99 0.97 0.92':'0.93 0.98 0.96')+' rg '+(x+cab)+' '+y+' '+bebidas+' '+h+' re f\n';
+   if(!soloRopero)stream+=(v.barra?'0.97 0.94 1':v.copa?'0.99 0.97 0.92':'0.93 0.98 0.96')+' rg '+(x+cab)+' '+y+' '+bebidas+' '+h+' re f\n';
    stream+='0.35 G 0.7 w '+x+' '+y+' '+w+' '+h+' re S\n';
    if(v.ropero)stream+=pdfParRoperoMGK(v.ropero,x+w-papel,y,papel,h,'F1',!soloRopero);
    if(soloRopero)continue;
-   const cupon=bebidas/v.n,anchoCab=cab-18,tx=x+9;
+   const anchoCab=cab-18,tx=x+9;
    const marcaSize=Math.max(9,Math.min(19,anchoCab/Math.max(1,ancho(v.local,1))));
-   txt(tx,y+83,marcaSize,recortar(v.local,marcaSize,anchoCab));txt(tx,y+70,8,'TICKETS DE CONSUMICIÓN',false);
+   txt(tx,y+83,marcaSize,recortar(v.local,marcaSize,anchoCab));txt(tx,y+70,8,v.barra?'PASE PERSONAL':'TICKETS DE CONSUMICIÓN',false);
    const nombre='EVENTO: '+v.evento.toUpperCase(),cabe=ancho(nombre,11)<=anchoCab,lineas=cabe?[nombre]:dosLineas(nombre,9.5,anchoCab),doble=lineas.length>1;
    lineas.forEach((s,i)=>txt(tx,y+(doble?58-i*12:53),cabe?11:9.5,s));
    txt(tx,y+(doble?33:37),10,'ENTRADA '+String(v.persona).padStart(3,'0')+(v.ocultarTotal?'':'/'+String(v.total).padStart(3,'0')));
-   const cantidad=v.n+' '+(v.copa?(v.n===1?'COPA':'COPAS'):(v.n===1?'CONSUMICIÓN':'CONSUMICIONES'));
+   const cantidad=v.barra?(v.inicio?'Inicio: '+v.inicio:'Pase individual'):v.n+' '+(v.copa?(v.n===1?'COPA':'COPAS'):(v.n===1?'CONSUMICIÓN':'CONSUMICIONES'));
    txt(tx,y+(doble?19:22),Math.min(doble?11:12,anchoCab/ancho(cantidad,1)),cantidad);
    txt(tx,y+(doble?6:8),8,v.fecha+'  '+v.ref,false);
+   if(v.barra){
+    const centro=(s,dy,tam)=>txt(x+cab+(bebidas-ancho(s,tam))/2,y+dy,tam,s);
+    centro('BARRA LIBRE',66,23);
+    centro('Duración: '+v.barra,42,14);
+    centro('Conserva este pase',18,10);
+    continue;
+   }
+   const cupon=bebidas/v.n;
    for(let i=0;i<v.n;i++){
     const cx=x+cab+i*cupon;stream+='0.45 G 0.6 w [3 3] 0 d '+cx+' '+y+' m '+cx+' '+(y+h)+' l S [] 0 d\n';
     const estrecho=cupon<110,izq=cx+(estrecho?5:9);
@@ -703,7 +797,16 @@ el("imprimirGrupo").onclick=(modo="pdf",contenido="completo")=>{
  const agregar=(parent,clase,txt)=>{const d=document.createElement('div');d.className=clase;d.textContent=txt;parent.append(d);};
  for(const v of tiras){
   const a=document.createElement('article');a.className=v.copa?'copas':'bebidas';p.append(a);
-  if(v.n){
+  if(v.barra){
+   const c=document.createElement('div');c.className='cab';a.append(c);
+   agregar(c,'marca',v.local);agregar(c,'nombre','EVENTO: '+v.evento);
+   agregar(c,'nota','Entrada '+String(v.persona).padStart(3,'0')+(v.ocultarTotal?'':'/'+String(v.total).padStart(3,'0')));
+   agregar(c,'nota',v.fecha+' '+v.inicio+' · '+v.ref);
+   const pase=document.createElement('div');pase.className='pase-barra';a.append(pase);
+   for(const [tag,txt] of [['strong','BARRA LIBRE'],['span','Duración: '+v.barra],['span','Conserva este pase']]){
+    const linea=document.createElement(tag);linea.textContent=txt;pase.append(linea);
+   }
+  }else if(v.n){
    const c=document.createElement('div');c.className='cab';a.append(c);
    agregar(c,'marca',v.local);agregar(c,'nombre','EVENTO: '+v.evento);agregar(c,'nota','Entrada '+String(v.persona).padStart(3,'0')+(v.ocultarTotal?'':'/'+String(v.total).padStart(3,'0')));agregar(c,'tipo',v.n+' '+(v.copa?'COPAS':'CONSUMICIONES'));
    for(let i=1;i<=v.n;i++){const c=document.createElement('div');c.className='cupon';a.append(c);agregar(c,'numero',i+'/'+v.n);agregar(c,'tipo',v.copa?'1 COPA':'1 CONSUMICIÓN');if(!v.copa)agregar(c,'nota','CERVEZA · TINTO DE VERANO · REFRESCO');agregar(c,'nota','Entregar en barra');}
@@ -723,7 +826,10 @@ el("imprimirGrupo").onclick=(modo="pdf",contenido="completo")=>{
 let rosaPruebaToken=null;
 function enlaceEntradas(items){if(items.length===1&&items[0].t.demo_token)return location.origin+location.pathname+"#prueba="+items[0].t.demo_token;if(items.length===30&&rosaPruebaToken&&items.every(x=>x.t.demo_token))return location.origin+location.pathname+"#prueba="+rosaPruebaToken;const datos=items.map(x=>({codigo:x.t.codigo,cliente:x.t.cliente,consumiciones:x.t.consumiciones,ropero:x.t.ropero,evento:x.evento,tipo:x.tipo}));return location.origin+location.pathname+"#entradas="+encodeURIComponent(JSON.stringify(datos));}
 function mostrarEnlaces(){const box=el("enlacesGrupo");box.replaceChildren();for(const tipo of ["3 copas","2 refrescos / cervezas"]){const items=lote.filter(x=>x.tipo===tipo);if(!items.length)continue;const b=document.createElement("button");b.className="whatsapp";b.textContent="Enviar "+items.length+" entradas · "+tipo;b.onclick=()=>{const url=enlaceEntradas(items);window.open("https://wa.me/?text="+encodeURIComponent(nombreNegocioMGK(items[0]?.evento)+" · "+items.length+" entradas de "+tipo+"\nAbre el enlace y reparte cada entrada individualmente:\n"+url),"_blank","noopener");};box.append(b);}}
-function abrirEntradasPublicas(datosPrueba=null){if(!datosPrueba&&location.hash.startsWith("#prueba=")){login.hidden=true;menu.hidden=true;const espera=document.createElement("main");espera.className="panel";espera.textContent="Cargando entradas de prueba…";document.body.insertBefore(espera,document.querySelector("footer"));(async()=>{try{const token=location.hash.slice(8);if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token))throw Error("Enlace de prueba no válido");const c=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});const {data,error}=await c.rpc("mgk_rosa_prueba_ver",{p_token:token});if(error||!Array.isArray(data)||!data.length)throw Error("Enlace de prueba no disponible");espera.remove();abrirEntradasPublicas(data);}catch(e){espera.textContent="No se pudieron abrir las entradas de prueba. Comprueba el enlace y la conexión.";}})();return true;}if(!datosPrueba&&!location.hash.startsWith("#entradas="))return false;login.hidden=true;menu.hidden=true;const panel=document.createElement("main");panel.className="panel";const h=document.createElement("h2");h.textContent=datosPrueba?"MAGGYK · Entradas de prueba":"Tus entradas MAGGYK";panel.append(h);if(datosPrueba){const aviso=document.createElement("p");aviso.textContent="SIMULACIÓN · No válidas para acceso real";panel.append(aviso);}document.body.insertBefore(panel,document.querySelector("footer"));try{const items=datosPrueba||JSON.parse(decodeURIComponent(location.hash.slice(10)));if(!Array.isArray(items)||items.length>100)throw Error();const grupo=items.length>1;panel.append(nodoV15("p",grupo?items.length+" entradas · Envía una distinta a cada amigo.":"Presenta tu QR en puerta"));for(const [i,t] of items.entries()){if(!uuidV15(t.codigo))continue;const a=nodoV15("section",undefined,"v15-card");panel.append(a);a.append(nodoV15("h3",grupo?"Entrada "+String(i+1).padStart(3,"0")+" / "+String(items.length).padStart(3,"0"):t.cliente),nodoV15("p",tipoV15(t)));if(grupo){const u=enlaceEntradas([{t,evento:t.evento,tipo:t.tipo}]);const ver=nodoV15("a","Ver QR");ver.href=u;ver.target="_blank";ver.rel="noopener noreferrer";const estado=nodoV15("p","");a.append(ver,...compartirEntradaV15(u,t.cliente,estado),estado);}else{dibujarEntrada(t,t.evento,t.tipo);const img=document.createElement("img");img.src=el("qr").toDataURL();img.style.width="100%";a.append(img);const dl=nodoV15("a","↓ Guardar entrada QR","mgk-guardar-entrada");dl.href=img.src;dl.download="MAGGYK-"+t.codigo+".png";a.append(dl);}}}catch(e){h.textContent="Enlace no valido";}return true;}
+function abrirEntradasPublicas(datosPrueba=null){if(!datosPrueba&&location.hash.startsWith("#prueba=")){login.hidden=true;menu.hidden=true;const espera=document.createElement("main");espera.className="panel";espera.textContent="Cargando entradas de prueba…";document.body.insertBefore(espera,document.querySelector("footer"));(async()=>{try{const token=location.hash.slice(8);if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token))throw Error("Enlace de prueba no válido");const c=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});const {data,error}=await c.rpc("mgk_rosa_prueba_ver",{p_token:token});if(error||!Array.isArray(data)||!data.length)throw Error("Enlace de prueba no disponible");espera.remove();abrirEntradasPublicas(data);}catch(e){espera.textContent="No se pudieron abrir las entradas de prueba. Comprueba el enlace y la conexión.";}})();return true;}if(!datosPrueba&&!location.hash.startsWith("#entradas="))return false;login.hidden=true;menu.hidden=true;const panel=document.createElement("main");panel.className="panel";const h=document.createElement("h2");h.textContent=datosPrueba?"MAGGYK · Entradas de prueba":"Tus entradas MAGGYK";panel.append(h);if(datosPrueba){const aviso=document.createElement("p");aviso.textContent="SIMULACIÓN · No válidas para acceso real";panel.append(aviso);}document.body.insertBefore(panel,document.querySelector("footer"));try{const items=datosPrueba||JSON.parse(decodeURIComponent(location.hash.slice(10)));if(!Array.isArray(items)||items.length>100)throw Error();const grupo=items.length>1;panel.append(nodoV15("p",grupo?items.length+" entradas · Envía una distinta a cada amigo.":"Presenta tu QR en puerta"));for(const [i,t] of items.entries()){if(!uuidV15(t.codigo))continue;
+ // Los enlaces antiguos contienen JSON local. Solo el servidor acredita la barra libre.
+ delete t.barra_libre_minutos;
+ const a=nodoV15("section",undefined,"v15-card");panel.append(a);a.append(nodoV15("h3",grupo?"Entrada "+String(i+1).padStart(3,"0")+" / "+String(items.length).padStart(3,"0"):t.cliente),nodoV15("p",tipoV15(t)));if(grupo){const u=enlaceEntradas([{t,evento:t.evento,tipo:t.tipo}]);const ver=nodoV15("a","Ver QR");ver.href=u;ver.target="_blank";ver.rel="noopener noreferrer";const estado=nodoV15("p","");a.append(ver,...compartirEntradaV15(u,t.cliente,estado),estado);}else{dibujarEntrada(t,t.evento,t.tipo);const img=document.createElement("img");img.src=el("qr").toDataURL();img.style.width="100%";a.append(img);const dl=nodoV15("a","↓ Guardar entrada QR","mgk-guardar-entrada");dl.href=img.src;dl.download="MAGGYK-"+t.codigo+".png";a.append(dl);}}}catch(e){h.textContent="Enlace no valido";}return true;}
 
 
 let resguardoActual=null,camRopero=null;el("scanPercha").onclick=async()=>{if(camRopero)return;try{camRopero=new Html5Qrcode("lectorPercha");await camRopero.start({facingMode:"environment"},{fps:8,qrbox:220},async c=>{const m=/^MAGGYK-PERCHA-(\d{3})$/.exec(c);if(!m||Number(m[1])<1||Number(m[1])>200)return;const l=camRopero;if(!l)return;camRopero=null;await l.stop();l.clear();el("guardarPrenda").elements.percha.value=Number(m[1]);estadoRR("Percha "+m[1]+" seleccionada");},()=>{});}catch(e){camRopero=null;estadoRR("Cámara no disponible");}};
@@ -747,13 +853,13 @@ let demoPagado=false;const pagoPanel=document.createElement("section");pagoPanel
 <script src="locales.js?v=200"></script>
 <script src="negocios.js?v=200"></script>
 <script src="recepcion.js?v=260"></script>
-<script src="v15.js?v=259"></script>
-<script src="mobile.js?v=260"></script>
-<script src="compact.js?v=260"></script>
-<script src="reservas-editar.js?v=254"></script>
+<script src="v15.js?v=261"></script>
+<script src="mobile.js?v=261"></script>
+<script src="compact.js?v=261"></script>
+<script src="reservas-editar.js?v=261"></script>
 <script src="envios.js?v=260"></script>
-<script src="ventas.js?v=260"></script>
-<script src="grupo-link.js?v=260"></script>
+<script src="ventas.js?v=261"></script>
+<script src="grupo-link.js?v=261"></script>
 <div id="impresion" hidden></div></body>
 </html>
 

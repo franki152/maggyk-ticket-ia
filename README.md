@@ -8,11 +8,15 @@ Aplicación de reservas, entradas y ropero con Supabase y GitHub Pages.
 
 La pantalla **Reservas** muestra tres reservas por página. **Abrir** presenta sus acciones en cuatro pestañas: **Enviar**, **Cobrar**, **Imprimir** y **Más**. La página y la pestaña elegidas se conservan al actualizar.
 
-**Crear reserva** tiene tres pasos:
+Para **crear una reserva**, sigue estos tres pasos.
 
-1. Nombre, fecha, número de personas y horario del evento.
-2. Reparto entre personas con copas y personas con otras bebidas; de una a tres consumiciones por persona.
-3. Precio por persona y dinero ya recibido. El total se calcula antes de generar los QR.
+1. Introduce el nombre, la fecha, el número de personas y el horario del evento.
+2. En **Consumiciones**, elige **Barra libre** para todo el grupo o reparte de una a tres consumiciones por persona entre las ofertas de copas y de otras bebidas.
+3. Revisa el precio, el IVA y el anticipo. Comprueba el total y el saldo pendiente antes de generar los QR.
+
+Con **Barra libre**, ajusta la duración y el precio por persona en el segundo paso. La propuesta inicial es de 3 horas a 55 € por persona antes del IVA. Para introducir una duración en minutos, elige **Otra duración**. La barra libre empieza a la hora del evento en Madrid y puede acabar pasada la medianoche. Por ejemplo, si el evento empieza a las 23:00 y eliges 3 horas, la barra termina a las 02:00.
+
+La entrada digital muestra la duración y conserva el QR de acceso único. En **Imprimir** puedes sacar un pase por persona. Entrégalo una vez cobrada la reserva. El pase sirve durante el horario indicado, sin descontar bebidas. Las personas que añadas después conservan la duración del grupo. Para unir dos reservas de barra libre, ambas deben tener la misma duración.
 
 Volver a la lista conserva el borrador. Una creación confirmada muestra la reserva y sus acciones. El servidor conserva la protección frente a crear dos lotes al repetir una solicitud tras un problema de conexión.
 

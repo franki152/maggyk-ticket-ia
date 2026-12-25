@@ -14,7 +14,9 @@ const eurosV15 = n => Number(n).toLocaleString('es-ES',{style:'currency',currenc
 const uuidV15 = v => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const linkV15 = (tipo,token) => location.origin+location.pathname+'#'+tipo+'='+token;
 const esCopaV16=t=>t.tipo_consumo?t.tipo_consumo==='copas':Number(t.consumiciones)===3;
-const tipoV15=t=>Number(t.consumiciones)+' '+(esCopaV16(t)?(Number(t.consumiciones)===1?'copa':'copas'):(Number(t.consumiciones)===1?'consumición':'consumiciones')+' · cerveza, tinto de verano o refresco');
+const esBarraMGK=t=>Number.isSafeInteger(t?.barra_libre_minutos)&&t.barra_libre_minutos>0;
+const rotuloBarraMGK=t=>'BARRA LIBRE · '+duracionBarraMGK(t.barra_libre_minutos);
+const tipoV15=t=>esBarraMGK(t)?rotuloBarraMGK(t):Number(t.consumiciones)+' '+(esCopaV16(t)?(Number(t.consumiciones)===1?'copa':'copas'):(Number(t.consumiciones)===1?'consumición':'consumiciones')+' · cerveza, tinto de verano o refresco');
 const adminV15 = (accion,datos) => rpc('mgk_v15_admin',{p_accion:accion,p_datos:datos});
 const repartoV15 = (token,accion,datos={}) => rpc('mgk_v15_reparto',{p_token:token,p_accion:accion,p_datos:datos});
 function nodoV15(tag,txt,clase){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(clase)n.className=clase;return n;}
@@ -40,7 +42,7 @@ function claveAlmacenV19(k){return (window.localActualMGK?.id?'local_'+window.lo
 function claveV15(k){k=claveAlmacenV19(k);try{let x=localStorage.getItem(k);if(!x){x=crypto.randomUUID();localStorage.setItem(k,x);}return x;}catch{return crypto.randomUUID();}}
 function borrarClaveV15(k){try{localStorage.removeItem(claveAlmacenV19(k));}catch{}}
 // La selección de papel no cambia prestaciones, precios ni QR de la reserva.
-function consumosParaImprimirMGK(g){const total=g.entradas.filter(t=>!t.anulada).length,ocultarTotal=g.entradas.some(t=>t.anulada);return ordenarEntradasMGK(g.entradas).map((t,i)=>({t,tipo:tipoV15(t),evento:g.evento,reserva:g.nombre,persona:numeroEntradaMGK(t)||i+1,total,ocultarTotal})).filter(x=>!x.t.anulada&&[1,2,3].includes(Number(x.t.consumiciones)));}
+function consumosParaImprimirMGK(g){const total=g.entradas.filter(t=>!t.anulada).length,ocultarTotal=g.entradas.some(t=>t.anulada);return ordenarEntradasMGK(g.entradas).map((t,i)=>({t,tipo:tipoV15(t),evento:g.evento,reserva:g.nombre,persona:numeroEntradaMGK(t)||i+1,total,ocultarTotal})).filter(x=>!x.t.anulada&&(esBarraMGK(x.t)||[1,2,3].includes(Number(x.t.consumiciones))));}
 function imprimirConsumosV15(g,modo,desde=1,cantidad=null,contenido='completo'){
  if(rolActual!=='admin')throw Error('Solo administración');
  const todas=consumosParaImprimirMGK(g),inicio=g.entradas.every(numeroEntradaMGK)?todas.findIndex(x=>x.persona===desde):desde-1,n=cantidad==null?todas.length-inicio:Number(cantidad);
@@ -145,6 +147,7 @@ function pintarGruposV15(){
    const info=nodoV15('div',undefined,'mgk-compact-reserva-info'),r=resumenReservaV242(g);
    const fecha=g.evento?.fecha?new Date(g.evento.fecha).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',day:'numeric',month:'short'}):'';
    info.append(nodoV15('h3',g.nombre),nodoV15('p',(fecha?fecha+' · ':'')+r.total+' entradas'),nodoV15('p',(r.aceptadas===null?'Aceptación sin datos':r.aceptadas+' aceptadas')+' · '+r.accesos+' accesos','mgk-reservas-progreso'));
+   if(esBarraMGK(g))info.append(nodoV15('p',rotuloBarraMGK(g),'mgk-pago-completo'));
    const pago=nodoV15('p',Number(g.pendiente)>0?'PENDIENTE '+eurosV15(g.pendiente):'PAGO COMPLETO',Number(g.pendiente)>0?'mgk-compact-saldo-pendiente':'mgk-compact-saldo-completo');info.append(pago);
    const abrir=botonV15('Abrir',()=>abrirReservaV15(g));abrir.dataset.action='abrir-reserva';abrir.setAttribute('aria-label','Abrir reserva '+g.nombre);a.append(info,abrir);lista.append(a);
   }
@@ -249,8 +252,14 @@ function tarjetaAdminV15(g){
  const contadores=nodoV15('div',undefined,'mgk-reservas-contadores');contadores.setAttribute('aria-label','Resumen de entradas activas');
  for(const [nombre,valor]of [['Repartidas',r.repartidas],['Aceptadas',r.aceptadas],['Accesos',r.accesos]]){const c=nodoV15('p');c.append(nodoV15('strong',valor===null?'Sin datos':String(valor)),nodoV15('span',nombre));contadores.append(c);}
  cabecera.append(contadores);
+ const esBarra=esBarraMGK(g);
+ if(esBarra){
+  const precios=new Set(g.entradas.filter(t=>!t.anulada).map(t=>Number(t.precio)));
+  cabecera.append(nodoV15('p',rotuloBarraMGK(g)+(precios.size===1?' · '+eurosV15([...precios][0])+' por persona'+(g.iva_tipo?' sin IVA':''):''),'mgk-pago-completo'));
+ }
  if([10,21].includes(Number(g.iva_tipo))&&g.base_imponible!=null&&g.importe_iva!=null)cabecera.append(nodoV15('p','Base imponible: '+eurosV15(g.base_imponible)+' · IVA '+g.iva_tipo+' %: '+eurosV15(g.importe_iva)+' · Total con IVA: '+eurosV15(g.total),'mgk-reserva-iva'));
  const saldo=nodoV15('p',Number(g.pendiente)>0?'PENDIENTE '+eurosV15(g.pendiente)+' · acceso permitido · NO ENTREGAR VALES':'PAGO COMPLETO · ENTREGAR VALES',Number(g.pendiente)>0?'mgk-pago-pendiente':'mgk-pago-completo');
+ if(esBarra)saldo.textContent=Number(g.pendiente)>0?'PENDIENTE '+eurosV15(g.pendiente)+' · Acceso permitido. Entrega los pases al completar el pago.':'PAGO COMPLETO · Entrega los pases de barra libre';
  const accionesCabecera=nodoV15('div',undefined,'mgk-reserva-acciones-cabecera');
  const modificar=botonV15('Modificar',async()=>{
   if(typeof window.abrirEditorReservaMGK!=='function')throw Error('Actualiza la aplicación para modificar reservas.');
@@ -370,7 +379,7 @@ function tarjetaAdminV15(g){
   }
   confirmar.onclick=()=>resolverCobro('registrar');comprobar.onclick=()=>resolverCobro('consultar');
   cobrar.append(label,metodoLabel,resumenIntento,confirmar,comprobar,estadoCobro);controlesCobro();
- }else cobrar.append(nodoV15('p','Pago completo: puedes entregar los vales.'),estadoCobro);
+ }else cobrar.append(nodoV15('p',esBarra?'Pago completo. Puedes entregar los pases de barra libre.':'Pago completo: puedes entregar los vales.'),estadoCobro);
  const u=linkV15('grupo',g.token);
  const responsable=g.entradas.find(t=>t.responsable&&!t.anulada);
  if(responsable){enviar.append(nodoV15('p',(Number(g.seguimiento_version)>=240?'Entrada 001 · Responsable incluido · ':'Responsable incluido · ')+tipoV15(responsable),'mgk-pago-completo'));}
@@ -391,7 +400,9 @@ function tarjetaAdminV15(g){
  }
  const validas=g.entradas.filter(t=>!t.anulada);
  const copas=validas.filter(esCopaV16).reduce((n,t)=>n+Number(t.consumiciones),0),bebidas=validas.filter(t=>!esCopaV16(t)).reduce((n,t)=>n+Number(t.consumiciones),0);
- imprimir.append(nodoV15('p',Number(g.pendiente)>0?'Puedes imprimir y preparar los vales, pero NO entregarlos hasta cobrar todo.':'Pago completo: puedes entregar los vales.'),nodoV15('p',copas+' vales de copa · '+bebidas+' vales de cerveza, tinto de verano o refresco · Total '+(copas+bebidas)+' vales'));
+ if(esBarra)imprimir.append(nodoV15('p',rotuloBarraMGK(g)+' · '+validas.length+(validas.length===1?' pase':' pases')),
+  nodoV15('p',Number(g.pendiente)>0?'Puedes imprimir los pases. Entrégalos cuando se complete el pago.':'Un pase por persona, sin vales individuales.'));
+ else imprimir.append(nodoV15('p',Number(g.pendiente)>0?'Puedes imprimir y preparar los vales, pero NO entregarlos hasta cobrar todo.':'Pago completo: puedes entregar los vales.'),nodoV15('p',copas+' vales de copa · '+bebidas+' vales de cerveza, tinto de verano o refresco · Total '+(copas+bebidas)+' vales'));
  const paraImprimir=consumosParaImprimirMGK(g),imprimibles=paraImprimir.length,numeros=g.entradas.every(numeroEntradaMGK)?paraImprimir.map(x=>x.persona):paraImprimir.map((_,i)=>i+1);
  const desde=document.createElement('input'),cantidad=document.createElement('input');desde.type=cantidad.type='number';desde.min=String(numeros[0]||1);cantidad.min='1';desde.max=String(numeros.at(-1)||1);cantidad.max=String(imprimibles);desde.step=cantidad.step='1';desde.value=String(numeros[0]||1);cantidad.value=String(imprimibles);
  const ld=nodoV15('label','Desde el ticket número');ld.append(desde);const lc=nodoV15('label','Cuántos tickets de persona imprimir');lc.append(cantidad);
@@ -399,14 +410,14 @@ function tarjetaAdminV15(g){
  const rango=nodoV15('div',undefined,'mgk-compact-rango');rango.append(ld,lc);
  const formato=nodoV15('label','Qué imprimir'),contenido=nodoV15('select');
  contenido.name='contenidoImpresion';
- contenido.append(new Option('Consumiciones + ropero','completo'),new Option('Solo consumiciones','consumos'),new Option('Solo ropero','ropero'));
+ contenido.append(new Option(esBarra?'Barra libre + ropero':'Consumiciones + ropero','completo'),new Option(esBarra?'Solo barra libre':'Solo consumiciones','consumos'),new Option('Solo ropero','ropero'));
  formato.append(contenido);
  const detalleImpresion=nodoV15('p','','mgk-ayuda');
  detalleImpresion.setAttribute('aria-live','polite');
  const actualizarImpresion=()=>{
   const n=Number(cantidad.value),inicio=numeros.indexOf(Number(desde.value));
   const valido=inicio>=0&&Number.isInteger(n)&&n>0&&n<=imprimibles-inicio;
-  detalleImpresion.textContent=!valido?'Revisa el número de entrada y la cantidad.':contenido.value==='consumos'?'Solo vales de bebida, sin resguardos de ropero.':
+  detalleImpresion.textContent=!valido?'Revisa el número de entrada y la cantidad.':contenido.value==='consumos'?(esBarra?'Solo pases de barra libre, sin resguardos de ropero.':'Solo vales de bebida, sin resguardos de ropero.'):
     'Ropero · '+n+' para clientes + '+n+' para el personal. Cada pareja lleva el mismo número y referencia.';
  };
  for(const control of [desde,cantidad])control.addEventListener('input',actualizarImpresion);
@@ -431,30 +442,46 @@ fg.addEventListener('submit',async e=>{
  const informar=(msg,error=false)=>{estado.textContent=msg;estado.style.color=error?'#ffb4b4':'#c6f4ce';estado.setAttribute('role',error?'alert':'status');if(error)estado.focus();};
  try{
   if(rolActual!=='admin')throw Error('Entra como jefe para crear reservas.');
-  resumenGrupo();const f=new FormData(fg),personas=Number(f.get('personas')),copas=Number(f.get('mixto'));
-  const bebidas=personas-copas;
-  const datos={fecha:String(f.get('fecha')),inicio:String(f.get('inicio')),fin:String(f.get('fin')),nombre:String(f.get('nombre')).trim(),copas,bebidas,responsable_tipo:f.get('responsable_tipo')==='copas'?'copas':f.get('responsable_tipo')==='bebidas'?'bebidas':copas>0?'copas':'bebidas',num_copas:copas>0?Number(f.get('num_copas')):3,num_bebidas:bebidas>0?Number(f.get('num_bebidas')):2,precio_copas:copas>0?Number(f.get('pc')):0,precio_bebidas:bebidas>0?Number(f.get('pr')):0,anticipo:Number(f.get('anticipo')),ropero:false};
+  resumenGrupo();
+  const f=new FormData(fg),personas=Number(f.get('personas')),barra=f.has('barra_libre');
+  const datos={fecha:String(f.get('fecha')),inicio:String(f.get('inicio')),fin:String(f.get('fin')),nombre:String(f.get('nombre')).trim()};
   if(!datos.nombre||datos.nombre.length>120)throw Error('Escribe el nombre de la reserva.');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(datos.fecha))throw Error('Selecciona la fecha de la reserva.');
   if(!Number.isInteger(personas)||personas<1||personas>100)throw Error('Introduce entre 1 y 100 personas.');
-  if((datos.responsable_tipo==='copas'&&copas===0)||(datos.responsable_tipo==='bebidas'&&copas===personas))throw Error('Selecciona una oferta disponible para el responsable.');
-  if(!Number.isInteger(copas)||copas<0||copas>personas)throw Error('Revisa el reparto de entradas.');if(![1,2,3].includes(datos.num_copas)||![1,2,3].includes(datos.num_bebidas))throw Error('Selecciona de 1 a 3 consumiciones por persona.');
-  if(!/^\d{2}:\d{2}$/.test(datos.inicio)||!/^\d{2}:\d{2}$/.test(datos.fin))throw Error('Introduce el horario en Precio, pago y horario.');
-  const importesNecesarios=['anticipo',...(copas>0?['pc']:[]),...(bebidas>0?['pr']:[])];
-  if(importesNecesarios.some(n=>f.get(n)==null||String(f.get(n)).trim()==='')||![datos.precio_copas,datos.precio_bebidas,datos.anticipo].every(x=>Number.isFinite(x)&&x>=0&&Math.abs(x*100-Math.round(x*100))<1e-6))throw Error('Revisa los importes en Precio, pago y horario.');
+  const horario=minutosEventoMGK(datos.inicio,datos.fin);
+  if(!Number.isFinite(horario))throw Error('Introduce el horario del evento.');
+  const importe=campo=>{
+   const valor=f.get(campo),n=Number(valor);
+   if(valor==null||!String(valor).trim()||!Number.isFinite(n)||n<0||Math.abs(n*100-Math.round(n*100))>1e-6)throw Error('Revisa los importes de la reserva.');
+   return n;
+  };
+  if(barra){
+   const minutos=Number(f.get('barra_libre_minutos'));
+   if(!Number.isInteger(minutos)||minutos<1||minutos>horario)throw Error('La duración de la barra libre debe estar dentro del horario del evento.');
+   Object.assign(datos,{personas,barra_libre_minutos:minutos,precio_barra_libre:importe('precio_barra_libre'),anticipo:importe('anticipo')});
+   if(datos.precio_barra_libre>10000)throw Error('Revisa el precio de la barra libre.');
+  }else{
+   const copas=Number(f.get('mixto')),bebidas=personas-copas;
+   const responsable=['copas','bebidas'].includes(f.get('responsable_tipo'))?f.get('responsable_tipo'):(copas>0?'copas':'bebidas');
+   if((responsable==='copas'&&copas===0)||(responsable==='bebidas'&&bebidas===0))throw Error('Selecciona una oferta disponible para el responsable.');
+   if(!Number.isInteger(copas)||copas<0||copas>personas)throw Error('Revisa el reparto de entradas.');
+   Object.assign(datos,{copas,bebidas,responsable_tipo:responsable,num_copas:copas>0?Number(f.get('num_copas')):3,num_bebidas:bebidas>0?Number(f.get('num_bebidas')):2,
+    precio_copas:copas>0?importe('pc'):0,precio_bebidas:bebidas>0?importe('pr'):0,anticipo:importe('anticipo'),ropero:false});
+   if(![1,2,3].includes(datos.num_copas)||![1,2,3].includes(datos.num_bebidas))throw Error('Selecciona de 1 a 3 consumiciones por persona.');
+  }
   // El servidor aplica IVA solo si se envía el campo con un porcentaje válido.
   const iva=f.get('iva_tipo');
   if(iva!==null&&iva!==''){
    if(!['10','21'].includes(iva))throw Error('Tipo de IVA no válido.');
    datos.iva_tipo=Number(iva);
   }
-  const baseCentimos=datos.copas*Math.round(datos.precio_copas*100)+datos.bebidas*Math.round(datos.precio_bebidas*100);
+  const baseCentimos=baseReservaCentimosMGK(fg.elements);
   const total=totalReservaIvaMGK(baseCentimos,datos.iva_tipo)/100;
   if(datos.anticipo>total+1e-6)throw Error('El importe recibido no puede superar el total.');
   boton.disabled=true;boton.textContent='GENERANDO…';informar('Guardando '+personas+' entradas y preparando consumiciones…');
   const k='mgk_v15_grupo_'+JSON.stringify(datos);
-  const g=await adminV15('crear_fecha',{...datos,solicitud:claveV15(k)});
-  if(!g||!uuidV15(g.token)||!Array.isArray(g.entradas)||g.entradas.length!==personas)throw Error('No se pudo confirmar la creación. Revisa Reservas guardadas antes de repetir.');
+  const g=await adminV15(barra?'crear_barra':'crear_fecha',{...datos,solicitud:claveV15(k)});
+  if(!g||!uuidV15(g.token)||!Array.isArray(g.entradas)||g.entradas.length!==personas||(barra&&g.barra_libre_minutos!==datos.barra_libre_minutos))throw Error('No se pudo confirmar la creación. Revisa Reservas guardadas antes de repetir.');
   mostrarResultadoReservaV15(g,'Reserva creada correctamente');
   borrarClaveV15(k);fg.reset();resumenGrupo();
   informar(personas+' QR guardados. Ya puedes enviarlos e imprimir las consumiciones y los resguardos de ropero.');
@@ -535,7 +562,7 @@ function pintarAforoV15(){
   const fila=nodoV15('div',undefined,'mgk-compact-puerta-fila');fila.append(nodoV15('h3',r.reserva),nodoV15('strong',r.accesos+' / '+r.total+' personas'));
   const estadoFila=nodoV15('div',undefined,'mgk-compact-puerta-estado-fila'),estadoInfo=nodoV15('div',undefined,'mgk-compact-puerta-estado-info');
   estadoInfo.append(nodoV15('p',completo?'COMPLETA':'PENDIENTES: '+Math.max(0,r.total-r.accesos),'mgk-compact-puerta-pendientes'));
-  const pago=nodoV15('p',r.pendiente==null?'Pago sin confirmar · NO ENTREGAR VALES':Number(r.pendiente)>0?'Pendiente '+eurosV15(r.pendiente)+' · NO ENTREGAR VALES':'PAGO COMPLETO · ENTREGAR VALES');pago.className=Number(r.pendiente)>0||r.pendiente==null?'mgk-pago-pendiente':'mgk-pago-completo';estadoInfo.append(pago);estadoFila.append(estadoInfo);
+  const pago=nodoV15('p',r.pendiente==null?'Pago sin confirmar · NO ENTREGAR VALES NI PASES':Number(r.pendiente)>0?'Pendiente '+eurosV15(r.pendiente)+' · NO ENTREGAR VALES NI PASES':'PAGO COMPLETO · Consulta la oferta al escanear el QR');pago.className=Number(r.pendiente)>0||r.pendiente==null?'mgk-pago-pendiente':'mgk-pago-completo';estadoInfo.append(pago);estadoFila.append(estadoInfo);
   if(completo){const btn=botonV15('Retirar',async()=>{if(!confirm('¿Retirar esta reserva completa de la lista de este móvil? No se borrarán los accesos ni los pagos.'))return;ocultasMGK[r.id]=true;guardarOcultasMGK();pintarAforoV15();await cargarAforoV15();},'secondary mgk-compact-retirar');btn.setAttribute('aria-label','Retirar de puerta la reserva '+r.reserva);estadoFila.append(btn);}
   a.append(fila,estadoFila);
   lista.append(a);
@@ -563,7 +590,16 @@ function valesPuertaMGK(r){
  const tipo=r.tipo_consumo==='copas'?'copas':r.tipo_consumo==='bebidas'?'bebidas':'general';
  const unidad=tipo==='copas'?(n===1?'COPA':'COPAS'):tipo==='bebidas'?(n===1?'BEBIDA':'BEBIDAS'):(n===1?'CONSUMICIÓN':'CONSUMICIONES');
  const panel=nodoV15('div',undefined,'mgk-vales-puerta');
- if(!pagado||!confirmado){
+ if(esBarraMGK(r)){
+  const vencida=r.barra_estado==='finalizada';
+  panel.dataset.estado=pagado&&!vencida?'entregar':'retener';
+  panel.dataset.tipo='barra_libre';
+  panel.append(nodoV15('strong',rotuloBarraMGK(r),'mgk-vales-aviso'));
+  if(r.barra_horario)panel.append(nodoV15('span',r.barra_horario+' · Hora de Madrid','mgk-vales-opciones'));
+  const aviso=!pagado?'NO ENTREGAR PASE · '+(saldo>0?'Pendiente '+eurosV15(saldo):'Pago sin confirmar'):
+   vencida?'BARRA LIBRE FINALIZADA':'PAGO COMPLETO · ENTREGAR PASE';
+  panel.append(nodoV15('strong',aviso,!pagado||vencida?'mgk-pago-pendiente':'mgk-vales-accion'));
+ }else if(!pagado||!confirmado){
   panel.dataset.estado='retener';
   const motivo=!pagado?(Number.isFinite(saldo)&&saldo>0?'Pendiente '+eurosV15(saldo):'Pago sin confirmar'):'Cantidad sin confirmar';
   panel.append(nodoV15('strong','NO ENTREGAR VALES','mgk-vales-aviso'),

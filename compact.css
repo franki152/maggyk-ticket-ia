@@ -62,6 +62,23 @@
  #formGrupo label{margin:7px 0;font-size:13px}#formGrupo select{padding:8px 10px}
  #formGrupo #mezclaReserva{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;min-width:0}
  #mezclaReserva legend{font-size:13px;margin:0 0 6px;color:var(--mgk-muted)}
+ .mgk-barra{margin:4px 0 9px;border:1px solid #71618d;border-radius:12px;background:#141829;overflow:hidden}
+ .mgk-barra-activa{border-color:#d787ff;box-shadow:0 0 0 1px #bc59f5}
+ #formGrupo .mgk-barra-elegir{display:flex;align-items:center;gap:10px;padding:12px;margin:0;cursor:pointer}
+ .mgk-barra-elegir input{flex:none;margin:0;accent-color:#8e37e8}
+ .mgk-barra-elegir strong{display:block;color:white;font-size:17px;margin-bottom:2px}
+ .mgk-barra-icono{font-size:38px;line-height:1;color:#e3c4ff}
+ .mgk-barra-activa .mgk-barra-elegir{background:linear-gradient(115deg,#492274,#271745);border-bottom:1px solid #9857cf;color:#f5eaff}
+ .mgk-barra-opciones{padding:5px 11px 9px}
+ .mgk-barra-horario{font-size:13px;color:#f6eeff;background:#302047;border-radius:7px;padding:8px;margin:4px 0 7px}
+ .mgk-barra-aviso{background:#412819;color:#ffdda0}
+ @media(max-width:365px){.mgk-barra-opciones .mgk-form-row{display:block}}
+ @media(max-height:760px){
+  #formGrupo .mgk-wizard-paso{padding:8px;margin-bottom:8px}
+  #formGrupo label{margin:5px 0}
+  #formGrupo .mgk-barra-elegir{margin:0;padding:10px}
+  #formGrupo #totalGrupo{line-height:1.42;margin-top:6px}
+ }
  .mgk-oferta{padding:8px 0}.mgk-oferta+.mgk-oferta{border-top:1px solid var(--mgk-line)}.mgk-oferta h3{font-size:15px;margin-bottom:3px}
  .mgk-wizard-actions{display:grid;grid-template-columns:80px minmax(0,1fr);gap:8px;margin:0}.mgk-wizard-actions button{margin:0}
  #totalGrupo{font-size:13px;line-height:1.55;background:#20283d;border:1px solid var(--mgk-line);border-radius:8px;padding:8px;margin:10px 0 0}
